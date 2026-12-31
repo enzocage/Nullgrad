@@ -52,6 +52,9 @@ try {
   await back();await screen('pause');
   await back();await screen('play');
   await page.evaluate(()=>window.dispatchEvent(new Event('blur')));await screen('pause');
+  await page.reload();await screen('home');await click('recover');await screen('play');
+  await page.locator('#ammo').getByText('05').waitFor();
+  await back();await screen('pause');
   await click('leave');await click('home');await screen('home');
   await page.close();
   assert.ok(requests.has('assets/models/arctic.ice.gz'));

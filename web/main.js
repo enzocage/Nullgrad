@@ -1,3 +1,4 @@
+import { Interruption } from './host/interruption.js';
 import { Simulation } from './host/sim.js';
 import { K } from './host/layout.js';
 import { Offline } from './host/offline.js';
@@ -21,6 +22,8 @@ class Game {
   constructor(){
     this.offline=new Offline(message=>this.notify(message));
     this.profile=new Profile();
+    this.slot=new Interruption();
+    this.recovery=this.slot.read();
     this.o=this.profile.options;
     this.audio=new Mixer(this.o,(l,id,t)=>this.caption(l,id,t),id=>this.profile.remember(id));
     this.input=new Controls(field,this.o,()=>this.pause(),()=>this.audio.unlock());
@@ -64,7 +67,7 @@ class Game {
         e.preventDefault();this.back();
       }
       if(e.code==='Enter'&&this.screen==='home'&&!e.target.closest?.('button')){
-        e.preventDefault();this.action('start');
+        e.preventDefault();this.action(this.recovery?'recover':'start');
       }
     });
     // The first user gesture unlocks sound, including on iOS.
@@ -140,7 +143,7 @@ class Game {
     const p=this.profile;
     let html='';
     switch(name){
-      case 'home': html=screens.home(p); break;
+      case 'home': html=screens.home(p,this.recovery?.world); break;
       case 'archive': html=screens.archive(p,this.group,this.tape);break;
       case 'settings': html=screens.settings(p,this.inMatch);break;
       case 'missions': html=screens.missions(p);break;
@@ -190,6 +193,7 @@ class Game {
     this.show(this.trail.pop()||'home');
   }
   home(){
+    if(this.inMatch&&this.chapter)this.slot.clear();
     this.inMatch=false;
     this.trail=[];
     this.input.stop();
@@ -215,6 +219,7 @@ class Game {
     }else game.clearWaypoint();
     this.audio.cue(choice?1:0,.51,1.27);
     this.w=game.world;
+    this.slot.save(this.w,this.audio.radio);
     drawMap(byId('chart'),this.w,this.renderer.ground);
   }
   closeDialog(){
@@ -276,6 +281,7 @@ class Game {
       }
       case 'home':this.home();break;
       case 'back':this.back();break;
+      case 'recover':if(this.recovery)this.start(this.recovery.world.mission,this.recovery);break;
       case 'start':this.start(this.o.mission);break;
       case 'training':this.start(0);break;
       case 'again':this.start(this.chapter);break;
@@ -409,7 +415,7 @@ class Game {
       this.hud.draw(this.w,this.renderer.draw(0),this.renderer.zoomFraction,0);
     }
   }
-  async start(mission){
+  async start(mission,resume=null){
     if(this.screen==='loading')return;
     this.input.stop();
     this.chapter=mission;
@@ -423,19 +429,29 @@ class Game {
       if(this.lost)throw Error('Grafik ist unterbrochen. Versuche es in einem Moment erneut.');
       byId('status').textContent='Gelände und Schatten werden berechnet';
       await frame();
-      this.w=this.game.begin(mission,this.o.kit,this.o.difficulty);
-      this.w=this.game.step(.001);
+      if(resume){
+        try{this.w=this.slot.restore(this.game,resume);}
+        catch(error){this.slot.clear();this.recovery=null;throw error;}
+      }else{
+        this.game.begin(mission,this.o.kit,this.o.difficulty);
+        this.w=this.game.step(.001);
+      }
       const r=this.renderer;
       r.level=this.level(); r.scale=1;
       r.reduced=this.o.reduced;
       r.resize(window.innerWidth,window.innerHeight);
       r.mount(this.game);
-      this.recorder=new Recorder();
+      if(resume)r.zoomFraction=this.w.player.scoped;
+      this.recorder=new Recorder(this.w.highlight.distance);
       this.hud.reset(this.w);
       byId('status').textContent='Funkverbindung steht';
       this.inMatch=true;
       this.launch();
-      this.audio.begin(mission);
+      this.audio.begin(mission,resume);
+      if(mission){
+        if(!resume)this.slot.clear();
+        this.recovery=null;
+      }
       if(document.hidden)this.pause();
     } catch(error){this.fail(error);}
   }
@@ -454,6 +470,7 @@ class Game {
     cancelAnimationFrame(this.raf);
     this.input.stop();
     this.show('pause');
+    this.slot.save(this.w,this.audio.radio);
   }
   resume(){
     if(this.screen!=='pause'||this.confirming||this.lost)return;
@@ -498,6 +515,7 @@ class Game {
     this.hud.draw(w,cam,r.zoomFraction,dt);
     if(w.state!==K.PLAY){
       this.input.stop();
+      if(w.mission)this.slot.clear();
       this.record=this.profile.record(w);
       if(w.state===K.WON&&w.mission===5)this.movie('result');
       else this.show('result');

@@ -74,6 +74,28 @@ try {
     await page.locator('.route-key.placed').waitFor();
     if(!modes.some(x=>['night','range'].includes(x)))assert.match(await key.textContent(),/Blackbox/);
     await snap('route');
+    if(modes.includes('restore')&&!modes.includes('range')){
+      const snapshot=()=>page.evaluate(async()=>{
+        const {Interruption}=await import('./host/interruption.js');
+        const {world:w,calls}=new Interruption().read();
+        return [w.mission,w.player.rounds,w.time,w.path.count,w.path.pin.x,w.path.pin.z,calls];
+      });
+      const stored=await snapshot();
+      assert.equal(stored[1],4);assert.ok(stored[3]);
+      await page.reload();await check('home');
+      await page.locator('[data-act="recover"]').waitFor();await snap('recover');
+      assert.deepEqual(await snapshot(),stored);
+      await click('recover');await check('play');
+      await page.waitForFunction(()=>document.querySelector('#ammo').textContent==='04');
+      if(touch)await read('map');else await page.keyboard.press('m');
+      await check('pause');
+      const resumed=await snapshot();
+      assert.deepEqual(resumed.slice(0,2),stored.slice(0,2));
+      assert.deepEqual(resumed.slice(3,6),stored.slice(3,6));
+      assert.ok(resumed[2]>=stored[2]);
+      if(stored[6].length&&resumed[6][0]?.id===stored[6][0].id)assert.ok(resumed[6][0].start>=stored[6][0].start-.002);
+      console.log('Resume survived reload',width,height,stored[2],resumed[2],stored[6][0]?.id);
+    }
     await place();
     assert.doesNotMatch(await key.getAttribute('class'),/placed/);
     if(!touch){
@@ -118,6 +140,10 @@ try {
     }
     if(!modes.includes('short'))assert.doesNotMatch(await key.getAttribute('class'),/placed/);
     await click('leave');await click('home');await check('home');
+    if(modes.includes('restore')){
+      await page.reload();await check('home');await page.locator('[data-act="start"]').waitFor();
+      assert.equal(await page.locator('[data-act="recover"]').count(),0);
+    }
     console.log('Finished',width+'x'+height);
     await page.close();
   }

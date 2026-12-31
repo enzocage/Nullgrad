@@ -5,3 +5,4 @@ import './controls.test.mjs';
 import './media.test.mjs';
 import './flight.test.mjs';
 import './navigation.test.mjs';
+import './interruption.test.mjs';

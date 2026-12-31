@@ -43,7 +43,7 @@ Die orangefarbene Raute zeigt ein Ziel. Richte den kleinen orangefarbenen Punkt 
 | 04 · Nachtwache | Pass Helle | Die Türme abschalten und Lumo mit seinem Startcode retten. |
 | 05 · Letztes Licht | Kraftwerk Eira | Das Netz neu starten und vor Schließung der Schleusen den Ostpass erreichen. |
 
-Alle Aufträge sind frei anwählbar. Jede erfolgreiche Abholung gibt einen Stern. Die Blackbox und ein Einsatz ohne Alarm bringen je einen weiteren. Bestzeiten, Sterne, Einstellungen und entdeckte Funksprüche werden lokal gespeichert.
+Alle Aufträge sind frei anwählbar. Jede erfolgreiche Abholung gibt einen Stern. Die Blackbox und ein Einsatz ohne Alarm bringen je einen weiteren. Bestzeiten, Sterne, Einstellungen und entdeckte Funksprüche werden lokal gespeichert. Wenn das System einen pausierten Tab schließt, kannst du den zuletzt gesicherten Auftrag über *Fortsetzen* wieder aufnehmen.
 
 ## Maschinen und Funk
 

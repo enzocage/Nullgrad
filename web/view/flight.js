@@ -13,14 +13,14 @@ const copyActor=a=>({pos:point(a.pos),angle:a.angle,stride:a.stride,draw:a.draw,
 // Only mobile actors move between launch and contact. Share static level
 // data with the paused renderer. Never retain a view into mutable WASM.
 export class Recorder {
-  constructor(){this.frames=[];this.best=null;this.live=false;}
+  constructor(previous=0){this.frames=[];this.best=null;this.live=false;this.previous=previous;}
   sample(w){
     if(w.shots!==this.shots){
       this.shots=w.shots;
       this.live=w.shots>0;
     }
     const h=w.highlight;
-    const best=h.distance>(this.best?.distance||0);
+    const best=h.distance>(this.best?.distance||this.previous);
     if(!this.live&&!best)return;
     const time=w.time;
     const flying=w.rounds.some(b=>b.life>0);

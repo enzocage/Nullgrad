@@ -70,6 +70,26 @@ export class Radio {
     this.mission=m;
     this.enqueue(openings[m]);
   }
+  interrupted(){
+    const calls=this.current?[{...this.current,start:this.position()},...this.queue]:this.queue;
+    return calls.map(({id,start,until,personal})=>({id,start,until,personal}));
+  }
+  restore(m,calls){
+    this.clear();this.mission=m;
+    if(!Array.isArray(calls))return;
+    for(const cue of calls.slice(0,20)){
+      if(!cue||typeof cue.id!=='string'||!Object.hasOwn(dialogue,cue.id))continue;
+      const {id,start}=cue,seq=dialogue[id];
+      if(!Number.isFinite(start)||start<0||start>=seq.duration)continue;
+      const item={id,start,personal:cue.personal===true};
+      if(id===openings[m]&&Number.isFinite(cue.until)&&cue.until>start&&cue.until<=seq.duration){
+        item.until=cue.until;
+        if(m===1)item.shortLine={...seq.lines[2],speech:'Die Heizung ist aus.'};
+      }
+      this.queue.push(item);
+    }
+    this.next();
+  }
   enqueue(id,start=0){
     if(!dialogue[id]||this.current?.id===id||this.queue.some(call=>call.id===id))return;
     this.onRecord(id);

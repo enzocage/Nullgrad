@@ -26,8 +26,8 @@ const header=(title,o,side='')=>`<header class="subhead">${action('back','Zurüc
   <div class="subline"></div><h1>${title}</h1>
   <div class="utility">${side}${audioTool(o)}${fullTool()}</div></header>`;
 
-export function home(profile){
-  const o=profile.options, m=o.mission, mission=chapters[m];
+export function home(profile,paused){
+  const o=profile.options, m=paused?.mission||o.mission, mission=chapters[m];
   return `<section class="home">
     <header class="mainhead">
       <div class="brand">${mark}<span>Nordkommando</span></div>
@@ -42,7 +42,7 @@ export function home(profile){
       <div class="eyebrow"><span></span>Operation</div>
       <h1 class="wordmark"><img src="${resource('assets/wordmark.svg')}" alt="Nullgrad" width="546" height="104" draggable="false"></h1>
       <nav class="actions" aria-label="Hauptmenü">
-        ${primary('start','Einsatz starten')}
+        ${paused?primary('recover','Fortsetzen'):primary('start','Einsatz starten')}
         ${action('missions','Aufträge','map')}
         ${action('armory','Ausrüstung','briefcase')}
         ${action('training','Übungsplatz','target')}
@@ -52,7 +52,7 @@ export function home(profile){
     <footer class="homefoot">
       <button class="current" data-act="missions">
         <span class="diamond"></span><span class="id">Auftrag ${pad(m)}</span>
-        <span class="separator"></span><strong>${mission.name}</strong>${i('right')}
+        <span class="separator"></span><strong>${mission.name}</strong>${paused?clock(paused.time):''}${i('right')}
       </button>
       <div class="where">${station(m)}</div>
     </footer>

@@ -33,6 +33,12 @@ Auf dem Desktop lässt sich der Blick bei gedrückter linker Maustaste ziehen. E
 - Ein Plus markiert Nachschub mit Energie, Echo-Ladungen und Munition. Die Markierung erscheint auf der Karte und in der Nähe der Kiste.
 - Grün steht für den Abholpunkt. Nach Abschluss der Aufgaben musst du dort rund anderthalb Sekunden bleiben. Die Uhr stoppt bei Pause und wenn die App in den Hintergrund wechselt.
 
+### Nach einer Unterbrechung
+
+Die Pause und ein Wechsel in den Hintergrund sichern den laufenden Auftrag auf dem Gerät, sofern der Browser lokalen Speicher zulässt. Wenn die Seite neu geladen wird, wähle im Hauptmenü *Fortsetzen*. Wegpunkt, Gesundheit, Munition, Roboter, Fristen und der Funkspruch laufen ab der Pause weiter. Die Zeitlupe kann nach einem Neustart neue Besttreffer aufzeichnen. Die Bewegungsdaten des vorherigen Treffers werden beim Neuladen verworfen.
+
+Es gibt einen Zwischenstand. Ein neuer Auftrag ersetzt ihn. Bei einem regulären Ende oder bestätigtem Verlassen wird er gelöscht. Der Übungsplatz behält den Zwischenstand deiner Kampagne bei. Sterne und freigeschaltete Funksprüche werden getrennt gespeichert.
+
 ### Wegpunkte setzen
 
 Tippe in der Pause auf die Karte oder auf *Wegpunkt*. Die violette Linie zeigt einen begehbaren Weg. Der kleine Pfeil unter dem Kompass dreht sich zur nächsten Kurve. Die Entfernung ist die noch zu gehende Strecke in der Kartenebene. Verlässt du die Route, wird sie angepasst. Im Visier bleibt die Einblendung verborgen.

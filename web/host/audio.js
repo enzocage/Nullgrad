@@ -83,8 +83,15 @@ export class Mixer {
     if(m===2)this.prefetch('port');
     if(m>=3)this.prefetch('fan');
   }
-  begin(m){
-    this.radio.begin(m);
+  begin(m,resume){
+    if(resume){
+      const w=resume.world;
+      this.urgent=w.deadline>0;
+      this.countdown=this.urgent?90-w.deadline:0;
+      this.unmooring=w.departure>0&&w.departure<=27;
+      this.alarm=w.alarm>0;
+      this.radio.restore(m,resume.calls);
+    }else this.radio.begin(m);
     this.pulse=0;
     if(m===5&&this.options.music)this.prefetch('music/deadline');
     this.atmosphere(m);

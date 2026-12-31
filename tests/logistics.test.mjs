@@ -2,6 +2,8 @@ import test from 'node:test';
 import {strict as assert} from 'node:assert';
 import {K} from '../web/host/layout.js';
 import {fresh,Pilot} from './pilot.mjs';
+import {referenceMarks} from '../web/ui/optics.js';
+import {camera,xyz} from '../web/view/math.js';
 import {Interruption} from '../web/host/interruption.js';
 import {Profile} from '../web/host/profile.js';
 import {balance,selectKit} from '../web/host/logistics.js';
@@ -70,4 +72,50 @@ test('The unlinked rules keep field instruments unavailable',()=>{
   const a=new Pilot(1,1,0,false);
   a.step(K.SCAN|K.BINOCULARS|K.LOAD_A|K.EMITTER);
   assert.equal(a.w.ops.active+a.w.ops.lens+a.w.ops.scan+a.w.ops.ammo+a.w.ops.emitter,0);
+});
+test('The 100 m references follow live Blood pulses with every rifle and elevation setting',()=>{
+  const focal=2800;
+  for(let kit=0;kit<3;kit++)for(let n=0;n<6;n++){
+    const a=new Pilot(15,kit),{w,p}=a;
+    a.step(K.ADS);
+    for(let i=0;i<n;i++)a.step(K.ZERO);
+    a.step(K.FIRE,-.114,.013-p.look_pitch);
+    const c=camera(xyz(p.pos),p.look_yaw,p.look_pitch,1,1);
+    const marks=[];
+    referenceMarks(w,focal,360,(x,y,m)=>marks.push({x,y,m}));
+    assert.deepEqual(marks.map(e=>e.m),[100,200,300,400,500,600]);
+    const b=w.rounds[0];
+    for(let j=0;j<110&&b.life>0&&marks.length;j++){
+      const prev=c.project(...xyz(b.pos));
+      a.step();
+      const next=c.project(...xyz(b.pos));
+      const {x,y,m}=marks[0];
+      if(next[2]<m)continue;
+      // Measure where the simulated projectile crossed this depth,
+      // in pixels in the firing camera, independently of the rangefinder.
+      const u=(m-prev[2])/(next[2]-prev[2]);
+      const px=prev[0]+u*(next[0]-prev[0]),py=prev[1]+u*(next[1]-prev[1]);
+      assert.ok(Math.hypot(px*focal-x,py*focal+y)<1,'kit '+kit+' · '+w.ops.zeroing+' · '+m);
+      marks.shift();
+    }
+    assert.equal(marks.length,0);
+  }
+});
+
+test('Range references respect guided ammo, unlinked missions and sidearm use',()=>{
+  const sim=fresh();
+  const dots=()=>{
+    const refs=[];
+    referenceMarks(sim.world,4200,500,(_,y,m)=>refs.push(m));
+    return refs;
+  };
+  const button=b=>sim.step(.025,0,0,0,0,b);
+  sim.begin(1,0,0,false);button(K.ADS);assert.deepEqual(dots(),[]);
+  sim.begin(1,0,0,true,{type_a:K.GUIDED,type_b:K.PING,tools:1,perks:0,seed:0});
+  button(K.ADS|K.LOAD_A);
+  assert.deepEqual(dots(),[]);
+  button(K.LOAD_A);
+  assert.ok(dots().length&&Math.max(...dots())<=300);
+  button(K.SWAP);button(K.ADS);
+  assert.equal(sim.world.player.weapon,3);assert.deepEqual(dots(),[]);
 });

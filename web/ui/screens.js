@@ -269,7 +269,7 @@ export function guide(profile,touch,inMatch=false){
       <dl>${join(rows.map(([title,text])=>`<div><dt>${swap(title)}</dt><dd>${text}</dd></div>`))}</dl>
       <div class="tips">
         <h3>${i('target')} ${tr("Range and wind","Entfernung und Wind")}</h3>
-        <p>${tr("The crosshair shows the barrel direction. The small orange dot estimates the impact at the measured range. Place the dot on the target. Lead moving targets slightly.","Das Fadenkreuz zeigt die Laufachse. Der kleine orange Punkt darunter schätzt den Treffpunkt bei der gemessenen Entfernung. Richte diesen Punkt auf dein Ziel. Halte bei Bewegung etwas vor.")}</p>
+        <p>${tr("The orange dot estimates impact at the measured range. With the field kit, pale blue dots show drift in 100 m steps. Use Zero to shift the scale. Guided loads ignore wind and drop. Lead moving targets.","Orange zeigt den Treffpunkt für die gemessene Entfernung. Mit dem Feldset zeigen hellblaue Punkte den Versatz in 100-m-Schritten. Mit Visier änderst du die Einstellung. Lenkimpulse gleichen Wind und Schwerkraft aus. Halte bei Bewegung vor.")}</p>
         <h3>${i('eye')} ${tr("Recon","Aufklären")}</h3>
         <p>${tr("Hold a robot in the scope to tag it on your map. Its glowing sensor is a weak point. When the detection meter turns yellow, crouch or take cover. Thermal vision drains the battery.","Behalte einen Roboter kurz im Visier, um ihn auf der Karte zu markieren. Ein Treffer am leuchtenden Sensor ist besonders effektiv. Die gelbe Anzeige warnt vor Entdeckung. Ducke dich oder verschwinde hinter Deckung. Das Wärmebild verbraucht Akku.")}</p>
         <h3>${i('eye')} ${tr('Cover and noise','Tarnung und Geräusche')}</h3>

@@ -183,7 +183,7 @@ priv fn gaze(mut w: World, dx: f32, dy: f32, assist: f32) {
 
 priv fn acceleration(w: World) -> Point {
     // Abstract game units. Wind is a horizontal acceleration along world X.
-    point(w.wind,-9.6,0.0)
+    point(w.wind,-GRAVITY,0.0)
 }
 
 priv fn rangefinder(mut w: World, dt: f32) {

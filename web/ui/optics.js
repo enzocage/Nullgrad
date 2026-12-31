@@ -2,7 +2,7 @@ import {K} from '../host/layout.js';
 import { t as tr } from '../host/language.js';
 import { clamp, TAU } from '../view/math.js';
 import { routeColor } from './map.js';
-import { decimal } from './content.js';
+import { decimal, guns } from './content.js';
 
 const east=['N','NE','E','SE','S','SW','W','NW'];
 const ost=['N','NO','O','SO','S','SW','W','NW'];
@@ -113,8 +113,65 @@ function reticle(h,r,tone) {
   c.beginPath();c.arc(0,0,lw*1.22,0,TAU);c.fill();
 }
 
+const guided=o=>(o.ammo===1?o.type_a:o.ammo===2?o.type_b:0)===K.GUIDED;
+
+// Blood supplies the impact at the measured range. Only wind and drop
+// scale with distance. Elevation shifts the whole sequence by the same
+// amount, even as the measured range jumps between a bot and the horizon.
+export function referenceMarks(w,focal,r,draw){
+  const p=w.player,o=w.ops;
+  if(!o.active||p.weapon===3||p.range<.5||!p.scoped||guided(o))return;
+  const zero=K.GRAVITY*.5*o.zeroing*Math.cos(p.look_pitch)/(guns[p.weapon].speed**2);
+  const x=p.bias_x*focal/p.range,y=(zero-p.bias_y)*focal/p.range;
+  const spacing=Math.hypot(x,y)*100;
+  if(spacing<5)return;
+  const end=w.mission>=K.T3?600:300;
+  for(let m=100;m<=end;m+=100){
+    const dx=x*m,dy=y*m-zero*focal;
+    if(Math.hypot(dx,dy)>r*.72||Math.abs(m-p.range)*spacing/100<5)continue;
+    draw(dx,dy,m);
+  }
+}
+
+// Reserve the space occupied by the current radio message. Long data
+// messages need more room than a short line of spoken dialogue.
+export function sightRow(h,r){
+  const bottom=h.captionTop??h.height;
+  return Math.min(r*.688,bottom-h.cy-1.42*h.font-4);
+}
+
+function readout(h,w,r){
+  const {c,font}=h,p=w.player;
+  const y=sightRow(h,r),size=clamp(font,10,19);
+  const cross=w.wind*Math.cos(p.look_yaw);
+  const amount=decimal(Math.abs(cross));
+  const wind=cross<0?'← '+amount+' m/s':amount+' m/s →';
+  const d=p.range>(w.mission>=K.T3?859:329)?'–––':Math.round(p.range)+' m';
+  const part=6.9*size,half=part*1.585;
+  c.fillStyle='#06121ed9';
+  c.fillRect(-half,y-size,half*2,2.1*size);
+  c.fillStyle='#9dc4db61';
+  for(const sign of [-1,1])c.fillRect(sign*part*.56,y-size,1,size*2.1);
+  h.label(d,-part*1.04,y,white,'center',size);
+  h.label(wind,0,y,white,'center',size);
+  h.label(decimal(p.zoom)+'×',part*1.04,y,'#b3dff7','center',size);
+
+  // Group stability and elevation with the breath gauge.
+  const gauge=-r*.77,o=w.ops;
+  const labels=[];
+  if(o.active&&o.zeroing&&!guided(o))labels.push(tr('ZERO ','VISIER ')+o.zeroing+' m');
+  if(p.exhausted>0)labels.push(tr('RECOVER','ERHOLEN'));
+  else if(p.steady)labels.push(tr('STEADY','ATEM RUHIG'));
+  else if(o.active&&o.bipod)labels.push(tr('BIPOD','ZWEIBEIN'));
+  if(labels.length)h.label(labels.join(' · '),0,gauge+size*1.68,'#b4eedc','center',size,true);
+  const width=r*.33;
+  c.fillStyle='#06121dbf';c.fillRect(-width*.5,gauge,width,3);
+  c.fillStyle=p.exhausted>0?'#f77d4e':p.steady?'#8df3de':'#eaf3fa';
+  c.fillRect(-width*.5,gauge,width*p.breath,3);
+}
+
 export function drawLens(h,w,cam,r,zoom){
-  const {c,cx,cy,cache,scale,font}=h,p=w.player;
+  const {c,cx,cy,cache,scale}=h,p=w.player;
   const pistol=p.weapon===3;
   const light=!!p.visor||w.mission===4;
   const tone=light?'#f0fafa':'#081218';
@@ -147,7 +204,13 @@ export function drawLens(h,w,cam,r,zoom){
   const focal=cy/cam.tan;
   const predict=h.options.ballistics;
   const x=predict?p.bias_x*focal:0,y=predict?-p.bias_y*focal:0;
-  if(Math.abs(y)<r*.82&&Math.abs(x)<r*.82){
+  if(predict&&!pistol)referenceMarks(w,focal,r,(dx,dy,m)=>{
+    const radius=Math.max(1.15,scale*(m%200===0?1.63:1.26));
+    c.beginPath();c.arc(dx,dy,radius,0,TAU);
+    c.lineWidth=1.1;c.strokeStyle='#08202bce';c.stroke();
+    c.fillStyle='#b6eeff';c.fill();
+  });
+  if(Math.hypot(x,y)<r*.82){
     c.fillStyle=orange;c.shadowBlur=3;c.shadowColor=plane;
     c.beginPath();c.arc(x,y,Math.max(2.05,scale*2.4),0,TAU);c.fill();
     c.lineWidth=.8;c.strokeStyle='#592012';c.stroke();c.shadowBlur=0;
@@ -156,27 +219,6 @@ export function drawLens(h,w,cam,r,zoom){
   if(mark&&mark.marked<=0) {
     c.strokeStyle=orange;c.lineWidth=1.68;c.beginPath();c.arc(0,0,14*scale,-TAU/4,TAU*(clamp(p.tag_time/.31)-.25));c.stroke();
   }
-  if(!pistol){
-    const cross=w.wind*Math.cos(p.look_yaw);
-    const amount=decimal(Math.abs(cross));
-    const format=cross<0?'← '+amount+' m/s':amount+' m/s →';
-    const spread=h.caption&&!h.portrait;
-    const y=r*(spread?.576:.659),sz=clamp(font,10,19);
-    const d=p.range>(w.mission>=K.T3?859:329)?'–––':Math.round(p.range)+' m';
-    h.label(d,-r*.171,y,white,'center',sz+1,true);
-    h.label(format,r*.171,y,white,'center',sz,true);
-    if(spread)h.label(decimal(p.zoom)+'×',-r*.49,y,white,'center',sz,true);
-    else h.label(decimal(p.zoom)+'×',0,r*.792,white,'center',sz,true);
-    const width=r*.33;
-    const yy=-r*.771;
-    c.fillStyle='#06121dbf';c.fillRect(-width*.5,yy,width,3);
-    c.fillStyle=p.exhausted>0?'#f77d4e':p.steady?'#8df3de':'#eaf3fa';
-    c.fillRect(-width*.5,yy,width*p.breath,3);
-    if(w.ops?.active&&(w.ops.zeroing||w.ops.bipod)){
-      const value=[w.ops.zeroing?w.ops.zeroing+' m':'',w.ops.bipod?tr('BIPOD','ZWEIBEIN'):''].filter(Boolean).join(' · ');
-      h.label(value,0,r*.643,white,'center',font,true);
-    }
-    if(p.steady||p.exhausted>0) h.label(p.exhausted>0?tr('RECOVER','ERHOLEN'):tr('STEADY','ATEM RUHIG'),0,yy+font*1.6,white,'center',font,true);
-  }
+  if(!pistol)readout(h,w,r);
   c.restore();
 }

@@ -206,8 +206,9 @@ class Game {
       return;
     }
     const show=showLine(line,this.o);
-    if(this.hud)this.hud.caption=!!show;
-    screens.caption(byId('caption'),this.screen==='play'||this.screen==='film'?show:null,this.o);
+    const caption=byId('caption');
+    screens.caption(caption,this.screen==='play'||this.screen==='film'?show:null,this.o);
+    this.hud?.measureCaption(this.screen==='play'?caption:null);
     if(this.screen==='result')screens.caption(byId('result-caption'),show,this.o);
   }
   playTape(time=0){

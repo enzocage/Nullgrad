@@ -81,6 +81,7 @@ node tools/campaign.mjs 844x390 motion finish reserve
 node tools/title-test.mjs 1366x768 844x390 390x844
 node tools/title-test.mjs 844x390 320x568 controls
 node tools/mouse.mjs
+node tools/sights.mjs 320x568 844x390
 node tools/tidecheck.mjs 844x390 320x568 eco
 node tools/tidecheck.mjs 844x390 320x568 eco finale
 node tools/flight.mjs 1:0.5:3.14:3.75
@@ -97,6 +98,7 @@ node tools/apk-test.mjs
 - `title-test.mjs` prüft Musikwechsel, Pausieren, Fortsetzen und die Reaktion des Frequenzbilds auf tatsächliche Audiodaten. `controls` prüft gezielt die beiden Steuerungsansichten und die Rückkehr aus den Einstellungen. `cancel` simuliert einen abgebrochenen ersten Tipp. `layouts` prüft alle 15 Namen mit gespeicherter Einsatzzeit in beiden Menüsprachen.
 - `mouse.mjs` prüft, dass beim Aktivieren der Maus kein Schuss ausgelöst wird.
 - `tidecheck.mjs` prüft die T3-Oberfläche, den Kartenzoom und die Wiederaufnahme des Einsatzes in Mission 12 oder mit `finale` in 15.
+- `sights.mjs` prüft Entfernung, Wind, Visier und Zweibein bei laufenden Funksprüchen auf Englisch und Deutsch.
 - `maps.mjs` prüft auf zwölf Bildschirmgrößen, ob die Karte, die Legende und die Tasten in der Pause genug Platz haben.
 - `browser.mjs` lädt das Offline-Paket, schaltet die Netzwerkverbindung im Testbrowser ab, dekodiert die MP3-Dateien und öffnet einen Einsatz.
 - `frames.mjs` vergleicht bei gleicher Auflösung Zeiten für Tageslicht, Visier, Nacht und Heimkehr. Die Argumente bestimmen Grafikstufe (0 bis 2) und Zahl der Messungen. `W` und `H` wählen die Bildgröße. Das Zurücklesen eines Pixels wartet auf die GPU. Die Messzeiten beschreiben nur die Testumgebung.

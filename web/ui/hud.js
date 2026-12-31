@@ -5,7 +5,7 @@ import { K } from '../host/layout.js';
 import { clamp, TAU } from '../view/math.js';
 import { chapters, guns, clock, pad, isUse, sensor, targetName, fieldOrder } from './content.js';
 import { markerColor } from './map.js';
-import { drawLens, drawCompass } from './optics.js';
+import { drawLens, drawCompass, sightRow } from './optics.js';
 import { icon as icon } from './icons.js';
 
 const amber='#ff773b',ice='#d6e5ec',mint='#6bffcf',red='#ff5a47';
@@ -99,10 +99,19 @@ export class Hud {
     text(this.el.cue,chapters[w.mission].cue);
     this.read(w);
   }
+  // Radio checks the current line every 50 ms. Read the DOM only on a
+  // new line or rotation, never in the per-frame rendering path.
+  measureCaption(el,force=false){
+    const tag=el?.lastElementChild;
+    if(!force&&tag===this.caption)return;
+    this.caption=tag;
+    this.captionTop=tag?el.getBoundingClientRect().top:undefined;
+  }
   resize(width,height) {
     const dpr=Math.min(devicePixelRatio||1,2,Math.sqrt(2950000/(width*height)));
     const canvas=this.canvas;
     this.width=width;this.height=height;
+    this.measureCaption(document.getElementById('caption'),true);
     this.cx=width*.5;this.cy=height*.5;
     this.portrait=height>width;
     this.small=height<=570||width<=760;
@@ -525,7 +534,9 @@ export class Hud {
   feed(w,lens,r){
     const c=this.c,p=w.player,{cx,cy,font,small,portrait,height}=this;
     const hint=this.tip(w,lens);
-    const y=portrait?cy+r*.57:lens?cy+r*(this.caption?.41:.55):height*(this.caption?.712:small?.874:.89);
+    const rifle=lens&&p.weapon!==3&&!w.ops.lens;
+    const floor=rifle?cy+sightRow(this,r)-font*2.7:(this.captionTop??height)-font*1.9;
+    const y=Math.min(floor,portrait?cy+r*.57:lens?cy+r*.49:height*(this.caption?.712:small?.874:.89));
     let status=this.intent,progress=this.progress;
     if(p.reload>0){progress=1-p.reload/p.reload_time;status=tr("Reload","Nachladen");}
     else if(p.switch_time>0){progress=1-p.switch_time/.48;status=tr("Switching","Waffenwechsel");}
@@ -536,7 +547,8 @@ export class Hud {
       this.label(tr('INCOMING ','EINSCHLAG ')+o.shell.toFixed(1)+'s  ·  '+meters+' / 11m',cx,cy-r*.34,meters<11?red:mint,'center',font,true);
     }
     if(o.reinforcements>0)this.label(tr('BACKUP ','HILFE ')+o.reinforcements.toFixed(1)+'s  ·  '+tr('JAM','STÖREN'),cx,cy+r*.31,amber,'center',font,true);
-    if(w.mission===12&&p.aiming_at&&w.actors[p.aiming_at-1].kind===K.DIRECTOR&&(o.lens||p.scoped)){
+    const reading=w.mission===12&&p.aiming_at&&w.actors[p.aiming_at-1].kind===K.DIRECTOR&&(o.lens||p.scoped);
+    if(reading&&o.reinforcements<=0){
       const sys=o.systems[p.aiming_at-1];
       const id=sys.identified?markerName(w,p.aiming_at-1):o.disrupted?tr('Jammed · count flashes','Gestört · Blitze zählen'):tr('ID ','ID ')+Math.round(Math.min(1,p.tag_time/1.35)*100)+'%';
       this.label(id,cx,cy+r*.22,mint,'center',font,true);
@@ -551,10 +563,12 @@ export class Hud {
     if(t.countdown>0){
       const action=p.battery>=K.JAM_COST/100?(this.input.touch?tr('TAP JAM','STÖREN'):tr('X TO JAM','X STÖRT')):tr('STOP SENDER','SENDER STOPPEN');
       this.label(tr('UPLINK  ','MELDUNG  ')+t.countdown.toFixed(1)+'s  ·  '+action,cx,cy-r*.29,'#ffb386','center',font,true);
-    }else if(this.until>w.time) {
+    }else if(this.until>w.time&&!(lens&&remaining>0&&small)) {
       c.save();c.globalAlpha=clamp((this.until-w.time)*4);
       const size=Math.max(9,Math.min(font,(this.width-18)/(this.message.length*.63)));
-      this.label(this.message.toUpperCase(),cx,lens?cy-r*.62:cy-r*.51,this.color,'center',size,true);
+      const topInfo=rifle&&(p.steady||p.exhausted>0||o.zeroing||o.bipod);
+      const row=topInfo?Math.max(-r*.56,-r*.77+font*4.12):lens?-r*.62:-r*.51;
+      this.label(this.message.toUpperCase(),cx,cy+row,this.color,'center',size,true);
       c.restore();
     }
     if(status){
@@ -562,10 +576,10 @@ export class Hud {
       const width=font*11;
       c.fillStyle='#061521a3';c.fillRect(cx-width*.5,y+font*1.12,width,3);
       c.fillStyle=amber;c.fillRect(cx-width*.5,y+font*1.12,progress*width,3);
-    } else if(hint){
-      let tipY=this.caption?portrait?height*.659:height*.723:portrait?height*.81:height*.902;
-      if(lens&&!portrait)tipY=cy+r*(this.caption?.388:.51);
-      this.label(hint,cx,tipY,ice,'center',font,true);
+    } else if(hint&&!reading&&o.reinforcements<=0){
+      const size=Math.max(9,Math.min(font,(this.width-18)/(hint.length*.63)));
+      const tipY=lens?Math.min(floor,cy+r*.515):Math.min(floor,height*(this.caption?portrait?.659:.723:portrait?.81:.902));
+      if(tipY>cy+r*.30)this.label(hint,cx,tipY,ice,'center',size,true);
     }
   }
   tip(w,lens){

@@ -86,7 +86,7 @@ In T3 kannst du die Karte mit zwei Fingern, dem Mausrad oder den Tasten + und �
 
 ## Die Insel lesen
 
-Der erste Blick durch das Visier misst die Entfernung. Der orange Punkt berücksichtigt Distanz, Wind und die Geschwindigkeit der Ladung. Die Anzeige lässt sich abschalten. Halte den Sensor eines Roboters kurz im Visier, damit er auf der Karte sichtbar bleibt. Mehr Zoom hilft, kostet aber Überblick. Auch geduckt kannst du zielen.
+Der erste Blick durch das Visier misst die Entfernung. Der orange Punkt berücksichtigt Distanz, Wind und die Geschwindigkeit der Ladung. Im Feldset zeigen hellblaue Punkte den Versatz in Schritten von 100 m bis 300 m, in T3 bis 600 m. Wo die Punkte zu dicht beieinanderliegen, hilft mehr Zoom. Der orange Punkt hat Vorrang, wenn sich beide überdecken. Bei Lenkimpulsen entfällt die Punktreihe. Unter *Impact dot* lässt sich die Prognose ausschalten. Halte den Sensor eines Roboters kurz im Visier, damit er auf der Karte sichtbar bleibt. Mehr Zoom hilft, kostet aber Überblick. Auch geduckt kannst du zielen.
 
 Ein Echo lockt Suchbots zur Geräuschquelle. Die gelbe Anzeige zeigt, wie nahe du an einer Entdeckung bist. Nutze feste Deckung. Auch nach dem Abschalten eines Roboters können bereits abgefeuerte Impulse noch ankommen. Bei schwacher Gesundheit helfen Nachschub oder ein Verband. In T1 und T2 erholst du dich auch in Deckung. Rot markierte Speicher können Strom auf benachbarte Geräte übertragen. Halte Abstand zu ihnen und zu Lumo.
 

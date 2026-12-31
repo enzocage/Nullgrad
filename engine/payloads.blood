@@ -43,7 +43,7 @@ priv fn windage(w: World) -> Point {
 priv fn dial(w: World) -> f32 {
     if w.player.weapon == 3 || current_round(w) == GUIDED { return 0.0 }
     let speed = profile(w.player.weapon).speed
-    4.8*w.ops.zeroing.to_f32()*std.f32.cos(w.player.look_pitch)/(speed*speed)
+    (GRAVITY*0.5)*w.ops.zeroing.to_f32()*std.f32.cos(w.player.look_pitch)/(speed*speed)
 }
 
 priv fn chamber(mut w: World, buttons: u32) {

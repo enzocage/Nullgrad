@@ -8,6 +8,7 @@ export const K = Object.freeze({
   "DEPARTED": 5,
   "SYNC_LOST": 6,
   "LAST_MISSION": 15,
+  "GRAVITY": 9.6,
   "FIRE": 1,
   "ADS": 2,
   "RELOAD": 4,

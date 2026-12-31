@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { strict as assert } from 'node:assert';
 const src = fs.readFileSync('engine/types.blood', 'utf8');
 const out = ['// Generated from engine/types.blood by tools/layout.mjs.'];
-const constants = [...src.matchAll(/^pub const (\w+): u32 = (\d+)$/gm)].map(([,name,n])=>[name,Number(n)]);
+const constants = [...src.matchAll(/^pub const (\w+): (?:u32|f32) = (\d+(?:\.\d+)?)$/gm)].map(([,name,n])=>[name,Number(n)]);
 out.push('export const K = Object.freeze(' + JSON.stringify(Object.fromEntries(constants),null,2)+');');
 let sizes = {f32:1,u32:1};
 for (const [,name,body] of src.matchAll(/@repr\(C\)\s+(?:@derive\(Copy\)\s+)?pub struct (\w+) \{\n([^]*?)\n\}/g)) {

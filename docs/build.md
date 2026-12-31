@@ -42,7 +42,7 @@ Bei unversionierten Programmnamen entsprechend `clang` und `wasm-ld` einsetzen. 
 - `npm run assets` kompiliert `bloodshot.arctic.main` aus [Bloodshot](https://github.com/anomalyco/bloodshot/tree/a252171c624867c5071230551127cd12f63331c1) und `models/*.blood`. `tools/studio.mjs` legt eine isolierte Kopie der Blood-Quellen unter `target/studio/` an. Nur in dieser Kopie ersetzt es die Beispiel- und Kommandozeilenmodule durch den Generator und lässt die nativen Film-Backends aus. Das Original bleibt unverändert.
 - `npm run build` übersetzt `engine/` zu `wasm32-unknown-unknown`. Anschließend generiert `tools/layout.mjs` aus den 32-Bit-Datenstrukturen der Simulation die schreibgeschützten Sichten für JavaScript. Der Lader prüft die Strukturgröße beim Start.
 - `npm run cache` aktualisiert das versionierte Offline-Verzeichnis `web/sw.js`. Beide Builds erledigen dies am Ende. Nach direkten Änderungen unter `web/` und vor dem Paketieren erneut ausführen. Alte Tabs können bis zum Schließen noch den vorherigen Stand halten.
-- `npm test` verwendet das ausgelieferte WebAssembly-Modul. Die Routen in `tests/pilot.mjs` greifen nur über die normalen Steuerbefehle ein. Sie prüfen für jeden Einsatz drei Waffen und Schwierigkeitsstufen, Blackbox, Rückweg und Funkereignisse. Weitere Tests prüfen Fehlschläge, Dateiformate, Gesten, Speicher und Wiedergabe.
+- `npm test` verwendet das ausgelieferte WebAssembly-Modul. Die Routen in `tests/pilot.mjs` und `tests/expedition.mjs` leiten normale Steuerbefehle an das Spiel weiter. Die ersten fünf Missionen und der Übungsplatz werden mit drei verschiedenen Kombinationen aus Waffe und Schwierigkeitsstufe durchgespielt. Weitere Routen prüfen die Einsätze 06–11 und alle vier T3-Gebiete bis zur Abholung. Weitere Tests prüfen Fehlschläge, Dateiformate, Gesten, Speicher und Wiedergabe.
 
 ### Was wo berechnet wird
 
@@ -51,7 +51,9 @@ Bei unversionierten Programmnamen entsprechend `clang` und `wasm-ld` einsetzen. 
 | Gelände, Objekte und Missionen | `engine/island.blood`, `engine/coast.blood`, `engine/sectors.blood`, `engine/installations.blood` |
 | Wegpunkte, begehbare Routen und nächste Kurve | `engine/navigation.blood` |
 | Flugbahn, Kollisionsprüfung, Systeme und Abschaltung | `engine/armory.blood`, `engine/combat.blood`, `engine/collision.blood` |
-| Sicht, Schall, Verfolgung und Gegenfeuer | `engine/patrol.blood` |
+| Sicht, Schall, Verfolgung und Gegenfeuer | `engine/patrol.blood`, `engine/network.blood`, `engine/formations.blood` |
+| Ausrüstung, Munition und Aufklärung | `engine/gear.blood`, `engine/payloads.blood`, `engine/optical.blood` |
+| Hafen, Dächer, Sicherung und Verstärkung | `engine/low_tide.blood`, `engine/vertical.blood`, `engine/dispatch.blood`, `engine/response.blood` |
 | Funk und Zustände | `engine/story.blood`, `engine/types.blood`, `engine/bridge.blood` |
 | Geometrie, Material und Geräuschbank | `models/` |
 | Beleuchtung, Wetter, Schatten und Instanzen | `web/view/` und `web/view/glsl/` |
@@ -75,7 +77,12 @@ npm install --no-save --no-package-lock playwright
 node tools/audit.mjs 1366x768 844x390 390x844 568x320 320x568 allrobots
 node tools/maps.mjs
 node tools/browser.mjs
-node tools/campaign.mjs 844x390 motion finish
+node tools/campaign.mjs 844x390 motion finish reserve
+node tools/title-test.mjs 1366x768 844x390 390x844
+node tools/title-test.mjs 844x390 320x568 controls
+node tools/mouse.mjs
+node tools/tidecheck.mjs 844x390 320x568 eco
+node tools/tidecheck.mjs 844x390 320x568 eco finale
 node tools/flight.mjs 1:0.5:3.14:3.75
 node tools/frames.mjs 0 8
 npx playwright install webkit
@@ -87,13 +94,16 @@ node tools/apk-test.mjs
 ```
 
 - `audit.mjs` prüft die sichtbaren Bedienelemente und legt Screenshots unter `target/qa/` ab.
+- `title-test.mjs` prüft Musikwechsel, Pausieren, Fortsetzen und die Reaktion des Frequenzbilds auf tatsächliche Audiodaten. `controls` prüft gezielt die beiden Steuerungsansichten und die Rückkehr aus den Einstellungen.
+- `mouse.mjs` prüft, dass beim Aktivieren der Maus kein Schuss ausgelöst wird.
+- `tidecheck.mjs` prüft die T3-Oberfläche, den Kartenzoom und die Wiederaufnahme des Einsatzes in Mission 12 oder mit `finale` in 15.
 - `maps.mjs` prüft auf zwölf Bildschirmgrößen, ob die Karte, die Legende und die Tasten in der Pause genug Platz haben.
 - `browser.mjs` lädt das Offline-Paket, schaltet die Netzwerkverbindung im Testbrowser ab, dekodiert die MP3-Dateien und öffnet einen Einsatz.
 - `frames.mjs` vergleicht bei gleicher Auflösung Zeiten für Tageslicht, Visier, Nacht und Heimkehr. Die Argumente bestimmen Grafikstufe (0 bis 2) und Zahl der Messungen. `W` und `H` wählen die Bildgröße. Das Zurücklesen eines Pixels wartet auf die GPU. Die Messzeiten beschreiben nur die Testumgebung.
 - `webkit.mjs` prüft mit WebKit die mobile Darstellung, das Dekodieren der Stimme, Visier, Schuss und Pause. `WEBKIT` setzt bei Bedarf den Browserpfad. Unter Linux läuft die WPE-Portierung. Für die Abnahme auf iOS ist ein echtes Gerät erforderlich.
-- `campaign.mjs` leitet Steuereingaben aus den Testläufen durch die komplette Anwendung. Es prüft alle fünf Siegbildschirme, Zeitlupe und Ton und lädt den Spielstand nach der Heimkehr neu. `motion` startet mit bewegter Kamera und `finish` spielt den Epilog bis zum Ende.
+- `campaign.mjs` leitet Steuereingaben aus den Testläufen durch die komplette Anwendung. Es prüft fünf Siegbildschirme, Zeitlupe und Ton und lädt den Spielstand neu. `reserve` erweitert den Durchlauf auf alle elf Einsätze der ersten drei Kampagnen. `motion` startet mit bewegter Kamera und `finish` spielt den Epilog bis zum Ende.
 - `flight.mjs` rendert eine Aufnahme aus einem Testlauf. Auf die Auftragsnummer folgen Zeitpunkte in Sekunden, jeweils durch Doppelpunkt getrennt. `W`, `H`, `LEVEL` und `PREFIX` bestimmen Breite, Höhe, Grafikstufe und Dateinamen.
 - `fieldcheck.mjs` löst echte Zeigerereignisse, Multitouch oder Tastatureingaben im Testbrowser aus. `eco` wählt die niedrigste Grafikstufe. `short` lässt den zweiten Teil aus. `restore` lädt die Seite in der Pause neu und prüft, ob Fortsetzen, Funk und Wegpunkt erhalten bleiben.
 - `endings.mjs` erzeugt einen lokalen Testspielstand durch fünf erfolgreiche Einsätze. Es prüft die Abschlussseiten und die Wiedergabe der Heimkehr im Funkarchiv. `motion finish` spielt die bewegte Szene bis zum Ende.
 - `apk-test.mjs` lädt die Dateien aus der zuvor gebauten APK in eine isolierte mobile Chromium-Ansicht und prüft das Pfadmuster der Android-App. Dies ersetzt keinen Installations- oder WebView-Test auf realer Hardware.
-- `node tools/stills.mjs --chapters` rendert alle sechs Briefingbilder aus der 3D-Welt neu. Danach `npm run cache` ausführen. Dieser Schritt benötigt FFmpeg mit libwebp.
+- `node tools/stills.mjs --chapters` rendert alle 16 Briefingbilder aus der 3D-Welt neu. Danach `npm run cache` ausführen. Dieser Schritt benötigt FFmpeg mit libwebp.

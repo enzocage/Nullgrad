@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import {Pilot} from '../tests/pilot.mjs';
 import {K} from '../web/host/layout.js';
 import {memories,openings} from '../web/host/story.js';
-const {chromium}=createRequire(import.meta.url)('playwright');
+const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const host=process.env.QA_HOST||'http://127.0.0.1:3000/';
 const folder='target/qa/';
 fs.mkdirSync(folder,{recursive:true});
@@ -32,7 +32,7 @@ const routes=Array.from({length:count},(_,i)=>{
   return {frames:pilot.frames,cut,stars:w.stars,score:w.score,hits:w.hits};
 });
 const errors=[];
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',headless:true,
+const browser=process.env.WEBKIT?await webkit.launch({headless:true,executablePath:process.env.WEBKIT}):await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',headless:true,
   args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
 try {
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:1,
@@ -128,9 +128,9 @@ try {
       await screen('film');
       await page.waitForFunction(()=>lab.audio.radio.current?.id==='homecoming'&&lab.audio.radio.sounding);
       await page.locator('#caption span').waitFor();
-      await snap('film');
       await tap('freeze');
       await page.waitForFunction(()=>lab.filmPaused&&lab.audio.radio.paused&&!lab.audio.layers.score?.name);
+      await snap('film');
       await tap('freeze');
       await page.waitForFunction(()=>lab.audio.layers.score?.name==='music/homecoming'&&lab.audio.radio.sounding);
       if(!options.includes('finish'))await tap('skip');

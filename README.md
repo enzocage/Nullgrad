@@ -1,69 +1,71 @@
 # NULLGRAD
 
-![Startbild von Nullgrad](docs/images/home.webp)
+![Nullgrad mit Musikvisualisierung vor dem verschneiten Kaldvik](docs/images/home.webp)
 
-**Ein arktisches 3D-Taktikspiel für einen Spieler.** Seit dem Sonnensturm legen die Wartungsroboter von Svaløy die Insel lahm. Im Dorf wird es kalt. Jonas steigt zum Funkmast auf, während Mara in der Zentrale versucht, die Heizung wieder in Gang zu bringen. Im Rauschen hören beide ein vertrautes Zeichen. Zweimal kurz, einmal lang.
+**Ein arktisches 3D-Taktikspiel für den Browser.** Um 04:17 UTC übernehmen vernetzte Roboter Häfen, Verkehr und Stromversorgung auf der ganzen Welt. Spezialagent Enzo Cage und Einsatzleiterin Laura verfolgen das Steuersignal von CROWN bis zur Insel Svaløy. In der Hafenwerft blockieren autonome Einheiten die letzte Route für einen Rettungskonvoi. Enzos Rückzugsort liegt in den Bergen.
 
-[Spielanleitung](docs/spiel.md) · [Blood, Bloodshot und Android bauen](docs/build.md) · [Ton und Bild](docs/medien.md)
+[Spielanleitung](docs/spiel.md) · [Taktik und Missionsdesign](docs/taktik.md) · [Blood und Bloodshot bauen](docs/build.md) · [Bild und Ton](docs/medien.md)
 
-## Sofort spielen
+## Webfassung starten
 
-**Als einzelne Datei** kannst du `Nullgrad.html` direkt mit einem aktuellen Desktopbrowser öffnen. Mit `npm run portable` erstellst du sie unter `target/`. Sie enthält auch die Stimmen, Musik und 3D-Modelle. Manche Geräte sperren lokale HTML-Dateien oder verwerfen deren Spielstand. Für Mobilgeräte eignen sich die Webversion oder die Android-App.
-
-**Für die Webversion** genügt Node.js ab Version 20 im Projektordner.
+Die fertigen Dateien liegen in `web/`. Ab Node.js 20 genügt im Projektordner
 
 ```sh
 npm start
 ```
 
-Öffne anschließend **[http://localhost:3000](http://localhost:3000)**. Alle Laufzeitdateien inklusive WebAssembly, Musik und 3D-Modellen liegen in `web/`. Es gibt keine npm-Abhängigkeiten für das Spiel und keinen externen Sprachanbieter zur Laufzeit.
+Öffne **[localhost auf Port 3000](http://localhost:3000/)** im Browser. Für einen Webserver kopierst du den Inhalt von `web/` mit allen Unterverzeichnissen auf einen statischen HTTPS-Host. Das Spiel braucht WebGL 2, WebAssembly, Web Audio und Gzip-Dekompression. Es gibt keine externen Dienste für Spielstand oder Sprachausgabe.
 
-- **Mobil** läuft das Spiel in einem aktuellen Browser mit WebGL 2, WebAssembly, Web Audio und Gzip-Dekompression. Im Querformat hast du mehr Platz für die Sicht durchs Zielfernrohr.
-- **Offline** kannst du auf HTTPS oder localhost unter *Einstellungen → Speicher → Offline speichern* die gesamte Kampagne laden. Der Download ist optional. Nach dem Hinweis *Offline spielbar* kannst du die Seite wieder öffnen. Browser dürfen den lokalen Speicher bei Platzmangel löschen.
-- **Android** enthält in der [lokal gebauten Test-APK](docs/build.md#android) dieselben Daten. Die App hat keine Internetberechtigung. Sie benötigt ein aktuelles Android System WebView mit WebGL 2.
-- **Hosting** funktioniert mit einem statischen HTTPS-Server, der den Inhalt von `web/` mitsamt Unterverzeichnissen ausliefert. Die `index.html` im Webordner benötigt den Webserver für Modul- und Dateizugriffe.
+- **Musik starten** · Klicke oder tippe im Titelbild auf *Contracts*. Die Welle reagiert auf die Musik. Für *Missions*, *Loadout* und *Controls* gibt es jeweils ein eigenes Stück. *Settings → Audio* regelt den Pegel. *Display → Reduce motion* beruhigt das Titelbild.
+- **Sprache wählen** · Die Webfassung startet auf Englisch. Unter *Settings → Language* kannst du das Menü und die Untertitel auf Deutsch stellen. Gesprochene Dialoge sind englisch. Ein Teil der Befehle von Laura kommt als Datennachricht mit Signalton.
+- **Offline spielen** · *Settings → Storage → Save offline* lädt über HTTPS oder localhost die vollständige Webfassung mit etwa 31 MB. Bei einem Update alle offenen Spieltabs schließen und das Spiel neu öffnen. Der Browser kann bei Platzmangel gespeicherte Dateien entfernen.
+- **Einzeldatei** · `npm run portable` erzeugt `target/Nullgrad.html` mit allen Spielinhalten. Ein aktueller Desktopbrowser kann sie lokal öffnen. Auf Mobilgeräten ist die HTTPS-Fassung zuverlässiger, weil manche Browser lokale Dateien einschränken.
+- **Plattform** · Die beschriebenen Änderungen betreffen das Webspiel. Die ältere Android-Testfassung hat einen eigenen Stand.
 
 ## Der erste Einsatz
 
-Links ziehen bewegt Jonas. Rechts ziehen ändert die Blickrichtung. Tippe rechts einmal zum Anvisieren und ein zweites Mal für einen Impuls. Zieh zwei Finger im Visier auseinander, um zu vergrößern. Links tippen schließt das Visier. Ein Tipp auf den Auftragsnamen öffnet Pause und Karte. Tippe auf die Karte, um einen Wegpunkt zu setzen. Der Pfeil unter dem Kompass weist dir den Weg.
+**Touch** · Links ziehen bewegt Enzo, rechts ziehen dreht die Kamera. Tippe rechts einmal zum Anvisieren und ein zweites Mal für einen Impuls. Zwei Finger ändern die Vergrößerung. Halte links eine halbe Sekunde still, um dich hinzulegen. Ein Tipp auf den Missionsnamen öffnet die Karte.
 
-![Erster Blick über Kaldvik mit laufendem Funk](docs/images/play.webp)
+**Maus** · Der erste Linksklick im Spielfeld nach Start oder Pause aktiviert den Blick ohne Schuss. Rechtsklick öffnet das Visier. Der nächste Linksklick feuert. Mit `Z` legst du dich hin, mit `M` öffnest du die Karte. Auf dem Übungsplatz *Firing range* kannst du beides ausprobieren.
 
-Die orangefarbene Raute zeigt ein Ziel. Richte den kleinen orangefarbenen Punkt im Visier auf den leuchtenden Sensor. Bei beweglichen Zielen musst du etwas vorhalten. Auf dem Übungsplatz kannst du das gefahrlos ausprobieren.
+![Kaldvik mit Blick auf die Küstenstation und Lauras Einsatzbefehl](docs/images/play.webp)
+
+Das orange Zielsymbol markiert den Auftrag. Im Visier berücksichtigt der kleine orange Punkt die Entfernung und den Wind. Bei einem bewegten Roboter musst du vorhalten. Bei zu vielen Zeugen kannst du in einem Gebüsch abwarten, eine Patrouille trennen oder über die Karte eine andere Route planen.
 
 ![Zielfernrohr mit Entfernung, Wind und Zoom](docs/images/scope.webp)
 
-## Fünf Aufträge und ein Übungsplatz
+## Vier Kampagnen und 15 frei wählbare Einsätze
 
-| Auftrag | Einsatzort | Aufgabe |
-| --- | --- | --- |
-| 01 · Funkstille | Kaldvik | Den Leitroboter und das Relais abschalten und die Polarstation erreichen. |
-| 02 · Treibgut | Hafen Varg | Ein unbemanntes Frachtschiff mit den letzten Akkus des Dorfs aufhalten. |
-| 03 · Spiegelbruch | Observatorium | Den Störsender und die Sensordrohne stilllegen und den Hilferuf entschlüsseln. |
-| 04 · Nachtwache | Pass Helle | Die Türme abschalten und Lumo mit seinem Startcode retten. |
-| 05 · Letztes Licht | Kraftwerk Eira | Das Netz neu starten und vor Schließung der Schleusen den Ostpass erreichen. |
+| Stufe | Kampagne | Einsätze | Taktische Aufgabe |
+| --- | --- | --- | --- |
+| T1 | Northern Command | 01–05 | Von der ersten Funkstation bis zur Abschaltung der Hauptuhr. Hier lässt sich CROWN Link für die klassischen Regeln deaktivieren. |
+| T2 | Silent Current | 06–08 | Paare trennen, Konsolen unbemerkt erreichen und zwei Speicher in einem engen Zeitfenster deaktivieren. |
+| T2 | Glass Horizon | 09–11 | Turmwachen umgehen, Drohnen identifizieren und den Neustart der Flotte stoppen. |
+| T3 | Low Tide | 12–15 | Teilziele in großen Hafengebieten verbinden, Gebäude und Dächer nutzen und den Rückweg absichern. |
 
-Alle Aufträge sind frei anwählbar. Jede erfolgreiche Abholung gibt einen Stern. Die Blackbox und ein Einsatz ohne Alarm bringen je einen weiteren. Bestzeiten, Sterne, Einstellungen und entdeckte Funksprüche werden lokal gespeichert. Wenn das System einen pausierten Tab schließt, kannst du den zuletzt gesicherten Auftrag über *Fortsetzen* wieder aufnehmen.
+T1 bis T3 beschreiben die Aufgaben und die Struktur der Karte. Die Schwierigkeit *Rookie*, *Standard* oder *Veteran* lässt sich unabhängig davon einstellen. Für den Abschluss, die Blackbox und einen Einsatz ohne bestätigte Sichtung gibt es zusammen bis zu drei Sterne. Ein zusätzlicher Feldauftrag bringt 600 Punkte.
+
+### Low Tide beginnen
+
+Wähle **Missions → Low Tide → 12 Mirror Code**. Das Einsatzgebiet umfasst 600 × 600 m mit acht nummerierten Gebäuden, 21 Patrouillenrouten, sechs Turmwachen und fünf Sicherungspunkten. Ein gelber Kreis markiert das Suchgebiet. Der Code steckt in einem von zwei baugleichen Robotern. Beobachte die Blinkfolge. Wer die Attrappe trifft, verändert die Route des echten Trägers.
+
+![Open Water mit dem Kanal und den befestigten Anlagen der Küste](docs/images/channel.webp)
+
+Unter **Loadout → Field kit** wählst du zwei Spezialladungen und bis zu drei Werkzeuge. Nach dem Start öffnet *Kit* die Ausrüstung. `E` oder die Aktionstaste neben *Kit* bedient unter anderem Leitern, Terminals und Sicherungspunkte. Die [Auftragsübersicht](docs/spiel.md#kampagne-und-funk) nennt für jede Mission das Hauptziel und den Zusatzauftrag.
 
 ## Maschinen und Funk
 
+Die Gegner sind Roboter und autonome Anlagen. Wenn ein System ausfällt, zeigen Funken, Lichtbögen und einknickende Gelenke die Abschaltung. Enzo kann durch Beschuss, Stürze und Umwelteinflüsse sterben. Das Spiel enthält keine menschlichen Ziele, Blutdarstellung oder grafischen Verletzungen. Es hat keine offizielle Altersfreigabe.
+
 ![Drehbares Robotermodell im Feldhandbuch](docs/images/robots.webp)
 
-Die vier humanoiden Maschinen und die Sensordrohne sind die einzigen Gegner. Lumo ist ein verbündeter Reparaturroboter. Elektrische Entladungen, Lichtbögen und einknickende Gelenke zeigen, wenn ein System ausfällt. Jonas kann durch Impulse und Überlastungen sterben. Es gibt keine Blutdarstellung, menschlichen Ziele oder grafischen Verletzungen. Das Spiel hat keine offizielle Altersfreigabe.
+Über *Slow motion* kannst du in der Pause oder der Auswertung die längste direkte Abschaltung des Einsatzes ansehen und durch die Flugbahn spulen. Im *Comms archive* findest du Einweisungen, entschlüsselte Blackboxen und situative Meldungen. Tippe auf eine Textzeile, um dorthin zu springen.
 
-Über *Zeitlupe* in der Pause oder der Auswertung kannst du die längste direkte Abschaltung des Einsatzes ansehen und selbst durch den Flug spulen.
-
-![Impulskapsel im Flug über Kaldvik](docs/images/replay.webp)
-
-![Funkarchiv mit Maras Porträt und synchronem Text](docs/images/archive.webp)
-
-Im Funkarchiv lassen sich Maras und Jonas’ deutsche Dialoge erneut anhören. Ein Tipp auf eine Zeile springt direkt zu ihr. Suche die fünf Blackboxen, um die persönlichen Aufnahmen zu finden. Die Musik wechselt mit Einsatz, Alarm, Countdown und Heimkehr. Für Musik, Stimmen und Untertitel gibt es getrennte Einstellungen.
+![Funkarchiv mit Laura und dem ersten Einsatzprotokoll](docs/images/archive.webp)
 
 ## Technik
 
-- [Blood](https://github.com/anomalyco/blood) berechnet die Spielwelt, Aufträge, Treffer, Flugbahnen, Sicht, Patrouillen und Funkereignisse. Das WebAssembly-Modul liegt in `web/engine.wasm`.
-- [Bloodshot](https://github.com/anomalyco/bloodshot) erzeugt aus den Blood-Quellen in `models/` die Geometrie, Materialdaten und eine Bank mit 20 Geräuschen.
-- `web/view/` rendert die Welt mit WebGL 2 und GLSL. `web/host/` verbindet Eingabe, Spielstände und Audio mit Blood. `web/ui/` enthält die deutsche Oberfläche.
-- `npm test` prüft die ausgelieferte Version. Die Tests spielen unter anderem jeden Auftrag mit drei Ausrüstungen durch. `blood test` prüft die Spielregeln direkt im Quellcode.
-
-Schau für die Versionen der Werkzeuge, den Build und die optionalen Browsertests in [docs/build.md](docs/build.md).
+- [Blood](https://github.com/anomalyco/blood) berechnet Spielwelt, Aufträge, Treffer, Flugbahnen, Sicht, Patrouillen und Ereignisse. Das WebAssembly-Modul liegt in `web/engine.wasm`.
+- [Bloodshot](https://github.com/anomalyco/bloodshot) erzeugt aus den Blood-Quellen in `models/` Geometrie, Materialdaten und eine Bank mit 20 Geräuschen.
+- `web/view/` rendert die Welt mit WebGL 2 und GLSL. `web/host/` verbindet Eingabe, Spielstände und Audio mit Blood. `web/ui/` enthält die zweisprachige Oberfläche.
+- `blood test` prüft die Spielregeln im Quellcode. `npm test` prüft die ausgelieferte Webfassung und automatisierte Routen für alle Einsätze. Die optionalen Browserprüfungen stehen in der [Bauanleitung](docs/build.md).

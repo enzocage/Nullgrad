@@ -6,36 +6,51 @@
 
 Die 3D-Bibliothek entsteht aus den Blood-Quellen unter `models/`. Der Generator verwendet die Mesh-, Transformations-, Rausch- und Audiofunktionen von [Bloodshot](https://github.com/anomalyco/bloodshot). Die mobilen Daten enthalten indizierte Dreiecke, normalisierte 16-Bit-Positionen, Normalen, Oberflächenfarben und Materialkennungen. Das Höhenfeld wird zur Laufzeit aus derselben Blood-Funktion erstellt, die Bewegung und Flugbahnen prüfen.
 
-K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die sechs Ansichten der Einsatzgebiete stammen aus dem Spielrenderer. Die beiden statischen Illustrationen für das Hauptmenü und Maras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz und im Epilog berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie. Das Haus, die Tassen und die Lampen stammen aus `models/cottage.blood`. Die Laternen antworten im Rhythmus des Erkennungszeichens.
+Die Roboter der K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die 16 Bilder zu Übungsplatz und Einsätzen stammen aus dem Spielrenderer. Die beiden Illustrationen für das Hauptmenü und Lauras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz und beim Abschluss der ersten Kampagne berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie. Enzos geheimes Versteck in den Bergen stammt aus `models/cottage.blood`.
 
 Jedes Einsatzgebiet hat eine eigene Silhouette. In Kaldvik steht der Leuchtturm vor dem Dorf, in Varg überspannt die Hängebrücke die Ausfahrt. Hinter den Antennen des Observatoriums bricht ein Gletscher ins Meer ab. Am Pass laufen zwei Gondeln vor dem Nordlicht. Die Lichter an der Staumauer von Eira reagieren auf den Neustart des Netzes. Geometrie und Platzierung liegen in `models/fjord.blood` und `engine/coast.blood`.
+
+Für *Low Tide* erzeugen `models/expeditions.blood` und `engine/low_tide.blood` acht nummerierte Hallen pro Gebiet mit zugänglichen Räumen, Dachaufbauten und Leitern. `models/horizon.blood` vereinfacht die Geometrie in der Ferne. Die vier verschneiten Tannen in `models/winter.blood` haben je nach Art 264 bis 344 Dreiecke aus der Nähe und 52 bis 92 in der weitesten Stufe. Unter *Settings → Display → Winter trees* kannst du eine einzelne Art oder den Mischwald wählen.
+
+![Vier verschneite Tannenarten in der Spielwelt](images/winter.webp)
 
 ![Pass Helle und die Seilbahn unter dem Nordlicht](../web/assets/scenes/4.webp)
 
 Das WebAssembly-Modul hält Start, Beschleunigung, Dauer und Kontaktpunkt einer Impulskapsel fest. Für die Zeitlupe speichert `web/view/flight.js` zusätzlich die Bewegungen der Maschinen während des Flugs. Der Renderer berechnet daraus eine eigene Kamerafahrt, einschließlich Drehung des Kapselmodells, Lichtbögen und Abschaltbewegung. Die Aufnahme bleibt im Arbeitsspeicher. Es wird kein Bildschirmvideo aufgezeichnet.
 
-## Aufnahmen und Musik
+## Animiertes Titelbild
 
-Die deutschen Stimmen von Mara und Jonas sind zwei fiktive, synthetisch erzeugte Rollen. Die Rollenprofile verbleiben in der privaten Sound-Bibliothek. Die 30 fertigen Aufnahmen im Spiel enthalten 62 gesprochene Einsätze und drei untertitelte Signale. `web/host/dialogue.js` ordnet jeder Zeile Sprecher, Anfang und Ende zu.
+`web/ui/title.js` zeichnet drei Tiefenebenen Schnee und eine Frequenzkurve. Die Bewegung der Kurve kommt aus den Audiodaten des laufenden Stücks. Eine zweite, kleinere Anzeige sitzt direkt in der Wiedergabetaste. Licht am Sendemast, der Schnitt durch den Schriftzug und die Pfeile der Starttaste bewegen sich in unterschiedlichen Abständen. Bei *Reduce motion* bleiben die Flächen ruhig. Mit dem Wechsel ins Spiel wird der Effekt gestoppt.
 
-Die Instrumentalmusik wurde eigens mit Sound erzeugt. Unter `web/assets/audio/music/` liegen die Titelmusik, fünf Einsatzstücke, Verfolgung, Countdown und Heimkehr. Dazu kommt `theme.mp3` für das Training. Das Spiel überblendet die Stücke und senkt die Musik bei Funkverkehr ab. Das persönliche Erkennungszeichen der beiden Figuren, zwei kurze und ein langer Ton, ist Teil der mit Bloodshot synthetisierten Geräuschbank.
+## Musik in den Menüs
+
+Die vier bereitgestellten Stereoaufnahmen sind in der Webfassung mit ihren ursprünglichen MP3-Audiodaten enthalten. Eingebettete Bilder und beschreibende Metadaten entfallen. Der Pegelabgleich und die Übergänge passieren bei der Wiedergabe. Die Dateien werden erst bei Bedarf dekodiert.
+
+| Ansicht | Bereitgestellte Aufnahme | Datei im Ordner `web/assets/audio/music/` |
+| --- | --- | --- |
+| Hauptmenü | Contracts.mp3 | `contracts.mp3` |
+| Loadout und Field kit | Frigid Scope.mp3 | `frigid-scope.mp3` |
+| Missions | Frigid Scope (1).mp3 | `frigid-scope-1.mp3` |
+| Controls | Frigid Scope (2).mp3 | `frigid-scope-2.mp3` |
+
+`web/host/menu.js` ordnet die Aufnahmen zu. `web/host/audio.js` blendet sie beim Wechsel über und merkt sich die Abspielpositionen für die Sitzung. Der Browser gibt den Ton nach einer Eingabe frei. Der erste Klick auf die Wiedergabetaste im Titelbild startet *Contracts*. Öffnest du die Steuerung aus der Einsatzpause, bleibt die Mission pausiert und die Menümusik aus.
+
+## Einsatzmusik und Funk
+
+Die Musik für Einsätze, Alarm, Countdown, Übungsplatz und Heimkehr wurde mit Sound erzeugt. Die ersten fünf Einsätze haben Einzelstücke. *Silent Current*, *Glass Horizon* und *Low Tide* verwenden je ein Kampagnenthema. Das Spiel reagiert auf die aktuelle Lage und senkt den Musikpegel während des Funkverkehrs ab.
+
+Die fiktiven englischen Stimmen von Enzo Cage und Laura wurden synthetisch erzeugt. Die 72 Funksequenzen enthalten 37 gesprochene Zeilen von Enzo, sieben von Laura, 70 schriftliche Befehle von Laura mit einem Übertragungston und drei Signale. Schriftliche Befehle sind mit *Data* gekennzeichnet und auch ohne Untertitel lesbar. Die englische und die deutsche Textfassung teilen sich die Zeitmarken.
 
 | Datei oder Ordner | Inhalt |
 | --- | --- |
-| `web/assets/audio/radio/` | Gespräche, Blackbox-Funde und situationsabhängige Meldungen |
+| `web/assets/audio/radio/` | Gespräche, Blackboxen und Meldungen |
+| `web/host/story.js` und `web/host/dialogue.js` | Ereignisse, Prioritäten, Zeitmarken, Sprecher und Übersetzungen |
 | `web/assets/audio/foley.mp3` | 20 in Bloodshot erzeugte Geräusche in festen Zeitfenstern |
-| `web/assets/audio/*.mp3` | Zusätzliches Sound-Design von Sound für Impulse, Schritte, Mechanik, elektrische Entladungen, Wind, Hafen und Rotoren |
+| `web/assets/audio/*.mp3` | Weitere Geräusche für Impulse, Schritte, Mechanik, elektrische Entladungen, Wind, Hafen und Rotoren |
 | `tools/reels.mjs` und `tools/mix.mjs` | Dialogschnitt, Funkrauschen, Pegel und Zeitmarken |
 | `tools/score.mjs` und `tools/encode-field.sh` | Lautstärke, Übergänge, Loops und Kompression |
-| `tools/radioplay.mjs` und `tools/captions.mjs` | Eine gesonderte Stereo-Hörfassung mit synchronen SRT-Untertiteln |
 
-Die Einzelspuren und privaten Rohaufnahmen der Produktion gehören nicht zum Spielpaket. Die Laufzeit und der reguläre Build verwenden die fertigen Audiodateien. Der redaktionelle Neuschnitt der Stimmen mit `tools/mix.mjs` benötigt die Originaltakes. `tools/intonation.py` dokumentiert eine zusätzliche Studiobearbeitung mit Praat/Parselmouth 0.4.7.
-
-Mit `node tools/radioplay.mjs --export` und FFmpeg kannst du eine Hörfassung unter `target/post/` montieren. Ohne lokale WAV-Master greift der Schnitt auf die komprimierten Aufnahmen im Spiel zurück. Die Klangqualität kann sich durch erneutes Kodieren geringfügig unterscheiden.
-
-## Audiopaket
-
-`npm run audio` legt `target/Nullgrad-Audio.zip` mit allen gesprochenen Szenen, deutschen SRT-Dateien, Musik und Geräuschen an. Das Dialogbuch enthält die Zeitmarken jeder Aufnahme. Die drei M3U8-Listen verwenden relative Dateinamen. Du kannst sie nach dem Entpacken in einem Audioplayer öffnen. Die zwanzig Kurzgeräusche stammen aus der gemeinsamen Geräuschbank. Der Export benötigt FFmpeg, zip und unzip. Mit lokal vorhandenen, fertig geschnittenen WAV-Mastern, der originalen Geräuschbank und FFprobe fügt `npm run audio -- --masters` zusätzlich die Funkdialoge vor der MP3-Kompression hinzu.
+Für die Webfassung und den regulären Build genügen die fertigen Dateien im Repository. Die privaten Aufnahmen und Stimmprofile sind für das Spiel entbehrlich. Ein Neuschnitt mit `tools/mix.mjs` setzt die Originalaufnahmen voraus.
 
 ## Hinweise zu Drittsoftware
 

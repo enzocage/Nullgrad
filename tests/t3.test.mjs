@@ -118,3 +118,19 @@ test('A ladder climb survives an interruption with no firing and no snap to grou
   assert.ok(game.world.ops.perched);
   a.ladder(ladder,true);
 });
+test('Jammer outage, backup countdown and patrol radio survive a mobile reload',()=>{
+  const a=new Expedition(12,1),base=a.kind(K.JAMMER);
+  a.stance(2);
+  assert.ok(a.shoot(base)&&!base.hp);
+  assert.equal(a.o.fallback,1);
+  assert.ok(a.o.handover>75&&a.o.handover<78);
+  const game=resume(a),w=game.world;
+  assert.equal(w.ops.handover,a.o.handover);
+  assert.equal(w.ops.backup,a.o.backup);
+  assert.equal(w.tactics.nodes,0);
+  for(let i=0;i<1590;i++)game.step(.05);
+  assert.equal(w.ops.fallback,2);
+  assert.equal(w.tactics.nodes,1);
+  assert.equal(w.ops.disrupted,0);
+  assert.equal(w.spotted_count,0);
+});

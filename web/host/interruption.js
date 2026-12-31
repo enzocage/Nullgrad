@@ -96,10 +96,13 @@ function decode(state){
     require(o.type_a>=1&&o.type_b>=1&&o.type_a<=K.GUIDED&&o.type_b<=K.GUIDED&&o.type_a!==o.type_b);
     require(o.count_a<=3&&o.count_b<=3&&o.drone>=0&&o.drone<=45&&o.seed<=65535);
     require([o.near,o.drag,o.lock,o.primary,o.rogue,o.reserve,o.ladder,o.rearguard,o.checkpoint,o.panel,o.travel].every(v=>v<=w.actor_count));
-    require(o.systems.every(s=>s.lane<=32&&s.mate<=w.actor_count&&s.stop<8&&s.dormant<=1&&s.identified<=1&&s.concealed<=1));
+    require(o.systems.every(s=>s.hunker>=0&&s.hunker<=34&&s.lane<=32&&s.mate<=w.actor_count&&s.stop<8&&s.dormant<=1&&s.identified<=1&&s.concealed<=1));
     require(o.perched<=w.prop_count&&o.ascent>=0&&o.ascent<=1&&o.falling>=0&&o.falling<=100);
     require(!o.reserve||o.reserve+3<=w.actor_count);
     require(o.reinforcements>=0&&o.reinforcements<=5&&!!o.reinforcements===!!o.rearguard);
+    require(o.fallback<=3&&o.handover>=0&&o.handover<=108&&o.backup<=w.actor_count);
+    require(!!o.backup===(o.fallback===1||o.fallback===2)&&!!o.handover===(o.fallback===1));
+    require(!o.backup||w.actors[o.backup-1].kind===K.AEGIS&&w.actors[o.backup-1].hp>0);
     require(o.stage<=5&&o.sortie<3&&o.danger<=2&&o.shell>=0&&o.shell<=5.25);
     require(!o.ladder||w.actors[o.ladder-1].kind===K.LADDER);
     require(!o.checkpoint||w.actors[o.checkpoint-1].kind===K.PAD);

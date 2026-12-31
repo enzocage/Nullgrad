@@ -1,7 +1,7 @@
-import {priority,markerName} from './objectives.js';
+import {priority,markerName,linkTarget} from './objectives.js';
 import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
-import { isUse, isWalker, isNode, targetName } from './content.js';
+import { isUse, isWalker } from './content.js';
 import { clamp } from '../view/math.js';
 
 const mid=350;
@@ -26,7 +26,7 @@ export function destinations(w){
     const a=w.actors[i];
     if(a.hp<=0||w.ops?.systems[i].dormant)continue;
     const main=priority(w,i);
-    if(main||isUse(a.kind)||w.tactics?.nodes&&isNode(w.mission,a.kind)||w.picked&&w.ops?.rogue===i+1){
+    if(main||isUse(a.kind)||linkTarget(w,i)||w.picked&&w.ops?.rogue===i+1){
       let rank=main?0:1;
       if(w.mission>=K.T3){
         if(a.kind===K.TERMINAL&&w.done+1<w.total)rank=2;
@@ -373,12 +373,12 @@ export function drawMap(canvas,w,ground,game) {
       c.beginPath();c.moveTo(x(last.x),y(last.z));c.lineTo(x(a.pos.x),y(a.pos.z));c.stroke();
       c.restore();
     }
-    if(priority(w,j)||isUse(a.kind)||w.tactics?.nodes&&isNode(w.mission,a.kind)){
+    if(priority(w,j)||isUse(a.kind)||linkTarget(w,j)||w.picked&&w.ops.rogue===j+1){
       const at=a.kind===K.BATTERY?{x:a.pos.x,z:-298}:a.pos;
       symbol(at,a.kind,a.kind===K.LADDER?.81:1);
       if(a.kind===K.PAD&&w.ops.systems[j].identified)ring(c,a.pos,14,mint);
       if(a.kind===K.DIRECTOR&&w.mission===12&&w.ops.systems[j].identified)ring(c,a.pos,17,amber);
-      if(w.tactics?.nodes&&isNode(w.mission,a.kind))ring(c,a.pos,16,amber,true);
+      if(linkTarget(w,j))ring(c,a.pos,16,amber,true);
     }else if(observed||w.tactics?.transmitter===j+1){
       c.beginPath();c.arc(x(a.pos.x),y(a.pos.z),6,0,Math.PI*2);
       c.fillStyle='#ff6854'; c.fill();c.strokeStyle=ink;c.stroke();

@@ -1,0 +1,188 @@
+namespace nullgrad
+
+priv fn installation(w: World, kind: u32) -> u64 {
+    for i in 0..w.actor_count.to_u64() {
+        if w.actors[i].kind == kind { return i }
+    }
+    w.actor_count.to_u64()
+}
+
+test "a gate only admits a crawling operator and cannot be bypassed by standing underneath" {
+    let w = World {}
+    begin(mut w,12,0,0)
+    let p = plus(district(12,0),point(0.0,0.0,25.0))
+    assert contact(w,p,0.36,1.88)
+    assert contact(w,p,0.36,1.12)
+    assert !contact(w,p,0.36,0.62)
+    w.player.pos = plus(p,point(0.0,eye_height(2.0),0.0))
+    w.player.crouching = 2
+    w.player.stance = 2.0
+    assert under_gate(w,w.player.pos)
+    tick(mut w,Input { dt: 0.05, buttons: PRONE })
+    assert w.player.crouching == 2 && w.player.stance == 2.0
+    for i in 0..35 { tick(mut w,Input { dt: 0.05, forward: 1.0 }) }
+    assert !under_gate(w,w.player.pos) && w.player.pos.z < p.z-1.0
+    tick(mut w,Input { dt: 0.05, buttons: PRONE })
+    assert w.player.crouching == 0
+}
+
+test "leaving a roof without a ladder costs health on landing" {
+    let w = World {}
+    begin(mut w,12,0,0)
+    let p = plus(w.site.north,point(12.9,8.25,4.0))
+    w.ops.perched = platform(w,p)
+    assert w.ops.perched > 0
+    w.player.pos = plus(p,point(0.0,1.64,0.0))
+    for k in 0..40 {
+        let q = operator_step(mut w,0.0,0.12,0.0,0.05)
+        w.player.pos = plus(q,point(0.0,1.64,0.0))
+        if k == 8 { assert w.ops.falling > 0.0 && w.player.hp == 100.0 }
+    }
+    assert w.ops.falling == 0.0 && w.ops.perched == 0
+    assert w.player.hp > 30.0 && w.player.hp < 44.0 && w.ops.hurt == 1
+}
+
+test "wrong twin triggers a search at the decoy while the carrier and escort retreat independently" {
+    for seed in 0u32..2u32 {
+        let w = World {}
+        begin(mut w,12,0,0)
+        pack(mut w,PIERCER,GUIDED,7,0,seed)
+        let j = (w.ops.primary-1).to_u64()
+        let escort = (w.ops.systems[j].mate-1).to_u64()
+        let before = w.actors[j].pos
+        let decoy = Point {}
+        for i in 0..w.actor_count.to_u64() {
+            if w.actors[i].kind == DIRECTOR && i != j {
+                decoy = w.actors[i].pos
+                power_down(mut w,i,1,122.0)
+                break
+            }
+        }
+        let dest = w.actors[j].home
+        assert w.ops.diverted == 1 && w.tactics.order == ORDER_FAILED
+        assert w.ops.revealed == 1 && w.ops.stage == 2 && gap(w.tactics.search,decoy) < 0.1
+        assert gap(dest,before) > 5.0 && gap(w.tactics.search,w.player.pos)>100.0
+        assert w.ops.systems[j].hunker > 30.0 && w.ops.systems[escort].mate == 0
+        assert w.ops.systems[escort].hunker > 20.0
+        for k in 0..580 { tick(mut w,Input { dt: 0.05 }) }
+        assert gap(w.actors[j].pos,dest) < 1.8
+        assert w.spotted_count == 0 && w.alarm == 0.0
+        power_down(mut w,j,1,125.0)
+        assert w.done == 1 && w.ops.carried == 1 && w.ops.stage == 3
+    }
+}
+
+test "a service panel denies the backup net without taking down the camera feeds" {
+    let w = World {}
+    begin(mut w,12,0,0)
+    let jammer = installation(w,JAMMER)
+    let panel = installation(w,SERVICE)
+    power_down(mut w,jammer,0,107.0)
+    systems_clock(mut w,0.05)
+    assert w.ops.fallback == 1 && w.ops.handover == 78.0 && !online(w)
+    read_service(mut w,panel)
+    assert w.ops.fallback == 3 && w.ops.handover == 0.0
+    auxiliary_clock(mut w,120.0)
+    assert w.tactics.nodes == 0 && !online(w)
+    connect(mut w,3)
+    assert w.ops.camera != 0 && w.ops.lens == 3
+    let fuse = installation(w,FUSE)
+    power_down(mut w,fuse,0,4.0)
+    tick(mut w,Input { dt: 0.05 })
+    assert w.ops.lens == 0 && w.ops.grid_cut == 1
+    for i in 0..w.actor_count.to_u64() {
+        let k = w.actors[i].kind
+        if k == TURRET || k == CAMERA || k == MORTAR || k == AEGIS { assert sleeping(w,i) }
+    }
+}
+
+test "the backup net restores communications, never the jammer or a live contact" {
+    let w = World {}
+    begin(mut w,14,0,1)
+    let jammer = installation(w,JAMMER)
+    let backup = installation(w,AEGIS)
+    power_down(mut w,jammer,0,100.0)
+    systems_clock(mut w,0.05)
+    auxiliary_clock(mut w,52.0)
+    assert w.ops.handover == 7.0 && !online(w)
+    let at = w.actors[backup].pos
+    scramble(mut w,at)
+    auxiliary_clock(mut w,9.0)
+    assert w.ops.handover == 7.0
+    systems_clock(mut w,16.0)
+    auxiliary_clock(mut w,7.1)
+    assert online(w) && w.ops.disrupted == 0 && w.ops.fallback == 2
+    assert w.alarm == 0.0 && w.tactics.sweep == 0.0
+    power_down(mut w,backup,0,92.0)
+    assert !online(w) && w.ops.fallback == 3 && w.tactics.nodes == 0
+}
+
+test "a reinforcement call can be interrupted and the squad only remembers a reported incident" {
+    for cancel in 0..2 {
+        let w = World {}
+        begin(mut w,15,0,0)
+        let incident = plus(w.site.west,point(0.0,0.0,11.0))
+        let first = (w.ops.reserve-1).to_u64()
+        sweep(mut w,incident,2)
+        reinforcements(mut w,0.05,true)
+        assert w.ops.rearguard > 0 && w.ops.reinforcements == 5.0
+        w.tactics.sweep = 0.0
+        if cancel != 0 { network_clock(mut w,0.05,JAM) }
+        for i in 0..105 { reinforcements(mut w,0.05,false) }
+        assert w.ops.rearguard == 0 && w.ops.reinforcements == 0.0
+        if cancel != 0 { assert w.ops.sortie == 2 && w.ops.systems[first].dormant == 1 }
+        else {
+            assert w.ops.sortie == 1
+            for i in first..first+4 {
+                assert w.ops.systems[i].dormant == 0 && gap(w.actors[i].noise,incident)<0.1
+                assert gap(w.actors[i].pos,w.player.pos) > 40.0
+            }
+        }
+    }
+}
+
+test "the order of valve and alert changes the flooded floor while the roof stays safe" {
+    for early in 0..2 {
+        let w = World {}
+        begin(mut w,13,0,0)
+        let valve = installation(w,VALVE)
+        let controller = (w.ops.primary-1).to_u64()
+        assert w.ops.systems[controller].dormant == 1
+        if early != 0 {
+            w.actors[valve].hp = 0.0
+            complete(mut w,valve)
+        }
+        sweep(mut w,w.site.west,0)
+        response(mut w,0.05)
+        assert w.ops.revealed == 1 && w.ops.diverted == 1 && w.ops.systems[controller].dormant == 0
+        assert w.ops.hazard == (if early != 0 { 0u32 } else { 1u32 })
+        w.player.pos = plus(w.site.east,point(0.0,1.64,0.0))
+        for k in 0..63 { hazards(mut w,0.05) }
+        if early != 0 { assert w.player.hp == 100.0 }
+        else {
+            assert w.player.hp < 100.0
+            let hp = w.player.hp
+            w.ops.perched = 1
+            for k in 0..52 { hazards(mut w,0.05) }
+            assert w.player.hp == hp && w.ops.danger == 0
+        }
+    }
+}
+
+test "a barrage targets the last sighting and roofs intercept the blast" {
+    for roof in 0..2 {
+        let w = World {}
+        begin(mut w,12,0,0)
+        let here = if roof == 1 { w.site.west } else { plus(w.site.west,point(0.0,0.0,19.5)) }
+        w.player.pos = plus(here,point(0.0,1.64,0.0))
+        w.alarm = 9.0
+        w.field.last_contact = w.player.pos
+        indirect_fire(mut w,0.05)
+        assert w.ops.shell > 5.0
+        w.field.last_contact = w.site.north
+        for k in 0..110 { indirect_fire(mut w,0.05) }
+        assert gap(w.ops.strike,here) < 0.1
+        if roof == 1 { assert w.player.hp == 100.0 }
+        else { assert w.player.hp < 20.0 }
+    }
+}

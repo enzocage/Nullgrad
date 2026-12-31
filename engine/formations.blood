@@ -82,3 +82,52 @@ priv fn regroup(mut w: World, i: u64) {
         }
     }
 }
+// A move order and the incident being investigated are independent.
+// Later noise can change the direction of a scan without cancelling a
+// retreat, or sending both members of a pair to the exact same point.
+priv fn hold_position(mut w: World, i: u64, p: Point, duration: f32) {
+    w.ops.systems[i].shelter = p
+    w.ops.systems[i].hunker = duration
+    w.actors[i].investigate = std.f32.max(w.actors[i].investigate,duration)
+    w.field.mind[i].detour = 0.0
+}
+
+// On one confirmed sighting a tail guard covers the advance from the
+// protected side of a nearby obstacle. The order expires after a short
+// bound. A marked route then becomes a prediction again only on patrol.
+priv fn team_cover(mut w: World, contact_at: Point) {
+    let count = 0u32
+    let network = online(w)
+    for i in 0..w.actor_count.to_u64() {
+        let s = w.ops.systems[i]
+        if s.follower == 0 || s.hunker > 0.0 || s.mate == 0 || sleeping(w,i) { continue }
+        let a = w.actors[i]
+        let j = (s.mate-1).to_u64()
+        if a.hp <= 0.0 || w.actors[j].hp <= 0.0 || sleeping(w,j) || gap(a.pos,w.actors[j].pos)>16.0 { continue }
+        let d = gap(a.pos,contact_at)
+        if d < 9.0 || d > 89.0 || (!network && d >= 20.0) { continue }
+        let nearest = 17.0f32
+        let post = a.pos
+        for k in 0..w.site.blocks.to_u64() {
+            let b = w.props[k]
+            if b.solid != 1 || (b.kind != WALL_PANEL && b.kind != CONTAINER && b.kind != TRUCK && b.kind != RACK_UNIT) { continue }
+            if gap(b.pos,a.pos)>22.0 { continue }
+            let v = minus(b.pos,contact_at)
+            let x = std.f32.abs(v.x)/(b.half.x+0.12)
+            let z = std.f32.abs(v.z)/(b.half.z+0.12)
+            let q = b.pos
+            if x > z { q.x += if v.x > 0.0 { b.half.x+0.86 } else { -b.half.x-0.86 } }
+            else { q.z += if v.z > 0.0 { b.half.z+0.86 } else { -b.half.z-0.86 } }
+            q.y = land(w.mission,q.x,q.z)
+            let n = gap(a.pos,q)
+            if n >= nearest || blocked(w,q,0.42) || !corridor(w,a.pos,q,0.4) { continue }
+            if line(w,contact_at,plus(q,point(0.0,1.37,0.0))) { continue }
+            nearest = n
+            post = q
+        }
+        if nearest >= 17.0 { continue }
+        hold_position(mut w,i,post,4.6+0.23*a.phase)
+        count += 1
+        if count == 4 { return }
+    }
+}

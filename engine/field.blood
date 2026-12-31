@@ -72,6 +72,7 @@ priv fn inspect_wrecks(mut w: World) {
 /// Ground teams use separate approaches to one sighting. Preserve the
 /// actual location as noise, so they look there even after a detour.
 priv fn flank(w: World, a: Actor, index: u64) -> Point {
+    if w.ops.systems[index].hunker > 0.0 { return w.ops.systems[index].shelter }
     let p = a.noise
     let d = gap(p,a.pos)
     if w.tactics.linked == 0 || (w.alarm <= 0.0 && w.tactics.sweep <= 0.0) ||
@@ -92,7 +93,7 @@ priv fn pursuit(mut w: World, index: u64, dt: f32) {
     // Throttle route requests across the squad. Only an obstructed
     // investigation can ask for a path. Clear routes need no search.
     if memory.detour <= 0.0 && w.field.search_delay <= 0.0 && a.investigate > 0.0 &&
-        walker(a.kind) && a.kind != SENTRY && gap(a.pos,a.noise)>3.2 {
+        walker(a.kind) && a.kind != SENTRY && (gap(a.pos,a.noise)>3.2 || w.ops.systems[index].hunker > 0.0) {
         let dest = flank(w,a,index)
         if !corridor(w,a.pos,dest,0.37) {
             w.field.search_delay = 0.095

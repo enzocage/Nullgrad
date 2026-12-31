@@ -35,6 +35,7 @@ priv fn read_service(mut w: World, i: u64) {
     let a = w.actors[i]
     w.ops.feed = 1
     w.ops.panel = i.to_u32()+1
+    isolate_backup(mut w,a.pos)
     if w.mission == 12 {
         w.ops.revealed = 1
         phase_change(mut w,2)
@@ -107,6 +108,7 @@ priv fn advance_tide(mut w: World, i: u64) {
 
 priv fn grid_failure(mut w: World, pos: Point) {
     w.ops.grid_cut = 1
+    isolate_backup(mut w,pos)
     w.ops.disrupted = 0
     w.tactics.nodes = 0
     cancel_uplink(mut w)
@@ -123,6 +125,16 @@ priv fn grid_failure(mut w: World, pos: Point) {
 priv fn tide_loss(mut w: World, i: u64, distance: f32) {
     let a = w.actors[i]
     if a.kind == FUSE { grid_failure(mut w,a.pos) }
+    if a.kind == AEGIS { isolate_backup(mut w,a.pos) }
+    if a.kind == JAMMER && w.ops.fallback == 0 && w.ops.feed == 0 && w.ops.grid_cut == 0 {
+        for j in 0..w.actor_count.to_u64() {
+            if w.actors[j].kind != AEGIS || w.actors[j].hp <= 0.0 { continue }
+            w.ops.backup = j.to_u32()+1
+            w.ops.handover = if w.difficulty == 1 { 59.0f32 } else if w.difficulty == 2 { 108.0f32 } else { 78.0f32 }
+            w.ops.fallback = 1
+            break
+        }
+    }
     if a.kind == MINE { emit(mut w,SURGE,a.pos,MINE,0.0) }
     if w.ops.rogue == i.to_u32()+1 && w.picked == 1 {
         w.ops.bounty = 1
@@ -131,17 +143,27 @@ priv fn tide_loss(mut w: World, i: u64, distance: f32) {
     if w.mission == 12 && a.kind == DIRECTOR && a.goal == 0 {
         resolve_order(mut w,false)
         let j = (w.ops.primary-1).to_u64()
+        w.ops.vigilant = 62.0
+        sweep(mut w,a.pos,2)
         if w.actors[j].hp > 0.0 {
+            let at = plus(w.site.west,point(-37.0,0.0,31.0))
+            let mate = w.ops.systems[j].mate
+            if mate > 0 {
+                let partner = (mate-1).to_u64()
+                w.ops.systems[partner].mate = 0
+                if w.actors[partner].hp > 0.0 {
+                    hold_position(mut w,partner,plus(at,point(6.7,0.0,-2.8)),26.0)
+                }
+            }
             w.ops.systems[j].lane = 0
             w.ops.systems[j].mate = 0
-            w.actors[j].home = plus(w.site.west,point(-37.0,0.0,31.0))
-            w.actors[j].noise = w.actors[j].home
-            w.actors[j].investigate = 29.0
+            w.actors[j].home = at
+            hold_position(mut w,j,at,34.0)
             w.ops.diverted = 1
+            w.ops.revealed = 1
+            phase_change(mut w,2)
+            emit(mut w,DECOY_HIT,a.pos,DIRECTOR,0.0)
         }
-        w.ops.vigilant = 62.0
-        emit(mut w,DECOY_HIT,a.pos,DIRECTOR,0.0)
-        sweep(mut w,a.pos,2)
     }
     if w.mission == 15 && a.kind == BATTERY {
         if distance >= 400.0 { w.ops.long_shot = 1 }
@@ -159,4 +181,39 @@ priv fn tide_score(mut w: World) {
         else { w.ops.long_shot != 0 }
     resolve_order(mut w,order)
     w.score += w.ops.bounty*750+w.ops.combined*250
+}
+// Aegis can take over communications, but cannot mask the scope or
+// generate a sighting. It never uploads contacts made during the outage.
+// Only a live, powered installation can complete a pending handover.
+priv fn isolate_backup(mut w: World, at: Point) {
+    let previous = w.ops.fallback
+    if previous == 3 { return }
+    w.ops.fallback = 3
+    w.ops.backup = 0
+    w.ops.handover = 0.0
+    if previous == 2 {
+        w.tactics.nodes = 0
+        cancel_uplink(mut w)
+        reset_trace(mut w)
+    }
+    if w.ops.grid_cut == 0 { emit(mut w,AUXILIARY,at,3,0.0) }
+}
+
+priv fn auxiliary_clock(mut w: World, dt: f32) {
+    if w.ops.fallback != 1 || w.ops.backup == 0 { return }
+    let i = (w.ops.backup-1).to_u64()
+    let a = w.actors[i]
+    if w.ops.feed != 0 || w.ops.grid_cut != 0 || a.hp <= 0.0 {
+        isolate_backup(mut w,a.pos)
+        return
+    }
+    if sleeping(w,i) { return }
+    let left = w.ops.handover
+    let time = cool(left,dt)
+    w.ops.handover = time
+    if left > 20.0 && time <= 20.0 { emit(mut w,AUXILIARY,a.pos,1,time) }
+    if time > 0.0 { return }
+    w.ops.fallback = 2
+    w.tactics.nodes = 1
+    emit(mut w,AUXILIARY,a.pos,2,0.0)
 }

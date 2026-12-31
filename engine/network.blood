@@ -46,7 +46,9 @@ priv fn reset_trace(mut w: World) {
 }
 
 priv fn online(w: World) -> bool {
-    w.tactics.nodes > 0 && w.tactics.jam <= 0.0 && w.ops.grid_cut == 0 && (w.mission < T3 || w.ops.disrupted != 0)
+    if w.tactics.nodes == 0 || w.tactics.jam > 0.0 || w.ops.grid_cut != 0 { return false }
+    if w.mission < T3 || w.ops.disrupted != 0 { return true }
+    w.ops.fallback == 2 && w.ops.backup != 0 && !sleeping(w,(w.ops.backup-1).to_u64())
 }
 
 priv fn sweep(mut w: World, location: Point, from_shots: u32) {

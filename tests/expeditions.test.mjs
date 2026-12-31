@@ -15,6 +15,12 @@ for(let m=12;m<=15;m++)test(`T3 sector ${m}: complete on Standard without perks,
   a.stance(0);
   a.wait(1.9);
   a.bank(a.kind(K.PAD));
+  if(m!==13){
+    // Intercept the backup network before leaving the first district.
+    assert.equal(a.o.fallback,1);
+    a.to(a.kind(K.SERVICE),{guard:true});a.step(K.USE);
+    assert.equal(a.o.fallback,3);
+  }
   if(m===12){
     const c=w.site.west;
     a.go(-78,93,{guard:true});

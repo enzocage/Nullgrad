@@ -407,6 +407,7 @@ export class Mixer {
       case K.IDENTIFIED:this.cue(2,.44,k===2?1.31:.96,pan,.16);break;
       case K.UPLINK:this.cue(8,.37,1.42,pan);this.cue(8,.34,1.46,pan,.27);break;
       case K.SWEEP:this.cue(8,.61,.72);break;
+      case K.AUXILIARY:this.cue(k===3?2:8,.48,k===1?.93:1.19);break;
       case K.JAMMED:this.play('arc',.34,.78,0,.92,.72);this.cue(2,.52,.78,0,.12);break;
       case K.LOW_POWER:this.cue(3,.52,.58);break;
       case K.ISOLATED:this.cue(2,.51,.73,0,.2);break;

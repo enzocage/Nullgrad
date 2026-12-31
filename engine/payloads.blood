@@ -101,7 +101,7 @@ priv fn scramble(mut w: World, at: Point) {
         w.ops.systems[i].disrupted = if walker(a.kind) { 5.0f32 } else { 15.0f32 }
         w.actors[i].suspicion = 0.0
         w.actors[i].investigate = 0.0
-        if w.tactics.transmitter == i.to_u32()+1 || node(w.mission,a.kind) { cancel_uplink(mut w) }
+        if w.tactics.transmitter == i.to_u32()+1 || node(w.mission,a.kind) || w.ops.backup == i.to_u32()+1 { cancel_uplink(mut w) }
     }
     emit(mut w,DISCHARGE,at,EMP,0.0)
 }

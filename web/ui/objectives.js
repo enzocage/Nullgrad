@@ -1,6 +1,6 @@
 import {K} from '../host/layout.js';
 import {t} from '../host/language.js';
-import {targetName} from './content.js';
+import {targetName,isNode} from './content.js';
 
 export function missionCue(w){
   const o=w.ops,m=w.mission,s=o.stage;
@@ -32,6 +32,7 @@ export function markerName(w,i){
   const a=w.actors[i],m=w.mission,o=w.ops;
   if(m===12&&a.kind===K.DIRECTOR&&o.systems[i].identified)return i+1===o.primary?t('Carrier · two','Träger · zwei'):t('Decoy · one','Attrappe · eins');
   if(m>=K.T3){
+    if(o.backup===i+1)return t('Backup relay','Ersatzfunk');
     if(o.rogue===i+1&&w.picked)return t('Bounty','Prämie');
     if(a.kind===K.TERMINAL)return t('Roof terminal','Dachterminal');
     if(a.kind===K.PAD&&o.systems[i].identified)return t('Secured pad','Gesichert');
@@ -41,6 +42,12 @@ export function markerName(w,i){
 
 // Unidentified directors share the same priority, icon and label. A
 // mission goal bit must never be enough to distinguish them from the map.
+export function linkTarget(w,i){
+  const k=w.actors[i].kind;
+  if(w.mission>=K.T3)return k===K.FUSE||k===K.JAMMER&&!w.ops.grid_cut||i+1===w.ops.backup;
+  return !!w.tactics?.nodes&&isNode(w.mission,k);
+}
+
 export function priority(w,i){
   const a=w.actors[i],o=w.ops;
   if(w.mission===12&&a.kind===K.DIRECTOR){

@@ -1,9 +1,9 @@
-import {missionCue,markerName,priority,stageLabel} from './objectives.js';
+import {missionCue,markerName,priority,stageLabel,linkTarget} from './objectives.js';
 import { commands, prompt, payloadName } from './gear.js';
 import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
 import { clamp, TAU } from '../view/math.js';
-import { chapters, guns, clock, pad, isUse, sensor, targetName, isNode, fieldOrder } from './content.js';
+import { chapters, guns, clock, pad, isUse, sensor, targetName, fieldOrder } from './content.js';
 import { markerColor } from './map.js';
 import { drawLens, drawCompass } from './optics.js';
 import { icon as icon } from './icons.js';
@@ -181,7 +181,9 @@ export class Hud {
       case K.INTERRUPT:this.notify(w,tr('Uplink cut','Meldung gestoppt'),mint,1.4,3);break;
       case K.JAMMED:this.notify(w,tr('CROWN jammed  ·  6 s','CROWN gestört  ·  6 s'),mint,1.4,3);break;
       case K.LOW_POWER:this.notify(w,tr('Jam needs 60% power','Stören erfordert 60 % Akku'),amber,1.63,3);break;
-      case K.ISOLATED:this.notify(w,tr('CROWN Link offline','CROWN Link getrennt'),mint,2,3);break;
+      case K.ISOLATED:this.notify(w,w.ops.fallback===1?tr('Use a panel to stop backup','Konsole stoppt Ersatzfunk'):tr('CROWN Link offline','CROWN Link getrennt'),mint,3.8,5);break;
+      case K.AUXILIARY:this.notify(w,arg===1?tr('Backup in 20 s · use a panel','Ersatzfunk in 20 s · Konsole nutzen'):
+        arg===2?tr('Aegis online · link restored','Aegis aktiv · Netz wieder da'):tr('Backup blocked','Ersatzfunk blockiert'),arg===3?mint:amber,3.6,4);break;
       case K.TRACE:if(arg>=K.TRACE_LIMIT/2)this.notify(w,tr('Trace  ·  Move 9 m or jam','Ortung  ·  9 m gehen oder stören'),amber,1.9,1);break;
       case K.ORDER:this.notify(w,arg===K.ORDER_MET?tr('Field order complete','Zusatzauftrag erfüllt'):tr('Field order missed','Zusatzauftrag verpasst'),arg===K.ORDER_MET?mint:amber,1.95,2);break;
       case K.EMPTY:this.notify(w,tr("Out of ammo","Keine Munition"),amber);break;
@@ -202,6 +204,7 @@ export class Hud {
     e.jam.hidden=!t.nodes;
     if(!t.linked)return;
     const jam=t.jam>0, pending=t.transmitter>0;
+    const reserve=w.ops.fallback,aux=w.ops.backup?w.ops.systems[w.ops.backup-1]:null;
     const power=p.battery*100, low=power<K.JAM_COST;
     text(e.power,jam?Math.ceil(t.jam)+'s':Math.floor(power)+'%');
     e.jam.classList.toggle('disabled',low&&!jam);
@@ -210,11 +213,12 @@ export class Hud {
     e.jam.setAttribute('aria-disabled',String(jam||low));
     const status=pending?tr('Uplink ','Meldung ')+t.countdown.toFixed(1)+'s':
       t.sweep>0?tr('Sweep ','Suche ')+Math.ceil(t.sweep)+'s':
-      !t.nodes?tr('Link off','Netz aus'):jam?tr('Jammed','Gestört'):
-      t.signature?tr('Trace ','Ortung ')+Math.ceil(t.expiry)+'s':'CROWN';
+      reserve===1?tr('Backup ','Reserve ')+Math.ceil(w.ops.handover)+'s':
+      !t.nodes?tr('Link off','Netz aus'):jam||aux?.disrupted?tr('Jammed','Gestört'):
+      t.signature?tr('Trace ','Ortung ')+Math.ceil(t.expiry)+'s':reserve===2?'AEGIS':'CROWN';
     text(e.link,status);
     e.network.classList.toggle('warning',pending||t.sweep>0||t.signature>=K.TRACE_LIMIT/2);
-    e.network.classList.toggle('secure',!t.nodes||jam);
+    e.network.classList.toggle('secure',!t.nodes&&reserve!==1||jam||!!aux?.disrupted);
     e.trace.hidden=!!(jam||pending||t.sweep||!t.nodes);
     if(this.trace!==t.signature){
       this.trace=t.signature;
@@ -387,8 +391,9 @@ export class Hud {
       }
       const tx=w.tactics.transmitter===i+1||w.ops.rearguard===i+1;
       const goal=priority(w,i);
-      const node=w.tactics.nodes&&isNode(w.mission,k);
+      const node=linkTarget(w,i);
       const marked=!!a.marked||w.ops.systems[i].tagged>0;
+      const bounty=w.picked&&w.ops.rogue===i+1&&marked;
       if(!goal&&!marked&&!isUse(k)&&!tx&&!node)continue;
       const d=distance(p.pos,a.pos);
       if(!tx&&!node&&!goal&&!marked&&(k===K.SUPPLY?d>38:d>74))continue;
@@ -398,7 +403,7 @@ export class Hud {
         if(k===K.DIRECTOR&&w.mission===12&&!w.ops.revealed&&!marked&&d>104)continue;
         if(k===K.LADDER&&w.ops.perched&&Math.abs(a.pos.y+a.route-p.pos.y)>3.0)continue;
       }
-      const color=tx?red:w.picked&&w.ops.rogue===i+1?'#e7c56e':markerColor(k);
+      const color=tx?red:bounty?'#e7c56e':markerColor(k);
       const label=tx?tr('Uplink','Sender'):node&&!goal&&w.mission<K.T3?tr('Optional node','Optionaler Knoten'):markerName(w,i);
       this.marker(cam,a.pos,k,sensor(k),a.visible,goal||tx,marked,scope,r,
         label,color,(k===K.GUIDE_BOT||k===K.TERMINAL)&&w.mission!==7&&w.done+1<w.total,tx,node);

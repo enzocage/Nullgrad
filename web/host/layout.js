@@ -213,6 +213,7 @@ export const K = Object.freeze({
   "LIFT": 59,
   "CHECKPOINT": 60,
   "AREA_CLEAR": 61,
+  "AUXILIARY": 62,
   "CALL_STAGE": 10,
   "CALL_ESCAPE": 11,
   "SEARCH_RADIUS": 159,
@@ -516,8 +517,8 @@ export class Operations {
   get shell_wait() { return this.f[this.offset+1905]; }
   get hazard() { return this.u[this.offset+1909]; }
   get exposure() { return this.f[this.offset+1910]; }
-  get landed() { return this.f[this.offset+1911]; }
-  get safe() { return this.u[this.offset+1912]; }
+  get handover() { return this.f[this.offset+1911]; }
+  get backup() { return this.u[this.offset+1912]; }
   get carried() { return this.u[this.offset+1913]; }
   get banked() { return this.u[this.offset+1914]; }
   get travel() { return this.u[this.offset+1915]; }
@@ -525,7 +526,7 @@ export class Operations {
   get long_shot() { return this.u[this.offset+1917]; }
   get hurt() { return this.u[this.offset+1918]; }
   get stage() { return this.u[this.offset+1919]; }
-  get prompt() { return this.u[this.offset+1920]; }
+  get fallback() { return this.u[this.offset+1920]; }
   get panel() { return this.u[this.offset+1921]; }
   get checkpoint() { return this.u[this.offset+1922]; }
   get required() { return this.u[this.offset+1923]; }

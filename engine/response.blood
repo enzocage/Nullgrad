@@ -4,7 +4,9 @@ namespace nullgrad
 
 priv fn reinforcements(mut w: World, dt: f32, alert: bool) {
     if w.ops.sortie != 0 || w.ops.reserve == 0 { return }
-    let p = if w.alarm > 0.0 { w.field.last_contact } else { w.tactics.search }
+    let p = if w.alarm > 0.0 { w.field.last_contact } else if w.tactics.sweep > 0.0 { w.tactics.search }
+        else if w.ops.rearguard > 0 { w.ops.systems[(w.ops.reserve-1).to_u64()].shelter }
+        else { Point {} }
     if w.ops.reinforcements <= 0.0 {
         if !alert || !online(w) { return }
         let call = 0u32
@@ -17,11 +19,13 @@ priv fn reinforcements(mut w: World, dt: f32, alert: bool) {
         }
         if call == 0 { return }
         w.ops.rearguard = call
+        w.ops.systems[(w.ops.reserve-1).to_u64()].shelter = p
         w.ops.reinforcements = 5.0
         emit(mut w,REINFORCE,p,call,5.0)
         return
     }
     let caller = (w.ops.rearguard-1).to_u64()
+    if alert { w.ops.systems[(w.ops.reserve-1).to_u64()].shelter = p }
     if !online(w) || w.actors[caller].hp <= 0.0 || sleeping(w,caller) {
         w.ops.reinforcements = 0.0
         w.ops.rearguard = 0
@@ -109,6 +113,7 @@ priv fn hazards(mut w: World, dt: f32) {
 }
 
 priv fn response(mut w: World, dt: f32) {
+    auxiliary_clock(mut w,dt)
     let alert = w.alarm > 0.0 || w.tactics.sweep > 0.0
     if alert {
         w.ops.vigilant = 49.0

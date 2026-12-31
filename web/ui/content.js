@@ -33,7 +33,7 @@ export function fieldOrder(m){
     'Attrappe verschonen und unentdeckt bleiben','Konsole nutzen und unentdeckt bleiben','Ohne Schaden abziehen','Batterie aus mindestens 400 m abschalten'])[m];
 }
 export function nodeName(m){
-  if(m>=K.T3)return t('Jammer by the gatehouse or fuse inside the service hall','Störsender am Torhaus oder Sicherung in der Wartungshalle');
+  if(m>=K.T3)return t('Gatehouse jammer. Block the backup at a panel, the east Aegis or the fuse.','Störsender am Tor. Ersatzfunk per Konsole, Aegis im Osten oder Sicherung stoppen.');
   return t(['','dish relay','cargo bot','jammer','both sentries','both relays',
     'west relay','jammer by the dome','jammer by the archive','both sentries','both drones','both relays'],
     ['','Relais an der Schüssel','Ladebot','Störsender','beide Turmbots','beide Relais',

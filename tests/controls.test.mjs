@@ -60,3 +60,18 @@ test('Southpaw mode swaps both taps, aim assist can be disabled',()=>{
   c.down(f(600));c.up(f(600));assert.equal(read().buttons,K.CROUCH);
   c.player.scoped=1;c.down(f(600));c.up(f(600));assert.equal(read().buttons,K.ADS);
 });
+test('Holding the movement side drops prone before release and supports crawling on the same drag',()=>{
+  for(const lefty of [true,false]){
+    const {c,pointer:f,read}=setup({lefty});
+    const x=lefty?640:110;
+    c.down(f(x));c.pointers.get(1).when-=525;
+    assert.equal(read().buttons,K.PRONE);
+    assert.equal(read().buttons,0);
+    c.move(f(x,113));assert.ok(read().forward>.1);
+    c.up(f(x,113));assert.equal(read().buttons,0);
+    c.down(f(x));c.pointers.get(1).when-=540;c.up(f(x));
+    assert.equal(read().buttons,K.PRONE);
+    c.down(f(x));c.move(f(x+80));c.pointers.get(1).when-=560;
+    assert.equal(read().buttons&K.PRONE,0);
+  }
+});

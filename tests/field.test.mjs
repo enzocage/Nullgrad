@@ -1,0 +1,80 @@
+import test from 'node:test';
+import {strict as assert} from 'node:assert';
+import {K} from '../web/host/layout.js';
+import {chapters,fieldOrder} from '../web/ui/content.js';
+import {Pilot} from './pilot.mjs';
+import {Profile} from '../web/host/profile.js';
+import {sceneFor,memories,approach,returns} from '../web/host/story.js';
+import {destinations} from '../web/ui/map.js';
+
+for(let m=6;m<=11;m++){
+  test('Reserve campaign · '+chapters[m].name+' · field order and extraction',()=>{
+    const a=new Pilot(m,1,0,false);
+    const w=a.reserve();
+    assert.ok(w.tactics.linked&&fieldOrder(m));
+    assert.equal(w.state,K.WON);
+    assert.equal(w.spotted_count,0);
+    assert.equal(w.player.hp,100);
+    assert.equal(w.tactics.order,K.ORDER_MET);
+    assert.equal(w.stars,m===7?2:3);
+    const calls=a.events.filter(e=>e.kind===K.RADIO).map(e=>sceneFor(m,e.arg));
+    assert.ok(calls.includes(returns[m])&&calls.includes(approach[m]));
+    if(w.picked)assert.ok(calls.includes(memories[m]));
+    if(m===7)assert.equal(w.shots,0);
+    if(m===8)assert.equal(w.field.pair,0);
+    if(m===10)assert.equal(w.field.verified,2);
+    if(m===11)assert.ok(w.deadline>=20);
+    const p=new Profile({getItem(){},setItem(){}});
+    p.record(w);assert.ok(p.orders[m]);
+  });
+}
+
+test('Prone in foliage, exposed in motion and briefly visible after a shot',()=>{
+  for(let m=1;m<=11;m++){
+    const a=new Pilot(m,0,1,true),{w,p}=a;
+    const start=w.field.visibility,eye=p.pos.y;
+    assert.ok(w.field.cover>.45);
+    a.wait(8);assert.equal(w.spotted_count,0);assert.equal(p.hp,100);
+    a.step(K.CROUCH);a.wait(.3);
+    const crouched=w.field.visibility;
+    a.step(K.PRONE);a.wait(.5);
+    assert.ok(start>crouched&&w.field.visibility<crouched*.56&&p.pos.y<eye-1.2);
+    a.step(K.FIRE);assert.ok(w.field.visibility>=1);
+    a.wait(1.05);assert.ok(w.field.visibility<.16);
+  }
+});
+test('Nearby partner sends a squad to the original firing point. Jamming denies the link',()=>{
+  for(const jam of [false,true]){
+    const a=new Pilot(6,1),{w,actors}=a;
+    assert.ok(destinations(w).find(e=>e.link===3));
+    if(jam)a.step(K.JAM);
+    a.shoot(actors[0],true);
+    assert.equal(actors[0].hp,0);
+    assert.equal(a.events.some(e=>e.kind===K.CLOSE_ALARM),!jam);
+    assert.equal(w.tactics.reports,jam?0:1);
+    assert.equal(w.spotted_count,0);
+    if(jam){assert.ok(w.player.battery<.42);continue;}
+    const source=w.tactics.search.z;
+    assert.ok(source>74.9);
+    for(const b of actors.filter(b=>b.hp&&(b.kind===K.PATROL||b.kind===K.SENTRY))){
+      assert.equal(b.noise.z,source);assert.ok(b.investigate>10);
+    }
+    for(let i=0;i<45;i++)a.step(0,0,0,0,1);
+    assert.notEqual(w.tactics.search.x,w.player.pos.x);
+  }
+});
+test('A mistimed archive raid has a distinct failure and the two shields enforce their prerequisites',()=>{
+  const a=new Pilot(8,1);
+  a.step(K.CROUCH);a.wait(.33);a.step(K.JAM);
+  a.shoot(a.actors[0]);assert.ok(a.w.field.pair>11);
+  a.wait(12.1);assert.equal(a.w.state,K.SYNC_LOST);
+  for(const m of [10,11]){
+    const p=new Pilot(m,1);
+    p.step(K.CROUCH);p.wait(.33);p.step(K.JAM);
+    const target=p.actors[m===10?0:2];
+    p.shoot(target,m===11);
+    assert.ok(p.events.some(e=>e.kind===K.PROTECTED));
+    assert.ok(target.hp>0);
+    assert.equal(p.w.done,0);
+  }
+});

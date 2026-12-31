@@ -21,12 +21,13 @@ class Route extends Pilot {
     return super.step(buttons,yaw,pitch,forward,right,zoom);
   }
 }
-const routes=Array.from({length:5},(_,i)=>{
-  const pilot=new Route(i+1,0,0,!options.includes("classic"));
+const count=options.includes('reserve')?11:5,kit=options.includes('reserve')?1:0;
+const routes=Array.from({length:count},(_,i)=>{
+  const pilot=new Route(i+1,kit,0,!options.includes("classic"));
   if(pilot.w.tactics.linked&&i===4)pilot.step(K.JAM);
-  const w=pilot.campaign({clear:true,optional:true});
+  const w=i<5?pilot.campaign({clear:true,optional:true}):pilot.reserve();
   assert.equal(w.state,K.WON);
-  const first=pilot.events.find(e=>e.kind===K.POWER_DOWN);
+  const first=pilot.events.find(e=>e.kind===K.OBJECTIVE);
   const cut=Math.ceil(first.time*40)+3;
   return {frames:pilot.frames,cut,stars:w.stars,score:w.score,hits:w.hits};
 });
@@ -81,9 +82,16 @@ try {
     if(name==='pause'){
       await tap('audio');
       assert.ok(await page.evaluate(()=>lab.o.muted&&!lab.audio.filmSounds));
-      await seek(.08);await tap('roll');
-      await tap('audio');
-      await page.waitForFunction(()=>lab.audio.filmSounds?.length>0);
+      // Exercise unmute while the clip is playing. On a slow software
+      // renderer two separate round trips may span the entire replay.
+      await seek(.08);
+      const voices=await page.evaluate(async()=>{
+        document.querySelector('[data-act="roll"]').click();
+        document.querySelector('[data-act="audio"]').click();
+        await lab.audio.ready;
+        return lab.audio.filmSounds?.length;
+      });
+      assert.ok(voices>0);
     }
     await page.keyboard.press('Escape');
     await screen(name);
@@ -95,9 +103,11 @@ try {
   await screen('home');await tap('settings');
   await page.locator('[data-option="quality"]').selectOption('0');
   if(options.includes('classic'))await page.locator('[data-option="linked"]').uncheck();
-  await tap('back');await tap('start');
+  await tap('back');
+  if(kit){await tap('armory');await page.locator('[data-act="kit"][data-value="1"]').tap();await tap('back');}
+  await tap('start');
   let stars=0;
-  for(let m=1;m<=5;m++){
+  for(let m=1;m<=count;m++){
     const {cut,frames,score,hits,stars:n}=routes[m-1];
     await screen('play');
     await page.waitForFunction(id=>lab.audio.radio.current?.id===id&&lab.audio.radio.sounding,openings[m]);
@@ -129,19 +139,19 @@ try {
     assert.equal(await page.locator('#optics').isVisible(),false);
     assert.equal(await page.locator('.result h1').textContent(),'Mission complete');
     assert.equal(await page.evaluate(()=>lab.profile.stars),stars);
-    assert.ok(await page.evaluate(id=>lab.profile.heard.has(id),memories[m]));
+    if(m!==7)assert.ok(await page.evaluate(id=>lab.profile.heard.has(id),memories[m]));
     await snap('result-'+m);
     if(m===5)await inspect('result');
     console.log('Completed',m,score,'points',n,'stars · total',stars);
-    if(m<5)await tap('next');
+    if(m<count)await tap('next');
   }
   await page.setViewportSize({width:height,height:width});
   await snap('rotated');await tap('home');await screen('home');
   await page.reload();await screen('home');
-  const data=await page.evaluate(()=>({wins:lab.profile.best.slice(1,6).map(r=>r.wins),
-    stars:lab.profile.stars,heard:[...lab.profile.heard]}));
-  assert.deepEqual(data.wins,[1,1,1,1,1]);assert.equal(data.stars,stars);
-  for(const name of [...memories.slice(1,6),'homecoming'])assert.ok(data.heard.includes(name));
+  const data=await page.evaluate(n=>({wins:lab.profile.best.slice(1,n+1).map(r=>r.wins),
+    stars:lab.profile.stars,heard:[...lab.profile.heard]}),count);
+  assert.deepEqual(data.wins,Array(count).fill(1));assert.equal(data.stars,stars);
+  for(const name of [...memories.slice(1,count+1).filter(id=>id!==memories[7]),'homecoming'])assert.ok(data.heard.includes(name));
   await tap('archive');await screen('archive');
   await page.locator('[data-campaign="1"]').tap();
   await page.locator('.group [data-value="5"]').tap();

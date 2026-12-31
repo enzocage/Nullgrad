@@ -129,6 +129,56 @@ export class Pilot {
     }
     if(this.w.state===K.PLAY)assert.ok(gap(p.pos,to)<2.13);
   }
+  followActor(a,sec=.51){
+    this.scope(true);
+    const p=this.p;
+    for(let i=0;i<Math.ceil(sec/dt);i++){
+      const dx=a.pos.x-p.pos.x,dz=a.pos.z-p.pos.z;
+      const height=isWalker(a.kind)?1.58:a.kind===K.DRONE?0:1.18;
+      this.step(K.STEADY,Math.atan2(dx,-dz)-p.look_yaw,
+        Math.atan2(a.pos.y+height-p.pos.y,Math.hypot(dx,dz))-p.look_pitch);
+    }
+  }
+  infiltrate(){
+    // Take the wide approaches behind both dishes. Stay outside the
+    // tower's arc crossing the basin. Use reeds beside each recorder.
+    const go=(x,z)=>this.walk({x,z},false);
+    this.step(K.CROUCH);this.wait(.35);
+    go(-31,32);go(-53,12);
+    this.step(K.PRONE);this.wait(.55);
+    go(-52,-16);go(-43,-17);go(-28,-17);
+    go(-24,-22);this.wait(3.2);
+    go(-27,-17);go(-53,-17);go(-53,16);go(-30,20);go(30,20);
+    go(53,16);go(53,-17);go(40,-17);go(28,-17);go(24,-22);this.wait(3.2);
+    go(28,-17);go(42,-17);go(54,-17);go(55,-25);go(55,-49);
+    this.walk(this.w.extract,false);this.wait(1.7);
+    return this.w;
+  }
+  reserve(){
+    const w=this.w;
+    if(w.mission===7)return this.infiltrate();
+    if(w.mission!==9){this.step(K.CROUCH);this.wait(.33);}
+    else this.wait(.7);
+    if(w.mission===10){
+      for(const a of this.actors)if(a.kind===K.DRONE)this.followActor(a,.6);
+      assert.equal(w.field.verified,2);
+    }
+    this.step(K.JAM);
+    for(const a of this.actors){
+      if(a.goal&&!isUse(a.kind)){
+        for(let i=0;a.hp&&i<3;i++)this.shoot(a,a.kind===K.WARDEN||a.kind===K.DIRECTOR);
+        assert.equal(a.hp,0);
+      }
+    }
+    if(this.p.crouching)this.step(K.CROUCH);
+    this.watch=true;this.clear();
+    this.walk(this.actors.find(a=>a.kind===K.INTEL).pos);
+    for(const a of this.actors){
+      if(a.kind===K.TERMINAL){this.walk(a.pos);this.wait(2.5);}
+    }
+    this.walk(w.extract);this.wait(1.7);
+    return w;
+  }
   campaign({optional=false,clear=false}={}){
     const w=this.w;
     for(const a of this.actors){

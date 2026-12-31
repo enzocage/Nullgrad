@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 546 104" fill="#f3f5f2" role="img" aria-label="NULLGRAD">
+  <defs>
+    <mask id="cut">
+      <path fill="white" d="M0 0h546v104H0z"/>
+      <path stroke="black" stroke-width="2.2" d="M-3 72L560 46"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut)" fill-rule="evenodd">
+    <path d="M0 102V4h20l22 55V4h18v98H40L18 49v53z"/>
+    <path d="M70 4h21v75l4 4h11l4-4V4h21v84l-14 14H84L70 88z"/>
+    <path d="M141 4h21v79h31v19h-52zM200 4h21v79h30v19h-51z"/>
+    <path d="M257 18l14-14h32l14 14v18h-21v-9l-4-4h-10l-4 4v52l4 4h10l4-4V64h-11V47h32v41l-14 14h-32l-14-14z"/>
+    <path d="M327 4h46l14 14v35l-11 11 15 38h-23l-13-35h-7v35h-21zm21 19v26h14l4-4V27l-4-4z"/>
+    <path d="M395 102l21-98h26l21 98h-22l-3.5-20h-18l-3.5 20zm28-38h12l-6-35z"/>
+    <path d="M469 4h45l15 15v68l-15 15h-45zm21 19v60h13l5-5V28l-5-5z"/>
+  </g>
+  <path fill="#ff652e" d="M532 0h14v14h-14z"/>
+</svg>

@@ -1,0 +1,17 @@
+# Optional associations for a dedicated static game directory on Apache.
+# No URL rewrites, PHP settings or parent-domain redirects.
+<IfModule mod_mime.c>
+  AddType text/javascript .js
+  AddType application/wasm .wasm
+  AddType application/manifest+json .webmanifest
+  AddType application/gzip .gz
+  AddType text/plain .vert .frag .glsl .LICENSE
+  AddType font/woff2 .woff2
+  AddType image/webp .webp
+  AddType audio/mpeg .mp3
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css|wasm|webmanifest|vert|frag|glsl|gz)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

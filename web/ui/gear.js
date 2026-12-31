@@ -74,6 +74,8 @@ export function commands(w){
 
 export function prompt(w){
   const o=w.ops;
+  if(o.lens===1)return t('Lower','Absetzen');
+  if(o.lens===2)return t('Recall','Einholen');
   if(o.lens)return t('Close feed','Ansicht aus');
   if(o.drag)return t('Drop wreck','Ablegen');
   if(!o.near||o.ladder)return '';

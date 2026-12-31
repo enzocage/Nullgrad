@@ -6,6 +6,7 @@ import { clamp, TAU } from '../view/math.js';
 import { chapters, guns, clock, pad, isUse, sensor, targetName, fieldOrder } from './content.js';
 import { markerColor } from './map.js';
 import { drawLens, drawCompass, sightRow } from './optics.js';
+import { binoculars, eyepieces, glassLimit } from './survey.js';
 import { icon as icon } from './icons.js';
 
 const amber='#ff773b',ice='#d6e5ec',mint='#6bffcf',red='#ff5a47';
@@ -325,13 +326,13 @@ export class Hud {
     const c=this.c,{width,height,cx,cy,scale}=this,p=w.player;
     c.clearRect(0,0,width,height);
     this.read(w);
-    const lens=zoom>.43;
+    const lens=!w.ops.lens&&zoom>.43;
     const r=Math.min(cx,cy)*.935;
     c.save();
     const shade=this.cache.shade??=this.shade();
     c.fillStyle=shade;c.fillRect(0,0,width,height);
     const o=w.ops;
-    if(o.lens){
+    if(o.lens>1){
       c.save();
       const xx=Math.min(cx*.77,r*1.14), yy=Math.min(cy*.71,xx*.74);
       c.translate(cx,cy);c.lineWidth=1.6;c.strokeStyle='#caf4ffab';
@@ -339,15 +340,17 @@ export class Hud {
         line(c,x,y,x*.83,y);line(c,x,y,x,y*.76);
       }
       c.lineWidth=1;line(c,-14,0,14,0);line(c,0,-14,0,14);c.restore();
-      const desc=o.lens===1?tr('OPTICAL','OPTIK'):o.lens===2?tr('DRONE ','DROHNE ')+Math.ceil(o.drone)+'s':'CAM '+pad(o.camera);
+      const desc=o.lens===2?tr('DRONE ','DROHNE ')+Math.ceil(o.drone)+'s':'CAM '+pad(o.camera);
       this.label(desc+'  /  '+o.zoom.toFixed(1)+'×',cx,cy-yy+6,mint,'center',this.font,true);
       this.label(Math.round(p.range)+' m',cx,cy+yy-6,mint,'center',this.font,true);
     }else if(lens)drawLens(this,w,cam,r,zoom);
-    else {
+    else if(!o.lens){
       this.cross(w);
       drawCompass(this,w);
     }
+    this.glass=o.lens===1?(this.cache.glass??=eyepieces(width,height)):null;
     this.actorMarkers(w,cam,lens,r);
+    if(o.lens===1)binoculars(this,w);
     if(p.hit_flash>0){
       c.save();
       const f=clamp(p.hit_flash/.12);
@@ -429,7 +432,8 @@ export class Hud {
     let x=loc[0]*cx, y=-loc[1]*cy-12*scale;
     const d=Math.round(Math.hypot(pos.x-cam.eye[0],pos.y-cam.eye[1],pos.z-cam.eye[2]));
     const mag=Math.hypot(x,y);
-    const off=loc[2]<.1||!Number.isFinite(mag)||(scope?mag>r*.86:Math.abs(x)>cx*.90||Math.abs(y)>cy*.65);
+    const glass=this.glass,limit=glass?glassLimit(glass,x,y)-size*2.9:0;
+    const off=loc[2]<.1||!Number.isFinite(mag)||(glass?mag>limit:scope?mag>r*.86:Math.abs(x)>cx*.90||Math.abs(y)>cy*.65);
     const exit=k===K.EXIT;
     if(off){
       if(!goal||scope)return;
@@ -437,9 +441,9 @@ export class Hud {
       const az=Math.atan2(dx,-dz)-cam.yaw;
       const side=Math.sin(az)>=0?1:-1;
       if(loc[2]<=0 || !Number.isFinite(mag)){
-        x=cx*.90*side;y=cy*.14;
+        x=side*(glass?glass.r+glass.d-size*3:cx*.90);y=glass?0:cy*.14;
       } else {
-        const f=1/Math.max(Math.abs(x)/(cx*.90),Math.abs(y)/(cy*.65));x*=f;y*=f;
+        const f=glass?limit/mag:1/Math.max(Math.abs(x)/(cx*.90),Math.abs(y)/(cy*.65));x*=f;y*=f;
       }
     }
     x+=cx;y+=cy;
@@ -459,6 +463,14 @@ export class Hud {
         y-=size*3.2;
       }
       if(Math.abs(x-entry.x)<this.font*5.2&&Math.abs(y-entry.y)<this.font*3.7)suppress=true;
+    }
+    if(glass){
+      const dx=x-cx,dy=y-cy;
+      if(Math.hypot(dx,dy)>glassLimit(glass,dx,dy)-size*1.7)return;
+      const span=this.font*label.length*.31+8;
+      const row=Math.abs(dy-size-this.font*1.11)+this.font;
+      const edge=Math.max(Math.min(glass.d,Math.abs(Math.abs(dx)-span-glass.d)),Math.abs(dx)+span-glass.d);
+      if(off||Math.hypot(edge,row)>glass.r*.89)suppress=true;
     }
     markers.push({x,y});
     c.save();c.translate(Math.round(x),Math.round(y));

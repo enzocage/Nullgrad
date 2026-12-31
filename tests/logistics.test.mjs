@@ -3,6 +3,7 @@ import {strict as assert} from 'node:assert';
 import {K} from '../web/host/layout.js';
 import {fresh,Pilot} from './pilot.mjs';
 import {referenceMarks} from '../web/ui/optics.js';
+import {eyepieces,glassLimit} from '../web/ui/survey.js';
 import {camera,xyz} from '../web/view/math.js';
 import {Interruption} from '../web/host/interruption.js';
 import {Profile} from '../web/host/profile.js';
@@ -27,6 +28,20 @@ test('Two distinct loads, three instruments and refundable upgrades persist with
   selectKit(q,'perk',1);assert.deepEqual(balance(q),[5,1,1,1]);
   data.value=JSON.stringify({pack:{type_a:1,type_b:1,tools:63,perks:63}});
   assert.deepEqual(new Profile(data).pack,{type_a:1,type_b:2,tools:7,perks:0});
+});
+
+test('Both eyepieces meet without a seam, and bearing arrows stay on the glass in every direction',()=>{
+  for(const [w,h] of [[320,568],[568,320],[430,924],[844,390],[1920,1080]]){
+    const glass=eyepieces(w,h),{r,d,waist}=glass;
+    assert.ok(r*1.07<h/2&&r+d<w/2);
+    assert.ok(Math.abs(glassLimit(glass,0,1)-waist)<1e-6);
+    for(let i=0;i<360;i+=3){
+      const theta=i*Math.PI/180,x=Math.cos(theta),y=Math.sin(theta);
+      const n=glassLimit(glass,x,y);
+      assert.ok(Math.abs(Math.hypot(n*Math.abs(x)-d,n*y)-r)<1e-6);
+      assert.ok(Math.hypot((n-20)*Math.abs(x)-d,(n-20)*y)<r-14);
+    }
+  }
 });
 
 test('Binoculars, pilot drone, scan and bipod use separate clocks and leave the body in place',()=>{

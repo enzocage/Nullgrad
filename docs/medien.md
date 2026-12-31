@@ -37,21 +37,6 @@ Mit `node tools/radioplay.mjs --export` und FFmpeg kannst du eine Hörfassung un
 
 `npm run audio` legt `target/Nullgrad-Audio.zip` mit allen gesprochenen Szenen, deutschen SRT-Dateien, Musik und Geräuschen an. Das Dialogbuch enthält die Zeitmarken jeder Aufnahme. Die drei M3U8-Listen verwenden relative Dateinamen. Du kannst sie nach dem Entpacken in einem Audioplayer öffnen. Die zwanzig Kurzgeräusche stammen aus der gemeinsamen Geräuschbank. Der Export benötigt FFmpeg, zip und unzip. Mit lokal vorhandenen, fertig geschnittenen WAV-Mastern, der originalen Geräuschbank und FFprobe fügt `npm run audio -- --masters` zusätzlich die Funkdialoge vor der MP3-Kompression hinzu.
 
-## Trailer
-
-Der 56 Sekunden lange Kurzfilm zeigt die tatsächlichen 3D-Modelle, Optik und Abschaltanimationen. Für den Flug der Impulskapsel zeichnet das Werkzeug den Treffer des Testspielers auf. Die Abfahrt in Varg und die Rückkehr der Beleuchtung in Eira werden durch reguläre Spieleingaben ausgelöst. Die Außenansichten verwenden eigene Kamerafahrten.
-
-Starte den Entwicklungsserver mit `npm start`. Für die Aufnahme brauchst du [Playwright und einen Browser](build.md), FFmpeg mit libx264 und FFprobe. Führe in einem zweiten Terminal die folgenden Befehle im Projektordner aus.
-
-```sh
-node tools/teaser-score.mjs
-node tools/teaser.mjs --proof
-node tools/teaser.mjs
-node tools/teaser-encode.mjs
-```
-
-Der Probelauf legt zwei Bilder pro Einstellung unter `target/qa/` ab. Der Hauptlauf schreibt 1.344 Bilder mit 1280 × 720 Pixeln unter `target/cut/`. Er setzt einen unterbrochenen Export fort. Nutze `--replace`, um vorhandene Bilder zu ersetzen. Die MP4-Datei in `target/post/` enthält die deutsche Tonspur und zuschaltbare Untertitel.
-
 ## Hinweise zu Drittsoftware
 
 - Blood und Bloodshot, Copyright 2026 Anomaly, [MIT-Lizenz](../web/assets/ANOMALY.LICENSE).

@@ -1,0 +1,79 @@
+#scene,#optics,#readouts{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none}
+#playfield{--edge:clamp(16px,2.52vw,56px);--row:clamp(18px,4.14vh,68px);
+  --l:max(var(--edge),env(safe-area-inset-left));--r:max(var(--edge),env(safe-area-inset-right));
+  --t:max(var(--row),env(safe-area-inset-top));--b:max(var(--row),env(safe-area-inset-bottom));
+  --label:clamp(11px,min(.89vw,1.67vh),18px);--read:clamp(16px,min(1.38vw,2.56vh),28px)}
+#playfield,#playfield button{cursor:crosshair;touch-action:none}
+#optics,#readouts{pointer-events:none}
+#readouts{color:white;filter:drop-shadow(0 1px 3px #010811cf);font:500 var(--label)/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+#readouts button{pointer-events:auto;font:inherit;letter-spacing:inherit;text-transform:uppercase;position:relative;text-shadow:0 1px 6px #05121b8c;min-height:42px}
+#readouts button:after{content:'';position:absolute;inset:-1px -.79em}
+#readouts .i{stroke-width:1.75}
+#readouts strong{font:700 var(--read)/1 var(--display);letter-spacing:.055em;text-transform:uppercase}
+#readouts .map-hotspot{position:absolute;top:calc(var(--t) - 5px);left:var(--l);align-items:flex-start;justify-content:flex-start;gap:1em}
+.map-hotspot .i{font-size:1.44em;color:var(--white);flex-shrink:0;margin-top:.18em}
+.map-hotspot>span{display:flex;flex-direction:column;text-align:left;gap:.61em}
+.map-hotspot strong b{color:#ff945e;font:600 .92em/1 var(--display);margin-left:.5em;letter-spacing:.07em}
+.map-hotspot small{font-size:.92em;letter-spacing:.017em;text-transform:none;color:#edf6fd}
+.devices,.weapon,.vitals{position:absolute;display:flex;align-items:flex-end;flex-direction:column}
+.devices{right:var(--r);top:calc(var(--t) - 15px)}
+.devices button{gap:.7em}
+.devices .i{font-size:1.67em}
+.devices strong{min-width:1em;text-align:right}
+#readouts .devices button:first-child{margin-bottom:-2px}
+#readouts .devices .active{color:#91f5fd}
+#readouts .devices .disabled{color:#fac3aa}
+.charge{display:flex;flex-direction:column;gap:.42em}
+.charge i,.health,.magazine,.cooldown{position:relative;height:3px;background:#d1edea45;display:block}
+.charge i:before,.health:before,.cooldown:before{content:'';position:absolute;inset:0 auto 0 0;background:currentColor;width:var(--fill,100%)}
+.weapon,.vitals{bottom:var(--b);gap:.8em}
+.weapon{right:var(--r);min-width:11.1em}
+#readouts .weapon .switch-gun{gap:.64em;margin-bottom:-.74em}
+.switch-gun .i{font-size:1.13em;color:#d9ebf7}
+#readouts .weapon .reload{font:600 clamp(38px,3.98vw,84px)/.93 var(--display);letter-spacing:.005em;align-items:baseline;gap:.25em}
+#readouts .weapon .reload:after{left:-.3em;right:-.26em;bottom:-.43em}
+.reload strong{font-size:.52em!important;letter-spacing:.04em!important}
+.reload .slash{color:#b4cad8b8;font-size:.57em}
+.reload .low{color:#ff8551}
+.magazine{height:5px;width:100%;display:flex;gap:3px;background:none}
+.magazine b{flex:1;background:#deefff55}
+.magazine b.loaded{background:#ff854f}
+.cooldown{height:2px;color:var(--white);width:100%;position:absolute;bottom:-.52em}
+.vitals{left:var(--l);align-items:flex-start}
+.vitals .topline,.stealth{display:flex;align-items:center;gap:.72em}
+.stealth .i{font-size:1.32em}
+.stealth.alert{color:#ff9870}
+.vitals .topline .i{font-size:1.76em;stroke-width:5;color:var(--mint)}
+#readouts .vitals .topline strong{font-size:calc(var(--read)*1.44);letter-spacing:.02em}
+.health{width:clamp(82px,8.35vw,169px);height:5px;color:var(--mint)}
+.topline.low .health,.topline.low .i,.topline.low{color:#ff7358}
+.health:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),#0b171c99 calc(20% - 2px) 20%)}
+body.in-match:not([data-screen="play"]) #readouts{display:none}
+@media(max-height:570px),(max-width:760px){
+  #playfield{--edge:clamp(13px,2.54vw,26px);--row:12px;--label:10px;--read:15px}
+  .devices{top:calc(var(--t) - 8px)}
+  .devices button{gap:.53em}
+  #readouts .map-hotspot{top:calc(var(--t) + 2px);gap:.68em}
+  .map-hotspot>span{gap:.51em}
+  .map-hotspot small{font-size:10px}
+  .weapon{min-width:8.7em;gap:.5em}
+  #readouts .weapon .reload{font-size:35px;min-height:34px}
+  #readouts .weapon .switch-gun{min-height:40px}
+  #readouts .weapon .switch-gun strong{font-size:14px}
+  .magazine{height:4px;gap:2px}
+  .vitals{gap:.57em}
+  .vitals .topline,.stealth{gap:.52em}
+  .health{height:4px;width:62px}
+  #readouts .vitals .topline strong{font-size:19px}
+}
+@media(orientation:portrait){
+  #playfield{--row:clamp(19px,3.1vh,32px);--edge:4.3vw}
+  #readouts .map-hotspot{top:var(--t)}
+  .map-hotspot small{max-width:54vw;line-height:1.34}
+  .devices{top:calc(var(--t) - 7px)}
+}
+@media(max-width:600px) and (orientation:landscape) {
+  .map-hotspot small{max-width:26vw}
+  #readouts .devices button span:not(.charge){display:none}
+  .health{width:49px}
+}

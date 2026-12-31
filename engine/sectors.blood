@@ -1,0 +1,235 @@
+/// Each contract has its own sight lines, routes, protected assets and exit.
+/// Actors with goal = 1 are required. The optional black box is never locked.
+namespace nullgrad
+
+priv fn range_island(mut w: World) {
+    for i in 0..5 {
+        let x = (i.to_f32()-2.0)*12.0
+        let z = -4.0-15.0*i.to_f32()
+        spawn_actor(mut w,DISK,1,x,z,0.0,if i > 2 { 4.0f32 } else { 0.0f32 })
+        for j in 0..3 {
+            prop(mut w,WALL,x+(j.to_f32()-1.0)*6.12,z-2.0,0.0,1)
+        }
+        prop(mut w,FLAG,x+5.4,z,0.0,1)
+    }
+    shelter(mut w,-43.0,-32.0,1)
+    anchor(mut w,ANTENNA,-44.0,-46.0)
+    anchor(mut w,DOME,49.0,-41.0)
+    for i in 0..5 { anchor(mut w,BARRIER,-18.0+9.0*i.to_f32(),32.0) }
+    anchor(mut w,GATE,0.0,53.0)
+}
+
+priv fn radio(mut w: World) {
+    // The accessible fuse is in front of the dish. The lead robot crosses the
+    // service road in the open, with two sets of cover along the approach.
+    spawn_actor(mut w,DIRECTOR,1,1.0,-32.0,0.0,9.0)
+    spawn_actor(mut w,RELAY,1,21.0,-47.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,-36.0,-45.0,0.0,0.0)
+    shelter(mut w,-13.0,-48.0,0)
+    anchor(mut w,ANTENNA,-6.0,-58.0)
+    anchor(mut w,DISH,21.0,-54.0)
+    anchor(mut w,GENERATOR,24.5,-47.0)
+    prop(mut w,WAREHOUSE,-38.0,-56.0,0.0,1)
+    shelter(mut w,40.0,-28.0,2)
+    cargo(mut w,-28.0,-33.0,0,false)
+    cargo(mut w,-34.2,-33.0,1,true)
+    cargo(mut w,41.0,-14.0,2,false)
+    prop(mut w,TRUCK,-15.0,-19.0,1.5708,0)
+    prop(mut w,BOX,-19.0,-15.5,0.0,0)
+    prop(mut w,BOX,29.0,-18.0,0.0,2)
+    anchor(mut w,LIGHT,10.0,-39.0)
+    anchor(mut w,FLAG,12.0,-27.0)
+    anchor(mut w,GATE,-1.0,-6.0)
+    for i in 0..4 {
+        let side = if i%2 == 0 { -1.0f32 } else { 1.0f32 }
+        anchor(mut w,BARRIER,side*(7.0+(i/2).to_f32()*5.0),-6.0)
+    }
+    watch(mut w,-39.0,-9.0,0)
+    patroller(mut w,11.0,-13.0,6.0)
+    patroller(mut w,-28.0,-24.0,5.0)
+    patroller(mut w,29.0,-39.0,7.0)
+    patroller(mut w,-32.0,-41.0,-4.0)
+    capacitor(mut w,-10.0,-32.0,0)
+    capacitor(mut w,25.0,-38.0,0)
+    anchor(mut w,WINDMILL,59.0,-69.0)
+    anchor(mut w,WINDMILL,70.0,-45.0)
+}
+
+priv fn docks(mut w: World) {
+    spawn_actor(mut w,DIRECTOR,1,-17.0,-42.0,0.0,7.5)
+    capacitor(mut w,28.0,-30.0,1)
+    capacitor(mut w,-40.0,-62.0,1)
+    spawn_actor(mut w,INTEL,0,38.0,-64.0,0.0,0.0)
+    place(mut w,SHIP,point(1.0,-0.46,-97.0),point(1.32,1.32,1.32),0.0,0)
+    for i in 0..2 {
+        let dir = if i == 0 { -1.0f32 } else { 1.0f32 }
+        prop(mut w,CRANE,dir*27.0,-72.0,dir*0.19,1)
+        prop(mut w,LIGHT,dir*13.0,-65.0,0.0,0)
+        anchor(mut w,SILO,dir*51.0,-59.0)
+        for j in 0..5 {
+            cargo(mut w,dir*(4.0+6.25*j.to_f32()),-55.0,(i+j).to_u32()%3,j%3 == 0)
+        }
+    }
+    for i in 0..3 {
+        cargo(mut w,9.0,-19.0-3.0*i.to_f32(),i.to_u32(),i == 2)
+        cargo(mut w,-37.0,-22.0-3.0*i.to_f32(),(i.to_u32()+1)%3,i == 0)
+    }
+    prop(mut w,WAREHOUSE,36.0,-45.0,0.0,2)
+    prop(mut w,TRUCK,32.0,-30.0,0.0,2)
+    anchor(mut w,GENERATOR,-36.0,-63.0)
+    shelter(mut w,-49.0,-43.0,1)
+    prop(mut w,PIPE,-19.0,-22.0,0.0,2)
+    prop(mut w,BOX,22.0,-12.0,0.0,0)
+    anchor(mut w,GATE,-12.0,-10.0)
+    anchor(mut w,BARRIER,-21.0,-10.0)
+    anchor(mut w,LIGHT,-5.0,-10.0)
+    watch(mut w,45.0,-10.0,0)
+    patroller(mut w,23.0,-34.0,-5.5)
+    patroller(mut w,-8.0,-28.0,7.0)
+    patroller(mut w,-36.0,-14.0,7.0)
+    patroller(mut w,11.0,-62.0,5.5)
+    patroller(mut w,-20.0,-65.0,6.5)
+    spawn_actor(mut w,WARDEN,0,12.0,-35.0,0.0,4.0)
+}
+
+priv fn array(mut w: World) {
+    spawn_actor(mut w,JAMMER,1,-4.0,-56.0,0.0,0.0)
+    spawn_actor(mut w,DRONE,1,8.0,-39.0,10.5,20.0)
+    spawn_actor(mut w,TERMINAL,1,12.0,-19.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,-46.0,-32.0,0.0,0.0)
+    for i in 0..3 {
+        let x = (i.to_f32()-1.0)*32.0
+        prop(mut w,DISH,x,-65.0+std.f32.abs(x)*0.27,x*0.013,1)
+        prop(mut w,GENERATOR,x,-47.0,0.0,i.to_u32())
+        anchor(mut w,FLAG,x+3.0,-46.0)
+        patroller(mut w,x,-40.0,8.5)
+    }
+    anchor(mut w,ANTENNA,-16.0,-71.0)
+    anchor(mut w,ANTENNA,17.0,-72.0)
+    prop(mut w,WAREHOUSE,20.0,-27.0,0.0,1)
+    anchor(mut w,LIGHT,9.0,-21.0)
+    anchor(mut w,BOX,23.0,-18.0)
+    shelter(mut w,-39.0,-26.0,2)
+    anchor(mut w,DOME,48.0,-40.0)
+    anchor(mut w,DOME,-53.0,-52.0)
+    for i in 0..4 {
+        prop(mut w,WALL,-25.0+6.12*i.to_f32(),-14.0,0.0,0)
+    }
+    cargo(mut w,40.0,-14.0,2,false)
+    cargo(mut w,-24.0,-19.0,1,true)
+    patroller(mut w,18.0,-11.0,8.0)
+    patroller(mut w,-9.0,-28.0,7.0)
+    watch(mut w,-29.0,-8.0,0)
+    spawn_actor(mut w,WARDEN,0,36.0,-24.0,0.0,-6.0)
+    capacitor(mut w,-39.0,-38.0,0)
+    capacitor(mut w,29.0,-12.0,0)
+}
+
+priv fn crossing(mut w: World) {
+    watch(mut w,-22.0,-19.0,1)
+    watch(mut w,24.0,-38.0,1)
+    spawn_actor(mut w,GUIDE_BOT,1,-4.0,-33.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,30.0,-49.0,0.0,0.0)
+    prop(mut w,WAREHOUSE,-4.0,-43.0,0.0,2)
+    prop(mut w,GATE,-3.0,-23.0,0.0,2)
+    for i in 0..6 {
+        let off = (i%3).to_f32()*6.05+9.0
+        prop(mut w,WALL,-3.0+(if i < 3 { -off } else { off }),-23.0,0.0,0)
+    }
+    for i in 0..3 {
+        prop(mut w,WINDMILL,-48.0+i.to_f32()*43.0,-73.0,0.67,0)
+        anchor(mut w,LIGHT,-24.0+i.to_f32()*23.0,-30.0)
+        anchor(mut w,LIGHT,-34.0+i.to_f32()*31.0,-8.0)
+    }
+    shelter(mut w,35.0,-58.0,0)
+    shelter(mut w,-38.0,-37.0,1)
+    cargo(mut w,25.0,-12.0,1,true)
+    cargo(mut w,33.0,-12.0,0,false)
+    prop(mut w,TRUCK,-14.0,-12.0,1.5708,1)
+    anchor(mut w,FLAG,-10.0,-7.0)
+    prop(mut w,TRUCK,18.0,-60.0,1.5708,0)
+    patroller(mut w,-18.0,-53.0,9.0)
+    patroller(mut w,8.0,-11.0,9.0)
+    patroller(mut w,-29.0,-14.0,6.0)
+    patroller(mut w,30.0,-27.0,-7.0)
+    spawn_actor(mut w,WARDEN,0,7.0,-32.0,0.0,5.0)
+    spawn_actor(mut w,DRONE,0,-14.0,-40.0,12.0,17.0)
+    capacitor(mut w,27.0,-17.0,0)
+    capacitor(mut w,-27.0,-48.0,0)
+}
+
+priv fn turbine(mut w: World) {
+    spawn_actor(mut w,DIRECTOR,1,12.0,-46.0,0.0,8.0)
+    spawn_actor(mut w,RELAY,1,39.0,-31.0,0.0,0.0)
+    spawn_actor(mut w,RELAY,1,-38.0,-48.0,0.0,0.0)
+    spawn_actor(mut w,TERMINAL,1,0.0,-34.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,0.0,-68.0,0.0,0.0)
+    for i in 0..2 {
+        let dir = if i == 0 { -1.0f32 } else { 1.0f32 }
+        for j in 0..3 {
+            let x = dir*(27.0+9.3*j.to_f32())
+            anchor(mut w,SILO,x,-61.0)
+            anchor(mut w,PIPE,x,-54.0)
+        }
+        prop(mut w,ANTENNA,dir*53.0,-43.0,0.0,2)
+        prop(mut w,WAREHOUSE,dir*14.0,-58.0,0.0,i.to_u32())
+        prop(mut w,GENERATOR,dir*6.0,-34.0,0.0,1)
+        prop(mut w,LIGHT,dir*17.75,-31.0,0.0,0)
+        prop(mut w,FLAG,dir*3.0,-34.0,0.0,1)
+        anchor(mut w,BOX,dir*2.9,-28.0)
+        watch(mut w,dir*26.0,-18.0,0)
+        anchor(mut w,BARRIER,dir*13.0,-17.0)
+        patroller(mut w,dir*14.0,-23.0,7.0)
+        patroller(mut w,dir*34.0,-39.0,6.0)
+        spawn_actor(mut w,WARDEN,0,dir*15.0,-39.0,0.0,5.0)
+        capacitor(mut w,dir*22.0,-38.0,0)
+    }
+    anchor(mut w,DOME,0.0,-79.0)
+    shelter(mut w,-46.0,-31.0,2)
+    cargo(mut w,42.0,-19.0,1,true)
+    cargo(mut w,-31.0,-14.0,2,false)
+    prop(mut w,TRUCK,12.0,-11.0,1.5708,0)
+    spawn_actor(mut w,DRONE,0,4.0,-23.0,11.0,19.5)
+}
+
+priv fn sector(mut w: World) {
+    let m = w.mission
+    let x = if m == 2 { -12.0f32 } else if m == 3 { 12.0f32 } else { 0.0f32 }
+    w.player.pos = surface(w,x,75.0)
+    w.player.pos.y += 1.64
+    w.player.yaw = std.f32.atan2(-x,110.0)
+    w.player.pitch = -std.f32.atan2(w.player.pos.y-land(m,0.0,-39.0)-1.4,114.0)
+    w.player.look_pitch = w.player.pitch
+    w.player.look_yaw = w.player.yaw
+    let ex = if m == 0 { 0.0f32 } else if m%2 == 0 { -47.0f32 } else { 45.0f32 }
+    let ez = if m == 0 { 75.0f32 } else if m < 3 { 60.0f32 } else { 18.0f32 }
+    w.extract = surface(w,ex,ez)
+    match m {
+        0 => range_island(mut w)
+        1 => radio(mut w)
+        2 => docks(mut w)
+        3 => array(mut w)
+        4 => crossing(mut w)
+        _ => turbine(mut w)
+    }
+    if m > 0 {
+        anchor(mut w,EXIT,ex,ez)
+        spawn_actor(mut w,SUPPLY,0,-19.0,17.0,0.0,0.0)
+        spawn_actor(mut w,SUPPLY,0,21.0,12.0,0.0,0.0)
+        prop(mut w,BOX,-21.0,17.0,0.0,0)
+        prop(mut w,BOX,23.0,12.0,0.0,1)
+        for i in 0..4 {
+            let sx = if i < 2 { -1.0f32 } else { 1.0f32 }
+            let z = (i%2).to_f32()*28.0+10.0
+            prop(mut w,STONE,sx*32.0,z,0.70,2)
+            prop(mut w,FIR,sx*34.8,z+1.6,0.0,i.to_u32()%2)
+        }
+    }
+    // A flanked lookout at spawn leaves the center clear for walking.
+    prop(mut w,STONE,x-5.0,72.0,0.33,1)
+    prop(mut w,FIR,x-7.3,70.0,1.2,0)
+    prop(mut w,STONE,x+6.0,71.5,1.2,1)
+    prop(mut w,FIR,x+8.9,71.0,0.38,1)
+    prop(mut w,FIR,x+10.3,67.0,1.3,2)
+    scatter(mut w)
+}

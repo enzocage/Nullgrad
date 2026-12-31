@@ -1,0 +1,227 @@
+/// K-series field machines. Each subassembly has an independent origin on
+/// the bearing axis. All forward-facing optical ports point towards -Z.
+namespace bloodshot.arctic
+
+priv const GRAPHITE: u32 = 0x01263339
+priv const TITANIUM: u32 = 0x01869A9F
+
+priv fn axle(mut b: Model, x: f32, y: f32, z: f32, span: f32, r: f32) {
+    rod(mut b,GRAPHITE,v(x-span,y,z),v(x+span,y,z),r)
+    rod(mut b,TITANIUM,v(x-span-0.019,y,z),v(x+span+0.019,y,z),r*0.72)
+    rod(mut b,IRON,v(x-span-0.027,y,z),v(x+span+0.027,y,z),r*0.37)
+}
+
+priv fn upper_drive() -> Model {
+    let b = Model {}
+    axle(mut b,0.0,-0.031,0.0,0.115,0.130)
+    block(mut b,IRON,v(0.0,-0.25,0.0),v(0.164,0.443,0.191))
+    soft(mut b,TITANIUM,at(v(0.0,-0.264,-0.067)).pitch(-0.09),v(0.208,0.32,0.166),0.029)
+    block(mut b,GRAPHITE,v(0.0,-0.254,-0.157),v(0.094,0.196,0.023))
+    block(mut b,CHASSIS,v(0.0,-0.235,-0.175),v(0.046,0.136,0.019))
+    for s in [-1.0f32,1.0f32] {
+        rod(mut b,ZINC,v(0.089*s,-0.071,0.086),v(0.089*s,-0.485,0.091),0.025)
+        rod(mut b,IRON,v(0.089*s,-0.136,0.086),v(0.089*s,-0.324,0.089),0.044)
+    }
+    b
+}
+
+priv fn lower_drive() -> Model {
+    let b = Model {}
+    axle(mut b,0.0,0.0,0.0,0.129,0.106)
+    soft(mut b,CHASSIS,at(v(0.0,-0.188,-0.046)).pitch(-0.087),v(0.258,0.412,0.271),0.039)
+    cube(mut b,GRAPHITE,at(v(0.0,-0.271,-0.187)).pitch(-0.09),v(0.147,0.169,0.036))
+    for j in 0..3 {
+        cube(mut b,STEEL,at(v(0.0,-0.227-0.043*j.to_f32(),-0.21)).pitch(0.24),v(0.118,0.018,0.034))
+    }
+    soft(mut b,GRAPHITE,at(v(0.0,-0.028,-0.151)).pitch(0.4),v(0.242,0.151,0.128),0.016)
+    cube(mut b,CORE,at(v(0.0,-0.014,-0.214)).pitch(0.4),v(0.128,0.026,0.016))
+    rod(mut b,STEEL,v(0.0,-0.031,0.138),v(0.0,-0.42,0.126),0.063)
+    rod(mut b,IRON,v(0.0,-0.30,0.0),v(0.0,-0.516,0.0),0.093)
+    axle(mut b,0.0,-0.447,0.0,0.103,0.072)
+    soft(mut b,GRAPHITE,at(v(0.0,-0.515,-0.053)),v(0.293,0.137,0.443),0.032)
+    for s in [-1.0f32,1.0f32] {
+        cube(mut b,STEEL,at(v(0.073*s,-0.514,-0.222)).pitch(-0.14),v(0.121,0.177,0.203))
+        block(mut b,RUBBER,v(0.071*s,-0.585,-0.055),v(0.141,0.065,0.56))
+    }
+    b
+}
+
+priv fn scanner() -> Model {
+    let b = Model {}
+    // One large camera, an offset range sensor and a recessed heat sink.
+    soft(mut b,GRAPHITE,at(v(0.0,0.0,0.024)),v(0.467,0.305,0.329),0.057)
+    soft(mut b,CHASSIS,at(v(0.0,0.119,0.006)).pitch(0.04),v(0.501,0.117,0.426),0.037)
+    soft(mut b,BLACK,at(v(0.0,0.0,-0.14)),v(0.476,0.222,0.126),0.045)
+    let eye = -0.037f32
+    tube(mut b,TITANIUM,v(eye,0.0,-0.176),v(eye,0.0,-0.213),0.147,0.13,12)
+    tube(mut b,BLACK,v(eye,0.0,-0.212),v(eye,0.0,-0.243),0.109,0.107,14)
+    tube(mut b,CORE,v(eye,0.0,-0.24),v(eye,0.0,-0.253),0.083,0.079,14)
+    tube(mut b,GLOW+0xFFFFE6,v(eye,0.0,-0.252),v(eye,0.0,-0.261),0.041,0.036,12)
+    for j in 0..3 {
+        block(mut b,CORE,v(0.106+j.to_f32()*0.036,0.01,-0.207),v(0.022,0.054,0.014))
+        block(mut b,STEEL,v(-0.112+j.to_f32()*0.112,0.008,0.196),v(0.055,0.148,0.027))
+    }
+    for s in [-1.0f32,1.0f32] {
+        cube(mut b,CHASSIS,at(v(0.237*s,-0.008,0.015)).pitch(-0.28),v(0.058,0.193,0.254))
+        tube(mut b,IRON,v(0.24*s,0.0,0.01),v(0.283*s,0.0,0.01),0.074,0.058,8)
+    }
+    rod(mut b,STEEL,v(0.158,0.05,0.134),v(0.177,0.31,0.139),0.013)
+    block(mut b,CORE,v(0.178,0.312,0.139),v(0.034,0.043,0.035))
+    b
+}
+
+priv fn chassis(kind: u32) -> Model {
+    let b = Model {}
+    let heavy = kind == 12
+    let leader = kind == 2
+    let high = kind == 3
+    soft(mut b,GRAPHITE,at(v(0.0,1.173,0.0)),v(0.638,0.265,0.407),0.063)
+    block(mut b,TITANIUM,v(0.0,1.125,-0.193),v(0.264,0.165,0.09))
+    tube(mut b,IRON,v(0.0,1.186,0.0),v(0.0,1.587,-0.018),0.189,0.25,8)
+    for i in 0..3 {
+        cube(mut b,if i == 1 { TITANIUM } else { STEEL },
+            at(v(0.0,1.32+0.075*i.to_f32(),-0.186)).pitch(-0.15),
+            v(0.317+0.041*i.to_f32(),0.054,0.12))
+    }
+    soft(mut b,GRAPHITE,at(v(0.0,1.72,-0.013)),v(0.774,0.488,0.489),0.087)
+    soft(mut b,STEEL,at(v(0.0,1.693,0.224)),v(0.511,0.531,0.203),0.041)
+    for j in 0..5 {
+        let y = 1.51+j.to_f32()*0.088
+        block(mut b,BLACK,v(0.0,y,0.329),v(0.271,0.068,0.041))
+        block(mut b,if j == 4 { CORE } else { TITANIUM },v(0.0,y+0.016,0.36),v(0.249,0.024,0.021))
+    }
+    let width = if heavy { 0.39f32 } else { 0.288f32 }
+    for s in [-1.0f32,1.0f32] {
+        let plate = at(v(0.239*s,1.783,-0.215)).rotated_about(v(0.0,0.0,1.0),0.235*s).yaw(-0.21*s)
+        soft(mut b,CHASSIS,plate,v(0.355,0.291,0.211),0.037)
+        cube(mut b,BLACK,plate.compose(at(v(0.01*s,0.03,-0.107))),v(0.238,0.066,0.034))
+        cube(mut b,CORE,plate.compose(at(v(0.028*s,0.035,-0.127))),v(0.171,0.032,0.014))
+        cube(mut b,SILVER,plate.compose(at(v(-0.006*s,-0.091,-0.103))),v(0.22,0.029,0.022))
+        tube(mut b,GRAPHITE,v(0.328*s,1.817,0.0),v(0.542*s,1.817,0.0),0.139,0.142,8)
+        let shoulder = at(v(0.535*s,1.871,0.0)).rotated_about(v(0.0,0.0,1.0),-0.17*s)
+        soft(mut b,CHASSIS,shoulder,v(width,if heavy { 0.51f32 } else { 0.341f32 },0.48),0.043)
+        cube(mut b,if high { BLACK } else { TITANIUM },shoulder.compose(at(v(0.021*s,0.14,0.0))),v(width+0.026,0.082,0.496))
+        for j in 0..3 {
+            let x = 0.075*s*(j.to_f32()-1.0)
+            cube(mut b,BLACK,shoulder.compose(at(v(x,-0.029,-0.242))),v(0.034,0.185,0.023))
+        }
+        let boot = v(s*0.308,1.443,0.0)
+        rod(mut b,TITANIUM,boot,v(s*0.142,1.28,-0.022),0.037)
+        soft(mut b,CHASSIS,at(v(0.329*s,1.17,0.0)),v(0.147,0.23,0.344),0.027)
+        if leader || heavy {
+            let pack = at(v(0.394*s,1.872,0.196)).pitch(-0.17)
+            soft(mut b,if heavy { GRAPHITE } else { CHASSIS },pack,v(0.176,0.605,0.315),0.041)
+            cube(mut b,CORE,pack.compose(at(v(0.0,0.304,0.0))),v(0.101,0.026,0.207))
+            soft(mut b,if heavy { OCHRE } else { CHASSIS },at(v(0.371*s,1.544,-0.134)),v(0.132,0.198,0.281),0.023)
+        }
+        if high {
+            rod(mut b,BLACK,v(s*0.31,1.72,0.22),v(s*0.351,2.284,0.313),0.019)
+            block(mut b,BULB,v(s*0.351,2.284,0.313),v(0.05,0.031,0.05))
+        }
+    }
+    tube(mut b,STEEL,v(0.0,1.89,-0.01),v(0.0,2.122,-0.028),0.182,0.139,9)
+    tube(mut b,CORE,v(0.0,2.0,-0.024),v(0.0,2.031,-0.026),0.161,0.161,9)
+    let r = if heavy { 0.179f32 } else { 0.149f32 }
+    tube(mut b,BLACK,v(0.0,1.61,-0.205),v(0.0,1.61,-0.313),r,r,10)
+    tube(mut b,SILVER,v(0.0,1.61,-0.306),v(0.0,1.61,-0.337),r*0.85,r*0.77,10)
+    tube(mut b,CORE,v(0.0,1.61,-0.333),v(0.0,1.61,-0.351),r*0.55,r*0.51,10)
+    b
+}
+
+priv fn actuator() -> Model {
+    let b = Model {}
+    tube(mut b,STEEL,v(0.0,0.02,0.0),v(0.0,-0.365,0.0),0.104,0.084,8)
+    for s in [-1.0f32,1.0f32] {
+        rod(mut b,IRON,v(s*0.071,-0.04,0.082),v(s*0.071,-0.34,0.061),0.041)
+        rod(mut b,ZINC,v(s*0.071,-0.24,0.069),v(s*0.071,-0.414,0.041),0.023)
+    }
+    soft(mut b,CHASSIS,at(v(0.0,-0.224,-0.087)),v(0.189,0.182,0.087),0.016)
+    axle(mut b,0.0,-0.405,0.0,0.103,0.117)
+    b
+}
+
+priv fn emitter(claw: bool) -> Model {
+    let b = Model {}
+    tube(mut b,GRAPHITE,v(0.0,-0.031,0.0),v(0.0,-0.438,0.0),0.135,0.117,8)
+    soft(mut b,CHASSIS,at(v(0.0,-0.203,-0.041)),v(0.257,0.356,0.224),0.041)
+    block(mut b,STEEL,v(0.0,-0.071,-0.127),v(0.232,0.063,0.102))
+    block(mut b,GRAPHITE,v(0.0,-0.206,-0.161),v(0.126,0.172,0.031))
+    if claw {
+        for s in [-1.0f32,1.0f32] {
+            beam(mut b,IRON,v(0.0,-0.359,0.071*s),v(0.0,-0.532,0.102*s),0.086)
+            beam(mut b,TITANIUM,v(0.0,-0.532,0.102*s),v(0.0,-0.636,0.057*s),0.068)
+        }
+    } else {
+        for i in 0..3 {
+            block(mut b,CORE,v(0.0,-0.146-i.to_f32()*0.055,-0.181),v(0.079,0.027,0.012))
+        }
+        tube(mut b,STEEL,v(0.0,-0.391,0.0),v(0.0,-0.488,0.0),0.157,0.158,10)
+        tube(mut b,IRON,v(0.0,-0.488,0.0),v(0.0,-0.546,0.0),0.135,0.134,10)
+        tube(mut b,CORE,v(0.0,-0.541,0.0),v(0.0,-0.558,0.0),0.089,0.081,10)
+    }
+    b
+}
+
+priv fn guide_robot() -> Model {
+    let b = Model {}
+    let turquoise = 0x0111B6ABu32
+    soft(mut b,turquoise,at(v(0.0,0.986,0.0)),v(0.853,0.80,0.642),0.189)
+    soft(mut b,BLACK,at(v(0.0,1.10,0.273)),v(0.752,0.436,0.261),0.118)
+    for s in [-1.0f32,1.0f32] {
+        tube(mut b,GREEN,v(s*0.162,1.124,0.359),v(s*0.162,1.124,0.412),0.083,0.083,10)
+        rod(mut b,GRAPHITE,v(s*0.262,0.964,0.0),v(s*0.713,1.238,0.0),0.075)
+        let engine = at(v(0.722*s,1.234,0.0))
+        ring(mut b,SILVER,engine,0.238,0.086,0.157,12)
+        ring(mut b,GREEN,engine.compose(at(v(0.0,-0.061,0.0))),0.242,0.143,0.041,12)
+        tube(mut b,GRAPHITE,v(0.226*s,0.52,0.0),v(0.226*s,0.704,0.0),0.105,0.123,8)
+    }
+    block(mut b,SILVER,v(0.0,0.776,0.321),v(0.231,0.055,0.048))
+    rod(mut b,IRON,v(0.0,1.38,0.0),v(0.0,1.606,0.0),0.02)
+    globe(mut b,GREEN,at(v(0.0,1.622,0.0)),v(0.067,0.067,0.067),1)
+    b
+}
+
+/// Compact versions for sub-pixel fittings. The same pivot points are
+/// shared by both meshes so walking and folding are continuous under zoom.
+priv fn distant_frame() -> Model {
+    let b = Model {}
+    block(mut b,GRAPHITE,v(0.0,1.361,0.0),v(0.544,0.553,0.362))
+    block(mut b,CHASSIS,v(0.0,1.739,0.0),v(0.789,0.491,0.461))
+    block(mut b,GRAPHITE,v(0.0,1.62,-0.212),v(0.291,0.319,0.176))
+    block(mut b,CORE,v(0.0,1.62,-0.318),v(0.169,0.182,0.066))
+    block(mut b,STEEL,v(0.0,1.964,0.0),v(0.315,0.252,0.346))
+    block(mut b,CHASSIS,v(0.0,2.184,-0.028),v(0.485,0.324,0.341))
+    block(mut b,BLACK,v(0.0,2.177,-0.196),v(0.449,0.245,0.129))
+    block(mut b,CORE,v(-0.034,2.18,-0.261),v(0.18,0.159,0.054))
+    for s in [-1.0f32,1.0f32] {
+        cube(mut b,CHASSIS,at(v(s*0.512,1.842,0.0)).rotated_about(v(0.0,0.0,1.0),-0.18*s),v(0.327,0.418,0.454))
+        block(mut b,STEEL,v(s*0.501,1.606,0.0),v(0.195,0.564,0.223))
+        block(mut b,GRAPHITE,v(s*0.521,1.298,-0.144),v(0.205,0.193,0.427))
+    }
+    b
+}
+
+priv fn distant_track() -> Model {
+    let b = Model {}
+    block(mut b,GRAPHITE,v(0.0,-0.471,0.0),v(0.206,1.073,0.244))
+    block(mut b,CHASSIS,v(0.0,-0.726,-0.04),v(0.276,0.37,0.27))
+    block(mut b,STEEL,v(0.0,-1.021,-0.046),v(0.278,0.212,0.426))
+    block(mut b,GRAPHITE,v(0.0,-1.092,-0.067),v(0.279,0.123,0.529))
+    b
+}
+
+priv fn machines(mut lib: Library) {
+    append(mut lib,"drive",upper_drive(),true)
+    append(mut lib,"strut",lower_drive(),true)
+    append(mut lib,"sensor",scanner(),true)
+    append(mut lib,"patrol",chassis(1),true)
+    append(mut lib,"director",chassis(2),true)
+    append(mut lib,"sentry",chassis(3),true)
+    append(mut lib,"warden",chassis(12),true)
+    append(mut lib,"actuator",actuator(),true)
+    append(mut lib,"emitter",emitter(false),true)
+    append(mut lib,"claw",emitter(true),true)
+    append(mut lib,"lumo",guide_robot(),true)
+    append(mut lib,"unit_far",distant_frame(),false)
+    append(mut lib,"track_far",distant_track(),false)
+}

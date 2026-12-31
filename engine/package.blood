@@ -1,0 +1,9 @@
+Package {
+    name: "nullgrad"
+    caps: []
+    test_caps: []
+    ffi: .Some { value: Ffi { symbols: ["ng_*"] } }
+    batches: [
+        Batch { name: "game", include: ["engine/*.blood"] }
+    ]
+}

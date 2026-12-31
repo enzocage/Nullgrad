@@ -1,0 +1,36 @@
+# Bild und Ton
+
+[Zurück zur Übersicht](../README.md)
+
+## Spielfiguren und Umgebung
+
+Die 3D-Bibliothek entsteht aus den Blood-Quellen unter `models/`. Der Generator verwendet die Mesh-, Transformations-, Rausch- und Audiofunktionen von [Bloodshot](https://github.com/anomalyco/bloodshot). Die mobilen Daten enthalten indizierte Dreiecke, normalisierte 16-Bit-Positionen, Normalen, Oberflächenfarben und Materialkennungen. Das Höhenfeld wird zur Laufzeit aus derselben Blood-Funktion erstellt, die Bewegung und Flugbahnen prüfen.
+
+K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die sechs Ansichten der Einsatzgebiete stammen aus dem Spielrenderer. Die beiden statischen Illustrationen für das Hauptmenü und Maras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie.
+
+## Aufnahmen und Musik
+
+Die deutschen Stimmen von Mara und Jonas sind zwei fiktive, synthetisch erzeugte Rollen. Die Rollenprofile verbleiben in der privaten Sound-Bibliothek. Die 30 fertigen Aufnahmen im Spiel enthalten 62 gesprochene Einsätze und drei untertitelte Signale. `web/host/dialogue.js` ordnet jeder Zeile Sprecher, Anfang und Ende zu.
+
+Die Instrumentalmusik wurde eigens mit Sound erzeugt. Unter `web/assets/audio/music/` liegen die Titelmusik, fünf Einsatzstücke, Verfolgung, Countdown und Heimkehr. Dazu kommt `theme.mp3` für das Training. Das Spiel überblendet die Stücke und senkt die Musik bei Funkverkehr ab. Das persönliche Erkennungszeichen der beiden Figuren, zwei kurze und ein langer Ton, ist Teil der mit Bloodshot synthetisierten Geräuschbank.
+
+| Datei oder Ordner | Inhalt |
+| --- | --- |
+| `web/assets/audio/radio/` | Gespräche, Blackbox-Funde und situationsabhängige Meldungen |
+| `web/assets/audio/foley.mp3` | 20 in Bloodshot erzeugte Geräusche in festen Zeitfenstern |
+| `web/assets/audio/*.mp3` | Zusätzliches Sound-Design von Sound für Impulse, Schritte, Mechanik, elektrische Entladungen, Wind, Hafen und Rotoren |
+| `tools/reels.mjs` und `tools/mix.mjs` | Dialogschnitt, Funkrauschen, Pegel und Zeitmarken |
+| `tools/score.mjs` und `tools/encode-field.sh` | Lautstärke, Übergänge, Loops und Kompression |
+| `tools/radioplay.mjs` und `tools/captions.mjs` | Eine gesonderte Stereo-Hörfassung mit synchronen SRT-Untertiteln |
+
+Die Einzelspuren und privaten Rohaufnahmen der Produktion gehören nicht zum Spielpaket. Die Laufzeit und der reguläre Build verwenden die fertigen Audiodateien. Der redaktionelle Neuschnitt der Stimmen mit `tools/mix.mjs` benötigt die Originaltakes. `tools/intonation.py` dokumentiert eine zusätzliche Studiobearbeitung mit Praat/Parselmouth 0.4.7.
+
+Mit `node tools/radioplay.mjs --export` und FFmpeg kannst du eine Hörfassung unter `target/post/` montieren. Ohne lokale WAV-Master greift der Schnitt auf die komprimierten Aufnahmen im Spiel zurück. Die Klangqualität kann sich durch erneutes Kodieren geringfügig unterscheiden.
+
+## Hinweise zu Drittsoftware
+
+- Blood und Bloodshot, Copyright 2026 Anomaly, [MIT-Lizenz](../web/assets/ANOMALY.LICENSE).
+- Barlow und Barlow Condensed, [Barlow-Lizenz](../web/assets/fonts/barlow.LICENSE) und [Barlow-Condensed-Lizenz](../web/assets/fonts/barlow-condensed.LICENSE).
+- IBM Plex Mono, [OFL-Lizenz](../web/assets/fonts/ibm-plex-mono.LICENSE).
+
+Die Lizenzen der eingebundenen Komponenten beziehen sich jeweils auf diese Komponenten.

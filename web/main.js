@@ -1,0 +1,463 @@
+import { Simulation } from './host/sim.js';
+import { K } from './host/layout.js';
+import { Offline } from './host/offline.js';
+import { Controls } from './host/input.js';
+import { Mixer } from './host/audio.js';
+import { dialogue } from './host/dialogue.js';
+import { Profile, defaults } from './host/profile.js';
+import { Renderer, loadResources } from './view/renderer.js';
+import { clamp } from './view/math.js';
+import { robots } from './ui/content.js';
+import { Hud } from './ui/hud.js';
+import { drawMap } from './ui/map.js';
+import * as screens from './ui/screens.js';
+
+const byId=id=>document.getElementById(id);
+const field=byId('playfield'),scene=byId('scene'),panel=byId('screen');
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+
+class Game {
+  constructor(){
+    this.offline=new Offline(message=>this.notify(message));
+    this.profile=new Profile();
+    this.o=this.profile.options;
+    this.audio=new Mixer(this.o,(l,id,t)=>this.caption(l,id,t),id=>this.profile.remember(id));
+    this.input=new Controls(field,this.o,()=>this.pause(),()=>this.audio.unlock());
+    this.hud=new Hud(this.input,this.o);
+    this.trail=[];
+    this.run=this.run.bind(this);
+    this.touchHelp=this.input.touch;
+    this.chapter=this.o.mission;
+    this.angle=1.42; this.tilt=.115;
+    this.unit=0;this.orbit=-.38;this.elevation=.123;this.magnification=1;
+    this.events();
+    this.show('home');
+  }
+  events(){
+    panel.addEventListener('click',e=>{
+      const button=e.target.closest('button[data-act]');
+      if(!button||button.disabled)return;
+      this.action(button.dataset.act,Number(button.dataset.value),e);
+    });
+    panel.addEventListener('input',e=>this.configure(e.target));
+    window.addEventListener('keydown',e=>{
+      if(this.screen==='play'||e.defaultPrevented||e.repeat)return;
+      if(e.code==='Escape'&&this.screen!=='home'&&this.screen!=='loading') {
+        e.preventDefault();this.back();
+      }
+      if(e.code==='Enter'&&this.screen==='home'&&!e.target.closest?.('button')){
+        e.preventDefault();this.action('start');
+      }
+    });
+    // The first user gesture unlocks sound, including on iOS.
+    window.addEventListener('pointerdown',()=>this.audio.unlock(),{passive:true,capture:true});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)this.pause();
+      this.audio.visibility(document.hidden);
+    });
+    window.addEventListener('blur',()=>this.pause());
+    window.addEventListener('pagehide',()=>this.pause());
+    window.addEventListener('resize',()=>this.resize());
+    window.visualViewport?.addEventListener('resize',()=>this.resize());
+    for(const name of ['fullscreenchange','webkitfullscreenchange']){
+      document.addEventListener(name,()=>{
+        screens.refreshTools(this.o);
+        this.resize();
+      });
+    }
+    scene.addEventListener('webglcontextlost',e=>{
+      e.preventDefault();
+      this.pause();
+      this.lost=true;
+      this.notify('Grafik wird wiederhergestellt …');
+    });
+    scene.addEventListener('webglcontextrestored',()=>{
+      this.lost=false;
+      try {
+        this.renderer=new Renderer(scene,this.resources,this.level());
+        if(this.inMatch){
+          this.resize();
+          this.renderer.mount(this.game);
+          this.renderer.zoomFraction=this.w.player.scoped;
+          this.renderer.draw(0);
+        } else if(this.screen==='armory'||this.screen==='robots')this.catalog();
+        this.notify('Grafik wiederhergestellt');
+      } catch(e){this.fail(e);}
+    });
+  }
+  level(){
+    if(this.o.quality<3)return this.o.quality;
+    const small=(navigator.deviceMemory||6)<=3||(navigator.hardwareConcurrency||6)<=3;
+    return small?0:this.input.touch?1:2;
+  }
+  notify(message){
+    clearTimeout(this.timer);
+    const el=byId('notice');
+    el.textContent=message;
+    el.classList.add('show');
+    this.timer=setTimeout(()=>el.classList.remove('show'),2800);
+  }
+  show(name){
+    this.screen=name;
+    const playing=name==='play';
+    document.body.dataset.screen=name;
+    document.body.classList.toggle('reduced',this.o.reduced);
+    document.body.classList.toggle('in-match',!!this.inMatch);
+    panel.hidden=playing;
+    field.hidden=!this.inMatch;
+    field.inert=!playing;
+    const mode=['play','result','archive','loading'].includes(name)?name:this.inMatch?'pause':'home';
+    this.audio.show(mode);
+    const p=this.profile;
+    let html='';
+    switch(name){
+      case 'home': html=screens.home(p); break;
+      case 'archive': html=screens.archive(p,this.group,this.tape);break;
+      case 'settings': html=screens.settings(p,this.inMatch);break;
+      case 'missions': html=screens.missions(p);break;
+      case 'armory': html=screens.armory(p);break;
+      case 'robots': html=screens.machines(p,this.unit,this.magnification);break;
+      case 'help': html=screens.guide(p,this.touchHelp);break;
+      case 'pause': html=screens.pause(p,this.w);break;
+      case 'result': html=screens.result(p,this.w,this.record);break;
+      case 'loading': html=screens.loading(this.chapter);break;
+    }
+    if(scene.parentElement!==field)field.prepend(scene);
+    panel.innerHTML=html;
+    if(name==='archive'){
+      this.tape=panel.querySelector('.radio-desk').dataset.id;
+      panel.querySelector('.tape.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+    if(name==='settings')this.offline.refresh();
+    if(name==='armory'||name==='robots')this.catalog().catch(error=>this.fail(error));
+    if(name==='pause')drawMap(byId('chart'),this.w,this.renderer.ground);
+    if(!playing&&name!=='loading')panel.scrollTop=0;
+  }
+  caption(line,id,t){
+    if(this.screen==='archive'){
+      if(this.audio?.radio)screens.tapeProgress(this.audio.radio,t,line);
+      return;
+    }
+    const show=this.o.captions&&line;
+    if(this.hud)this.hud.caption=!!show;
+    screens.caption(byId('caption'),this.screen==='play'?show:null);
+    if(this.screen==='result')screens.caption(byId('result-caption'),show);
+  }
+  playTape(time=0){
+    if(!this.tape)return;
+    const radio=this.audio.radio;
+    radio.archive(this.tape,time);
+    screens.tapeProgress(radio);
+  }
+  open(name){this.trail.push(this.screen);this.show(name);}
+  back(){
+    if(this.confirming){this.closeDialog();return;}
+    if(this.screen==='pause'){this.resume();return;}
+    if(this.screen==='result'||this.screen==='error'){this.home();return;}
+    this.show(this.trail.pop()||'home');
+  }
+  home(){
+    this.inMatch=false;
+    this.trail=[];
+    this.input.stop();
+    this.confirming=false;
+    this.show('home');
+  }
+  async fullscreen(){
+    try{
+      const root=document.documentElement;
+      if(screens.isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+    } catch {this.notify('Vollbild ist in diesem Browserfenster gesperrt.');}
+  }
+  closeDialog(){
+    panel.querySelector('.dialog-back')?.remove();
+    const page=panel.querySelector('.page');
+    if(page)page.inert=false;
+    this.confirming=false;
+  }
+  action(id,value,event){
+    if(id==='audio'){
+      if(this.o.volume===0){this.o.volume=82;this.o.muted=false;}
+      else this.o.muted=!this.o.muted;
+      this.profile.save();
+      this.audio.unlock();this.audio.radio.sync();this.audio.update();
+      if(this.screen==='settings'){
+        const slider=panel.querySelector('[data-option="volume"]');
+        slider.value=this.o.volume;
+        slider.nextElementSibling.textContent=this.o.volume+' %';
+      }
+      screens.refreshTools(this.o);
+      return;
+    }
+    this.audio.unlock();
+    this.audio.cue(['start','training','again','next'].includes(id)?1:0,.51);
+    if(event?.pointerType)this.input.touch=event.pointerType!=='mouse';
+    if(['home','again','cancel'].includes(id))this.closeDialog();
+    switch(id){
+      case 'offline':this.offline.install();break;
+      case 'fullscreen':this.fullscreen();break;
+      case 'archive':
+        this.tape='';
+        this.audio.archiveNo=this.group=this.o.mission;
+        this.open('archive');break;
+      case 'group':
+        this.tape='';
+        this.audio.archiveNo=this.group=value;
+        this.show('archive');break;
+      case 'tape':{
+        const id=screens.archiveTrack(this.profile,this.group,value);
+        if(id&&this.tape!==id){
+          this.tape=id;this.show('archive');
+        }
+        this.playTape();break;
+      }
+      case 'seek':this.playTape(dialogue[this.tape].lines[value].at);break;
+      case 'rewind':this.playTape();break;
+      case 'listen':{
+        const radio=this.audio.radio;
+        if(!radio.current)this.playTape();
+        else {radio.pause(!radio.paused);this.audio.update();screens.tapeProgress(radio);}
+        break;
+      }
+      case 'home':this.home();break;
+      case 'back':this.back();break;
+      case 'start':this.start(this.o.mission);break;
+      case 'training':this.start(0);break;
+      case 'again':this.start(this.chapter);break;
+      case 'next':this.start(Math.min(5,this.chapter+1));break;
+      case 'resume':this.resume();break;
+      case 'missions':
+        if(this.screen==='result')this.home();
+        this.open('missions');break;
+      case 'armory':this.open('armory');break;
+      case 'robots':this.open('robots');break;
+      case 'unit':
+        this.unit=value;
+        this.magnification=1;
+        this.orbit=-.38;this.elevation=robots[value].kind===K.DRONE?.32:.123;
+        this.show('robots');break;
+      case 'enlarge':
+        this.magnification=this.magnification===1?1.69:1;
+        event.target.closest('button').setAttribute('aria-pressed',String(this.magnification>1));
+        this.redrawTable?.();
+        break;
+      case 'settings':this.open('settings');break;
+      case 'help':this.touchHelp=this.input.touch;this.open('help');break;
+      case 'touch':case 'mouse':this.touchHelp=id==='touch';this.show('help');break;
+      case 'choose':this.o.mission=value; this.profile.save();this.show('missions');break;
+      case 'kit':this.o.kit=value;this.profile.save();this.show('armory');break;
+      case 'defaults':{
+        const {mission,kit}=this.o;
+        Object.assign(this.o,defaults,{mission,kit});
+        this.audio.update();
+        this.profile.save();
+        this.show('settings');
+        break;
+      }
+      case 'leave':case 'restart':
+        this.confirming=true;
+        panel.querySelector('.page').inert=true;
+        panel.insertAdjacentHTML('beforeend',screens.confirmDialog(id));
+        panel.querySelector('[data-act="cancel"]').focus();
+        break;
+    }
+  }
+  configure(el){
+    const option=el.dataset.option;
+    if(!(option in defaults))return;
+    const value=el.type==='checkbox'?el.checked:Number(el.value);
+    this.o[option]=value;
+    if(el.type==='range')el.nextElementSibling.textContent=value+' %';
+    if(option==='volume'&&value>0){this.o.muted=false;this.audio.unlock();}
+    if(option==='music')this.audio.selectScore();
+    if(option==='speech')this.audio.radio.sync();
+    if(option==='difficulty')byId('difficulty-hint').textContent=screens.difficultyHint(value,this.inMatch);
+    this.audio.update();
+    if(option==='volume')screens.refreshTools(this.o);
+    this.profile.save();
+    document.body.classList.toggle('reduced',this.o.reduced);
+  }
+  async init(){
+    if(this.renderer)return;
+    try{
+      this.pending??=Promise.all([loadResources(),Simulation.load(),document.fonts.ready]);
+      const [resources,game]=await this.pending;
+      if(this.renderer)return;
+      this.resources=resources;
+      this.game=game;
+      this.renderer=new Renderer(scene,resources,this.level());
+    } catch(error) {
+      this.pending=null;
+      throw error;
+    }
+  }
+  async catalog(){
+    const table=byId('turntable');
+    if(!table)return;
+    await this.init();
+    if(!table.isConnected)return;
+    table.append(scene);
+    const machine=this.screen==='robots';
+    const draw=()=>{
+      if(!table.isConnected||!table.offsetWidth)return;
+      this.renderer.resize(table.clientWidth,table.clientHeight,Math.min(devicePixelRatio,1.6));
+      if(machine)this.renderer.inspect(robots[this.unit].kind,this.orbit,this.elevation,this.magnification);
+      else this.renderer.catalog(this.o.kit,this.angle,this.tilt);
+    };
+    let scheduled=false;
+    const turn=(dx,dy)=>{
+      if(machine){
+        this.orbit+=dx*.012;
+        this.elevation=clamp(this.elevation+dy*.013,-1.03,1.32);
+      }else{
+        this.angle+=dx*.012;
+        this.tilt=clamp(this.tilt+dy*.013,-1.23,1.23);
+      }
+      if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;draw();});}
+    };
+    let pointer=null;
+    table.onpointerdown=e=>{
+      pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+      table.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    };
+    table.onpointermove=e=>{
+      if(e.pointerId!==pointer?.id)return;
+      turn(e.clientX-pointer.x,e.clientY-pointer.y);
+      pointer.x=e.clientX;pointer.y=e.clientY;
+    };
+    table.onpointerup=table.onpointercancel=()=>{pointer=null;};
+    table.onkeydown=e=>{
+      const dir={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowDown:[0,12],ArrowUp:[0,-12]}[e.code];
+      if(dir){turn(...dir);e.preventDefault();}
+    };
+    this.redrawTable=draw;
+    draw();
+  }
+  resize(){
+    if(this.screen==='armory'||this.screen==='robots'){this.redrawTable?.();return;}
+    if(!this.inMatch||!this.renderer||this.lost)return;
+    const width=field.clientWidth,height=field.clientHeight;
+    if(!width||!height)return;
+    this.renderer.resize(width,height);
+    this.hud.resize(width,height);
+    if(this.screen==='pause'&&byId('chart'))drawMap(byId('chart'),this.w,this.renderer.ground);
+    if(this.screen!=='play'&&this.renderer.stage&&this.w===this.renderer.w){
+      this.hud.draw(this.w,this.renderer.draw(0),this.renderer.zoomFraction,0);
+    }
+  }
+  async start(mission){
+    if(this.screen==='loading')return;
+    this.input.stop();
+    this.chapter=mission;
+    this.trail=[];
+    this.inMatch=false;
+    this.show('loading');
+    this.audio.prepare(mission);
+    try {
+      await frame();
+      await this.init();
+      if(this.lost)throw Error('Grafik ist unterbrochen. Versuche es in einem Moment erneut.');
+      byId('status').textContent='Gelände und Schatten werden berechnet';
+      await frame();
+      this.w=this.game.begin(mission,this.o.kit,this.o.difficulty);
+      this.w=this.game.step(.001);
+      const r=this.renderer;
+      r.level=this.level(); r.scale=1;
+      r.reduced=this.o.reduced;
+      r.resize(window.innerWidth,window.innerHeight);
+      r.mount(this.game);
+      this.hud.reset(this.w);
+      byId('status').textContent='Funkverbindung steht';
+      this.inMatch=true;
+      this.launch();
+      this.audio.begin(mission);
+      if(document.hidden)this.pause();
+    } catch(error){this.fail(error);}
+  }
+  launch(){
+    this.show('play');
+    this.input.start(this.w.player);
+    this.resize();
+    this.last=0;this.samples=0;this.elapsed=0;this.warmup=7;
+    this.raf=requestAnimationFrame(this.run);
+  }
+  pause(){
+    if(this.screen!=='play')return;
+    cancelAnimationFrame(this.raf);
+    this.input.stop();
+    this.show('pause');
+  }
+  resume(){
+    if(this.screen!=='pause'||this.confirming||this.lost)return;
+    const r=this.renderer;
+    r.reduced=this.o.reduced;
+    if(this.level()!==r.level){
+      r.scale=1;
+      r.mount(this.game,this.level());
+      r.zoomFraction=this.w.player.scoped;
+    } else if(this.o.quality!==3)r.scale=1;
+    this.launch();
+  }
+  adapt(dt){
+    if(this.o.quality!==3||this.warmup-->0)return;
+    this.elapsed+=dt;
+    this.samples++;
+    if(this.elapsed<1.38)return;
+    const ms=this.elapsed*1000/this.samples,r=this.renderer;
+    const scale=clamp(r.scale+(ms>37?-.14:ms>27?-.065:ms<19?.045:0),.55,1);
+    if(Math.abs(r.scale-scale)>.01){
+      r.scale=scale;
+      r.resize(field.clientWidth,field.clientHeight);
+    }
+    this.elapsed=this.samples=0;
+  }
+  run(now){
+    if(this.screen!=='play')return;
+    try{
+      const actual=this.last?(now-this.last)*.001:1/60;
+      this.last=now;
+      const dt=clamp(actual,.001,.12);
+      this.adapt(actual);
+      const input=this.input.sample(dt);
+      const {forward,right,buttons,dx,dy,zoom,assist}=input;
+      const substeps=Math.max(1,Math.ceil(dt*60-.025));
+      const r=this.renderer;
+      let w=this.w;
+      for(let j=0;j<substeps;j++){
+        const held=buttons&(K.RUN|K.STEADY);
+        w=this.game.step(dt/substeps,j?0:dx,j?0:dy,forward,right,j?held:buttons,j?0:zoom,assist);
+        for(let i=0;i<w.event_count;i++){
+          const event=w.events[i];
+          r.event(event);this.hud.event(event,w);this.audio.event(event,w);
+          if(this.input.touch&&this.o.haptics&&navigator.vibrate&&[K.SHOT,K.WOUND,K.OBJECTIVE].includes(event.kind)){
+            navigator.vibrate(event.kind===K.SHOT?16:event.kind===K.WOUND?35:[10,30,15]);
+          }
+        }
+        if(w.state!==K.PLAY)break;
+      }
+      this.w=w;
+      this.audio.pulseAt(w);
+      const cam=r.draw(dt);
+      this.hud.draw(w,cam,r.zoomFraction,dt);
+      if(w.state!==K.PLAY){
+        this.input.stop();
+        this.record=this.profile.record(w);
+        this.show('result');
+        return;
+      }
+      this.raf=requestAnimationFrame(this.run);
+    } catch(error){this.fail(error);}
+  }
+  fail(error){
+    console.error(error);
+    this.input.stop();
+    this.inMatch=false;
+    this.show('error');
+    panel.innerHTML=`<section class="loading"><h2>Start unterbrochen</h2><p></p>${screens.action('home','Hauptmenü','back')}</section>`;
+    panel.querySelector('p').textContent=error.message||'Die Spieldateien konnten nicht geladen werden.';
+  }
+}
+
+new Game();

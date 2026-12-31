@@ -1,0 +1,96 @@
+import test from 'node:test';
+import { strict as assert } from 'node:assert';
+import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { readLibrary, partition, makeGround } from '../web/view/assets.js';
+import { camera, transform } from '../web/view/math.js';
+import { dialogue } from '../web/host/dialogue.js';
+import { titles, recordings, incidents, music } from '../web/host/story.js';
+import { Profile } from '../web/host/profile.js';
+import { subtitles } from '../tools/captions.mjs';
+import { inventory, generate } from '../tools/cache.mjs';
+import { fresh } from './pilot.mjs';
+const web=new URL('../web/',import.meta.url);
+const data=path=>fs.readFileSync(new URL(path,web));
+const unpack=name=>gunzipSync(data('assets/models/'+name+'.gz'));
+
+test('Every Bloodshot model has usable bounds, vertices and indexed triangles',()=>{
+  const archive=unpack('arctic.ice');
+  const models=readLibrary(archive.buffer.slice(archive.byteOffset,archive.byteOffset+archive.length));
+  assert.ok(models.size>=59);
+  let triangles=0;
+  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','bolt','hand','ship']){
+    assert.ok(models.has(name),name);
+  }
+  for(const [name,m] of models){
+    const count=m.data.length/16;
+    assert.ok(Number.isInteger(count)&&count>0&&count<=65536);
+    assert.ok(m.origin.every(Number.isFinite)&&m.size.every(n=>n>0&&Number.isFinite(n)),name);
+    assert.ok(m.indices.every(index=>index<count),name);
+    triangles+=m.indices.length/3;
+  }
+  assert.ok(triangles>=120000);
+  const relief=models.get('mountains');
+  partition(relief,480,64);
+  assert.equal(relief.tiles.length,96);
+  assert.equal(unpack('fields.rgba').length,512*512*4);
+  assert.throws(()=>readLibrary(new ArrayBuffer(4)),/Modellformat/);
+});
+
+test('Ground tiles conserve every triangle and match the collision heights',()=>{
+  const game=fresh();
+  for(let m=0;m<6;m++){
+    const w=game.begin(m);
+    const n=m%2?144:224;
+    const mesh=makeGround(game,w,n);
+    assert.equal(mesh.indices.length,6*n*n);
+    assert.equal(mesh.tiles.length,64);
+    assert.equal(mesh.heights[n/2*(n+2)],game.elevation(0,0));
+    assert.ok(mesh.heights.every(v=>Number.isFinite(v)&&v>-12&&v<66));
+  }
+});
+
+test('Projected markers and the WebGL perspective agree at both aspect ratios',()=>{
+  for(const aspect of [844/390,390/844,1,1.77]){
+    const cam=camera([-2,4,57],.31,-.139,.47,aspect);
+    const front=[1,4,3];
+    assert.ok(cam.visible(...front,3));
+    assert.ok(!cam.visible(0,4,79,1));
+    const [x,y,z]=cam.project(...front);
+    const p=transform(cam.matrix,...front);
+    assert.ok(Math.abs(x-p[0]/z)<.00001);
+    assert.ok(Math.abs(y-p[1]/z)<.00001);
+  }
+});
+
+test('Radio catalogue covers the entire German script and score',()=>{
+  const found=new Set(incidents);
+  const p=new Profile({getItem:()=>null});
+  for(let m=0;m<6;m++){
+    for(const cue of recordings(m,p))found.add(cue.id);
+    assert.ok(data('assets/audio/'+music[m]+'.mp3').length>100000);
+    assert.ok(data('assets/scenes/'+m+'.webp').length>1000);
+  }
+  assert.deepEqual(found,new Set(Object.keys(dialogue)));
+  let speech=0;
+  for(const [id,cue] of Object.entries(dialogue)){
+    assert.ok(titles[id]&&cue.lines.length);
+    assert.ok(data('assets/audio/radio/'+id+'.mp3').length>4000);
+    let last=0;
+    for(const line of cue.lines){
+      assert.ok(line.at>=last&&line.end>line.at&&line.end<=cue.duration+.001,id);
+      assert.ok(['Mara','Jonas','Signal'].includes(line.role));
+      if(line.role!=='Signal')speech++;
+      last=line.end;
+    }
+    assert.ok(subtitles(cue.lines).includes('-->'));
+  }
+  assert.equal(speech,62);
+});
+
+test('Offline manifest exactly matches the current static build',()=>{
+  const bundle=inventory();
+  assert.ok(bundle.size<22000000,'Review the mobile download size');
+  assert.ok(bundle.files.every(f=>!f.includes('..')&&!f.startsWith('/')));
+  assert.ok(data('sw.js').toString()===generate(bundle),'Run npm run cache to refresh sw.js');
+});

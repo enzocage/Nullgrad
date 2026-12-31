@@ -1,0 +1,224 @@
+namespace bloodshot.arctic
+
+// The only human in the game is the first-person operator.
+priv const COAT: u32 = 0x0A656E72
+priv const PANTS: u32 = 0x0A444B51
+priv const VEST: u32 = 0x0A30373B
+priv const STRAP: u32 = 0x0A202627
+priv const MITT: u32 = 0x0A242421
+
+@inline priv fn station_at(p: bloodshot.V3, w: f32, h: f32) -> bloodshot.Sweep3D { bloodshot.section3d(p,w,h) }
+
+priv fn sew(mut b: Model, c: u32, rings: [bloodshot.Sweep3D], axis: bloodshot.V3, sides: u64) {
+    b.mesh.sweep(rings,axis,sides,1)
+    tint(mut b,c)
+}
+
+priv fn forearm() -> Model {
+    let b = Model {}
+    let snow_jacket = 0x0A959F9Du32
+    let rings: Vec<bloodshot.Sweep3D> = [
+        station_at(v(-0.355,-0.29,0.040),0.086,0.087)
+        station_at(v(-0.331,-0.243,-0.023),0.091,0.094)
+        station_at(v(-0.275,-0.203,-0.092),0.078,0.085)
+        station_at(v(-0.237,-0.168,-0.146),0.079,0.079)
+        station_at(v(-0.202,-0.139,-0.175),0.061,0.060)
+        station_at(v(-0.182,-0.126,-0.194),0.069,0.067)
+        station_at(v(-0.162,-0.104,-0.216),0.064,0.059)
+        station_at(v(-0.126,-0.088,-0.244),0.049,0.044)
+        station_at(v(-0.11,-0.077,-0.252),0.043,0.041)
+    ]
+    sew(mut b,snow_jacket,rings.view_of(),v(0.0,1.0,0.0),16)
+    let detail = v(-0.221,-0.158,-0.153)
+    let cuff = v(-0.098,-0.074,-0.262)
+    let axis = cuff.sub(detail).unit()
+    let watch = detail.lerp(cuff,0.57)
+    for i in 0..3 {
+        let p = watch.sub(axis.mul(i.to_f32()*0.018))
+        let r = 0.063+i.to_f32()*0.004
+        tube(mut b,if i == 1 { VEST } else { BLACK },p,p.add(axis.mul(0.017)),r,r,16)
+    }
+    soft(mut b,BLACK,at(watch.add(v(0.008,0.059,0.015))).yaw(0.76),v(0.077,0.032,0.064),0.009)
+    cube(mut b,ORANGE,at(watch.add(v(0.008,0.074,0.015))).yaw(0.76),v(0.053,0.0024,0.025))
+    let glove: Vec<bloodshot.Sweep3D> = [
+        station_at(v(-0.138,-0.087,-0.24),0.043,0.042)
+        station_at(v(-0.092,-0.068,-0.266),0.041,0.055)
+        station_at(v(-0.065,-0.052,-0.29),0.042,0.06)
+        station_at(v(-0.033,-0.047,-0.301),0.033,0.061)
+        station_at(v(0.004,-0.043,-0.305),0.03,0.054)
+    ]
+    sew(mut b,MITT,glove.view_of(),v(0.0,1.0,0.0),12)
+    for i in 0..4 {
+        let z = -0.348+i.to_f32()*0.026
+        let f = i.to_f32()*0.004
+        let path: Vec<bloodshot.Sweep3D> = [
+            station_at(v(-0.013,-0.053,z),0.016,0.015)
+            station_at(v(0.024,-0.05,z+f),0.014,0.014)
+            station_at(v(0.041,-0.021,z+f),0.014,0.013)
+            station_at(v(0.037,0.007-f,z+f),0.013,0.011)
+            station_at(v(0.026,0.013-f,z+f),0.011,0.009)
+        ]
+        sew(mut b,RUBBER,path.view_of(),v(0.0,0.0,1.0),8)
+        globe(mut b,STRAP,at(v(0.039,-0.024,z+f)),v(0.017,0.023,0.015),1)
+    }
+    let thumb: Vec<bloodshot.Sweep3D> = [
+        station_at(v(-0.093,-0.055,-0.247),0.027,0.033)
+        station_at(v(-0.061,-0.021,-0.251),0.026,0.027)
+        station_at(v(-0.045,0.018,-0.288),0.024,0.024)
+        station_at(v(-0.036,0.013,-0.34),0.020,0.017)
+        station_at(v(-0.029,0.011,-0.355),0.015,0.014)
+    ]
+    sew(mut b,MITT,thumb.view_of(),v(1.0,0.0,0.0),12)
+    for i in 0..3 {
+        let clip = at(v(-0.088+0.009*i.to_f32(),-0.022,-0.262-i.to_f32()*0.018)).yaw(0.73)
+        soft(mut b,STRAP,clip,v(0.027,0.011,0.015),0.004)
+    }
+    b
+}
+
+priv fn stock(mut b: Model, paint: u32, kit: u32) {
+    let skeleton = [
+        bloodshot.pt2(0.0,0.014),bloodshot.pt2(0.295,0.026),bloodshot.pt2(0.323,-0.123)
+        bloodshot.pt2(0.293,-0.122),bloodshot.pt2(0.18,-0.057),bloodshot.pt2(0.082,-0.046)
+        bloodshot.pt2(0.045,-0.033),bloodshot.pt2(0.0,-0.048)
+    ]
+    let hole = bloodshot.rounded_rect_pts(0.086,0.036,0.009,2)
+    for i in 0..hole.len() { hole[i].x += 0.210; hole[i].y -= 0.015 }
+    let holes: Vec<Vec<bloodshot.Point2>> = [move hole]
+    let m = bloodshot.Mesh3D.extrude_polygon(skeleton,holes.view_of(),bloodshot.ExtrudeOptions { depth: 0.059, bevel: 0.004, centered: true })
+    add(mut b,paint,at(v(0.0,0.0,0.079)).yaw(-std.f32.HALF_PI),m)
+    soft(mut b,RUBBER,at(v(0.0,-0.052,0.399)).pitch(0.154),v(0.071,0.171,0.029),0.009)
+    soft(mut b,BLACK,at(v(0.0,0.036,0.285)),v(0.065,0.053,0.15),0.016)
+    if kit == 1 {
+        for i in 0..9 {
+            block(mut b,0x0A524E3Du32,v(0.0,0.013,0.225+0.011*i.to_f32()),v(0.068,0.106,0.009))
+        }
+    }
+    let grip = at(v(0.0,-0.085,0.065)).pitch(-0.32)
+    soft(mut b,BLACK,grip,v(0.051,0.156,0.072),0.014)
+    for i in 0..7 {
+        cube(mut b,IRON,grip.compose(at(v(0.0,0.035-0.012*i.to_f32(),0.0))),v(0.053,0.005,0.071))
+    }
+    block(mut b,IRON,v(0.0,-0.076,-0.018),v(0.023,0.008,0.103))
+    block(mut b,IRON,v(0.0,-0.055,-0.064),v(0.022,0.051,0.009))
+    cube(mut b,BRASS,at(v(0.0,-0.048,-0.005)).pitch(0.34),v(0.009,0.046,0.012))
+}
+
+priv fn rifle(kit: u32) -> Model {
+    let b = Model {}
+    let c = if kit == 0 { CERAMIC } else if kit == 1 { 0x016B7051u32 } else { 0x01445461u32 }
+    let base = if kit == 2 { 0x01977A50u32 } else { IRON }
+    stock(mut b,c,kit)
+    soft(mut b,c,at(v(0.0,-0.012,-0.082)),v(0.085,0.093,0.428),0.011)
+    sleeve(mut b,IRON,0.018,-0.22,0.137,0.039,16)
+    sleeve(mut b,BLACK,0.019,0.121,0.155,0.033,16)
+    sleeve(mut b,EDGE,0.019,0.153,0.16,0.024,18)
+    sleeve(mut b,BLACK,0.019,0.158,0.167,0.018,18)
+    sleeve(mut b,IRON,0.01,-0.739,-0.182,0.021,18)
+    // Insulated magnetic coils surround the pulse guide. The light strips
+    // are visible to the operator even in the middle of the polar night.
+    let charge = if kit == 1 { GREEN } else if kit == 2 { 0x03CB97FFu32 } else { 0x0361DDFFu32 }
+    sleeve(mut b,charge,0.01,-0.693,-0.525,0.023,18)
+    for side in [-1.0f32,1.0f32] {
+        block(mut b,charge,v(side*0.042,0.021,-0.135),v(0.005,0.009,0.217))
+        for j in 0..5 {
+            block(mut b,charge,v(side*0.038,0.007,-0.261-j.to_f32()*0.04),v(0.005,0.012,0.019))
+        }
+    }
+    let handle = at(v(0.0,-0.108,-0.145)).pitch(0.098)
+    let depth = if kit == 2 { 0.154f32 } else { 0.106f32 }
+    soft(mut b,COATING,handle,v(0.068,depth,0.128),0.006)
+    for j in 0..4 {
+        cube(mut b,BLACK,handle.compose(at(v(0.0,0.0,-0.046+j.to_f32()*0.029))),v(0.069,depth*0.78,0.015))
+    }
+    soft(mut b,c,at(v(0.0,0.002,-0.358)),v(0.069,0.082,0.317),0.011)
+    for s in [-1.0f32,1.0f32] {
+        block(mut b,COATING,v(s*0.036,0.005,-0.366),v(0.003,0.029,0.281))
+        for i in 0..7 {
+            block(mut b,c,v(s*0.039,0.005,-0.240-i.to_f32()*0.04),v(0.005,0.038,0.01))
+        }
+        let logo = v(s*0.043,-0.027,0.05)
+        block(mut b,COATING,logo,v(0.0017,0.031,0.092))
+        for i in 0..9 {
+            let mark = at(logo.add(v(s*0.0013,0.001,-0.037+i.to_f32()*0.008)))
+            cube(mut b,if i < 3 { ORANGE } else { ZINC },mark.pitch(-0.28),v(0.0015,0.018,0.003))
+        }
+        for z in [-0.482f32,-0.343f32,-0.226f32,-0.19f32,-0.061f32,0.112f32] {
+            let axis = v(s,0.0,0.0)
+            let bolt = bloodshot.Transform3D.align_y(v(0.043*s,-0.022,z),axis)
+            add(mut b,BLACK,bolt,bloodshot.Mesh3D.hex_nut(0.012,0.004,0.0,0.0009))
+        }
+    }
+    block(mut b,BLACK,v(0.0,0.046,-0.119),v(0.037,0.021,0.418))
+    for i in 0..34 {
+        block(mut b,base,v(0.0,0.059,0.094-i.to_f32()*0.0128),v(0.048,0.0093,0.0082))
+    }
+    for i in 0..6 {
+        let z = -0.533-i.to_f32()*0.025
+        sleeve(mut b,STEEL,0.01,z-0.006,z+0.004,0.032,12)
+    }
+    if kit == 1 {
+        sleeve(mut b,COATING,0.01,-0.886,-0.677,0.038,24)
+        for i in 0..12 {
+            let z = -0.866+0.015*i.to_f32()
+            sleeve(mut b,IRON,0.01,z,z+0.004,0.039,20)
+        }
+    } else {
+        sleeve(mut b,BLACK,0.01,-0.797,-0.695,0.032,12)
+        for i in 0..4 {
+            block(mut b,EDGE,v(0.0,0.01,-0.714-i.to_f32()*0.022),v(0.068,0.021,0.012))
+        }
+    }
+    sleeve(mut b,BLACK,0.009,-0.534,-0.511,0.039,15)
+    for z in [-0.471f32,-0.459f32] {
+        block(mut b,if kit == 0 { ORANGE } else { STRAP },v(0.0,0.002,z),v(0.076,0.085,0.008))
+    }
+    sleeve(mut b,charge,0.01,-0.694,-0.68,0.04,18)
+    sleeve(mut b,BLACK,0.01,-0.677,-0.665,0.038,18)
+    if kit == 2 { block(mut b,BRASS,v(-0.041,0.011,0.004),v(0.009,0.039,0.124)) }
+    b
+}
+
+priv fn bolt() -> Model {
+    let b = Model {}
+    rod(mut b,EDGE,v(0.003,0.019,0.081),v(0.068,0.024,0.081),0.013)
+    rod(mut b,BLACK,v(0.066,0.026,0.081),v(0.093,-0.021,0.105),0.011)
+    globe(mut b,IRON,at(v(0.093,-0.021,0.109)),v(0.021,0.024,0.023),2)
+    for i in 0..3 {
+        let y = -0.028+i.to_f32()*0.0063
+        ring(mut b,BLACK,at(v(0.093,y,0.109)),0.023,0.005,0.003,12)
+    }
+    b
+}
+
+priv fn pistol() -> Model {
+    let b = Model {}
+    soft(mut b,BLACK,at(v(0.0,-0.046,-0.046)),v(0.065,0.071,0.193),0.011)
+    soft(mut b,EDGE,at(v(0.0,0.0,-0.089)),v(0.062,0.054,0.286),0.007)
+    sleeve(mut b,BLACK,0.0,-0.407,-0.204,0.026,20)
+    for j in 0..5 {
+        let d = -0.24-j.to_f32()*0.026
+        sleeve(mut b,0x0353D6FF,0.0,d-0.009,d,0.028,14)
+    }
+    for i in 0..6 { block(mut b,IRON,v(0.0,0.0,0.036-i.to_f32()*0.01),v(0.065,0.046,0.0041)) }
+    for s in [-1.0f32,1.0f32] {
+        block(mut b,BLACK,v(s*0.021,0.033,0.026),v(0.016,0.017,0.026))
+        block(mut b,GREEN,v(s*0.021,0.034,0.041),v(0.007,0.008,0.003))
+    }
+    block(mut b,ORANGE,v(0.0,0.036,-0.212),v(0.009,0.019,0.012))
+    soft(mut b,COATING,at(v(0.0,-0.12,0.028)).pitch(-0.20),v(0.062,0.174,0.087),0.011)
+    globe(mut b,MITT,at(v(0.019,-0.111,0.053)),v(0.068,0.072,0.081),2)
+    for j in 0..3 { soft(mut b,MITT,at(v(-0.009,-0.076-j.to_f32()*0.027,0.0)),v(0.092,0.03,0.073),0.011) }
+    tube(mut b,COAT,v(0.052,-0.13,0.098),v(0.17,-0.19,0.43),0.05,0.085,12)
+    b
+}
+
+priv fn arsenal(mut lib: Library) {
+    append(mut lib,"scope",riflescope(),true)
+    append(mut lib,"stock0",rifle(0),true)
+    append(mut lib,"stock1",rifle(1),true)
+    append(mut lib,"stock2",rifle(2),true)
+    append(mut lib,"hand",forearm(),true)
+    append(mut lib,"bolt",bolt(),true)
+    append(mut lib,"pistol",pistol(),true)
+}

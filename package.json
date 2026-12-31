@@ -1,0 +1,15 @@
+{
+  "name": "nullgrad",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/server.mjs",
+    "build": "blood build nullgrad.size --target wasm32-unknown-unknown --emit cdylib -o web/engine.wasm && node tools/layout.mjs && node tools/cache.mjs",
+    "assets": "node tools/studio.mjs && node tools/cache.mjs",
+    "cache": "node tools/cache.mjs",
+    "android": "bash android/build.sh",
+    "test": "node tests/run.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

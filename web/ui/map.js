@@ -1,0 +1,107 @@
+import { K } from '../host/layout.js';
+import { isUse } from './content.js';
+import { clamp } from '../view/math.js';
+
+const mid=350,scale=3.08;
+const x=v=>mid+v*scale;
+const y=v=>mid+(v+5)*scale;
+const ink='#09161f',amber='#ff713b',mint='#6bffcf',cyan='#79dbfa',gold='#ffc46b';
+let cached,base;
+
+function terrain(world,ground) {
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=700;
+  const c=tile.getContext('2d',{alpha:false});
+  const data=c.createImageData(700,700);
+  const a=data.data,n=ground.cells,h=ground.heights;
+  function elevation(i,j){
+    const u=((i-mid)/scale+131)*n/262, v=((j-mid)/scale-5+131)*n/262;
+    const row=n+1, k=(u|0)+row*(v|0), p=u%1,q=v%1;
+    return (h[k]*(1-p)+h[k+1]*p)*(1-q)+(h[k+row]*(1-p)+h[k+row+1]*p)*q;
+  }
+  for(let j=0;j<700;j++) for(let i=0;i<700;i++) {
+    const k=(i+j*700)*4;
+    const v=elevation(i,j);
+    let light=clamp(28+v*1.14+32*(v-elevation(i-3,j-3)),11,100);
+    if(v>1&&v%4<.16&&Math.abs(v-Math.round(v))>.01)light+=16;
+    if(v<-.45)light=3+Math.max(0,7+v);
+    a[k]=light*.8;a[k+1]=12+light*1.06;a[k+2]=20+light*1.19;a[k+3]=255;
+  }
+  c.putImageData(data,0,0);
+  c.beginPath();
+  for(let k=-100;k<=100;k+=25){
+    c.moveTo(x(k),0);c.lineTo(x(k),700);
+    c.moveTo(0,y(k));c.lineTo(700,y(k));
+  }
+  c.strokeStyle='#c1e3ff24';c.lineWidth=1.5;c.stroke();
+  for(let i=0;i<world.prop_count;i++){
+    const p=world.props[i],k=p.kind,xx=x(p.pos.x),yy=y(p.pos.z);
+    if(!p.solid||k===K.LIGHT)continue;
+    if(k===K.FIR||k===K.STONE||k===K.STUMP){
+      c.beginPath();c.arc(xx,yy,(k===K.FIR?3.5:5.8)*p.scale.x,0,2*Math.PI);
+      c.fillStyle=k===K.FIR?'#122c33ae':'#162936b3';c.fill();
+    } else {
+      const w=Math.max(p.half.x*scale,3),h=Math.max(p.half.z*scale,3);
+      c.fillStyle='#182a36';c.strokeStyle='#a5bdccbd';c.lineWidth=1.7;
+      c.fillRect(xx-w,yy-h,w*2,h*2);c.strokeRect(xx-w,yy-h,w*2,h*2);
+    }
+  }
+  c.fillStyle='#e2ebf0';c.font='500 23px Coord, monospace';c.textAlign='center';
+  c.fillText('N',39,72);
+  c.beginPath();c.moveTo(39,14);c.lineTo(30,46);c.lineTo(39,39);c.lineTo(48,46);c.fill();
+  c.fillRect(23,655,scale*25,3); c.fillRect(23,648,3,7); c.fillRect(23+scale*25-3,648,3,7);
+  c.font='500 18px Coord, monospace';c.fillText('25 m',23+scale*12.5,683);
+  return tile;
+}
+
+export function markerColor(k){
+  if(k===K.INTEL)return gold;
+  if(k===K.SUPPLY)return '#f1f6f7';
+  if(isUse(k))return cyan;
+  if(k===K.EXIT)return mint;
+  return amber;
+}
+
+export function drawMap(canvas,w,ground) {
+  if(cached!==ground){base=terrain(w,ground);cached=ground;}
+  canvas.width=canvas.height=700;
+  const c=canvas.getContext('2d',{alpha:false});
+  c.drawImage(base,0,0);
+  function symbol(p,k,scale=1) {
+    c.save();
+    c.translate(x(p.x),y(p.z)); c.scale(scale,scale);
+    c.fillStyle=ink;c.strokeStyle=markerColor(k);c.lineWidth=3.4;
+    if(k===K.SUPPLY){
+      c.fillRect(-10,-10,20,20);
+      c.fillStyle='white';c.fillRect(-8,-2,16,4);c.fillRect(-2,-8,4,16);
+    } else {
+      c.rotate(Math.PI/4);c.fillRect(-8,-8,16,16);c.strokeRect(-8,-8,16,16);
+      c.fillStyle=markerColor(k);c.fillRect(-2.6,-2.6,5.2,5.2);
+    }
+    c.restore();
+  }
+  if(w.mission){
+    c.globalAlpha=w.done===w.total?1:.6;
+    symbol(w.extract,K.EXIT,1.3);
+    c.globalAlpha=1;
+  }
+  for(let j=0;j<w.actor_count;j++){
+    const a=w.actors[j];
+    if(a.hp<=0)continue;
+    if(a.goal||isUse(a.kind))symbol(a.pos,a.kind);
+    else if(a.marked>0){
+      c.beginPath();c.arc(x(a.pos.x),y(a.pos.z),6,0,Math.PI*2);
+      c.fillStyle='#ff6854'; c.fill();c.strokeStyle=ink;c.stroke();
+    }
+  }
+  const p=w.player;
+  c.save();
+  c.translate(x(p.pos.x),y(p.pos.z));c.rotate(p.look_yaw);
+  const arc=p.scoped?.81/p.zoom:.68;
+  c.fillStyle='#d5efff32';c.beginPath();c.moveTo(0,0);
+  c.arc(0,0,94,-Math.PI*.5-arc,-Math.PI*.5+arc);c.fill();
+  c.fillStyle='white';c.strokeStyle=ink;c.lineWidth=3;
+  c.beginPath();c.moveTo(0,-18);c.lineTo(12,12);c.lineTo(0,6);c.lineTo(-12,12);c.closePath();c.fill();c.stroke();
+  c.restore();
+  c.strokeStyle='#b9e4ff58';c.lineWidth=2;c.strokeRect(1,1,698,698);
+}

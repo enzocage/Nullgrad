@@ -1,0 +1,40 @@
+/// The simulation decides which radio calls have become relevant. A bit
+/// is consumed only once in an attempt. The host can replay the archive
+/// without mutating the match or re-triggering objectives.
+namespace nullgrad
+
+priv fn transmit(mut w: World, cue: u32) {
+    let mask = 1u32 << cue
+    if (w.messages & mask) != 0 { return }
+    w.messages = w.messages | mask
+    let pos = w.player.pos
+    emit(mut w,RADIO,pos,cue,0.0)
+}
+
+priv fn radio_progress(mut w: World) {
+    if w.done == w.total {
+        transmit(mut w,CALL_EXIT)
+        return
+    }
+    if w.done+1 == w.total && w.mission >= 3 { transmit(mut w,CALL_OPEN) }
+}
+
+priv fn radio_clock(mut w: World) {
+    if w.mission == 0 {
+        if w.time > 23.0 && w.shots >= 3 && w.done < w.total {
+            for i in 0..w.actor_count.to_u64() {
+                if w.actors[i].route != 0.0 && w.actors[i].hp > 0.0 {
+                    transmit(mut w,CALL_LEAD)
+                    return
+                }
+            }
+        }
+        return
+    }
+    if w.deadline > 0.0 && w.deadline <= 30.0 { transmit(mut w,CALL_TIMER) }
+    if w.player.hp <= 34.0 && w.player.hp > 0.0 { transmit(mut w,CALL_HURT) }
+    if w.time > 87.0 && w.done < w.total && w.alarm == 0.0 &&
+        w.player.damage_time == 0.0 && w.detection <= 0.05 {
+        transmit(mut w,CALL_NEAR)
+    }
+}

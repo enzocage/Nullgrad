@@ -1,0 +1,100 @@
+/// A GPU-ready indexed mesh archive. All coordinates stay in metres. The
+/// compiler packs 16-bit local positions to avoid quantising small gun parts
+/// at the scale of the environment. No normal/tangent rebuild on the phone.
+namespace bloodshot.arctic
+
+priv struct Model {
+    priv mesh: bloodshot.Mesh3D = bloodshot.Mesh3D {}
+    priv paint: Vec<u32> = []
+}
+
+priv struct Library {
+    priv buffer: std.bytes.Bytes
+    priv parts: u32 = 0
+    priv triangles: u64 = 0
+}
+
+@inline priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x,y,z) }
+@inline priv fn at(p: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D.at(p) }
+@inline priv fn unit8(x: f32) -> u8 { (std.f32.clamp(x,0.0,1.0)*255.0+0.5).to_u8() }
+@inline priv fn unit16(x: f32) -> u16 { (std.f32.clamp(x,0.0,1.0)*65535.0+0.5).to_u16() }
+
+priv fn tint(mut m: Model, color: u32) {
+    while m.paint.len() < m.mesh.positions.len() { m.paint.push(color) }
+}
+
+priv fn append(mut lib: Library, name: str, m: Model, bake: bool) {
+    let count = m.mesh.positions.len()
+    let ni = m.mesh.indices.len()
+    assert name.len() < 24 && count > 0 && count <= 65535
+    assert ni > 0 && ni%3 == 0 && count == m.paint.len()
+    assert count == m.mesh.normals.len()
+    let low = m.mesh.positions[0]
+    let high = low
+    for p in m.mesh.positions {
+        low = low.min(p)
+        high = high.max(p)
+    }
+    let size = high.sub(low).max(v(0.00001,0.00001,0.00001))
+    let ao = if bake { occlusion(m.mesh,low,size) } else { Vec.filled<u8>(count,255u8) }
+    lib.buffer.push_str(name)
+    for i in name.len()..24 { lib.buffer.push_byte(0u8) }
+    lib.buffer.push_u32_le(count.to_u32())
+    lib.buffer.push_u32_le(ni.to_u32())
+    for f in [low.x,low.y,low.z,size.x,size.y,size.z] { lib.buffer.push_u32_le(f.to_bits()) }
+    for i in 0..count {
+        let p = m.mesh.positions[i].sub(low)
+        let n = m.mesh.normals[i].unit()
+        let c = m.paint[i]
+        assert std.f32.is_finite(n.x+p.x+n.y+p.y+n.z+p.z)
+        lib.buffer.push_u16_le(unit16(p.x/size.x))
+        lib.buffer.push_u16_le(unit16(p.y/size.y))
+        lib.buffer.push_u16_le(unit16(p.z/size.z))
+        if (c >> 24) == 8 {
+            lib.buffer.push_byte(unit8(m.mesh.uvs[i].u))
+            lib.buffer.push_byte(unit8(m.mesh.uvs[i].v))
+        } else {
+            lib.buffer.push_byte(ao[i])
+            lib.buffer.push_byte(0u8)
+        }
+        lib.buffer.push_byte(unit8(n.x*0.5+0.5))
+        lib.buffer.push_byte(unit8(n.y*0.5+0.5))
+        lib.buffer.push_byte(unit8(n.z*0.5+0.5))
+        lib.buffer.push_byte(255u8)
+        lib.buffer.push_byte(((c >> 16) & 255).to_u8())
+        lib.buffer.push_byte(((c >> 8) & 255).to_u8())
+        lib.buffer.push_byte((c & 255).to_u8())
+        lib.buffer.push_byte((c >> 24).to_u8())
+    }
+    for i in m.mesh.indices {
+        assert i.to_u64() < count
+        lib.buffer.push_u16_le(i.to_u16())
+    }
+    if ni%2 == 1 { lib.buffer.push_u16_le(0u16) }
+    lib.parts += 1
+    lib.triangles += ni/3
+}
+
+pub fn main() fails { std.sys.IoError, audio.Error } {
+    provide { std.sys.Host } {
+        let lib = Library { buffer: std.bytes.Bytes.new() }
+        lib.buffer.push_str("ICE1")
+        forges(mut lib)
+        std.sys.Stdio.write_out("Bloodshot · ${lib.parts} meshes / ${lib.triangles} triangles / ${lib.buffer.len()} bytes\n")?
+        let data = move lib.buffer
+        std.sys.Fs.write("target/arctic.ice",std.bytes.Bytes.into_vec(move data))?
+        sounds()?
+        surfaces()?
+    }
+}
+
+priv fn forges(mut lib: Library) {
+    landscape(mut lib)
+    buildings(mut lib)
+    radio_assets(mut lib)
+    industry(mut lib)
+    devices(mut lib)
+    machines(mut lib)
+    arsenal(mut lib)
+    append(mut lib,"case",supply_box(),true)
+}

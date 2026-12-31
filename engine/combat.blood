@@ -1,0 +1,198 @@
+namespace nullgrad
+
+priv fn complete(mut w: World, i: u64) {
+    if w.actors[i].goal == 0 { return }
+    w.done += 1
+    let pos = w.actors[i].pos
+    let k = w.actors[i].kind
+    let remaining = w.total-w.done
+    emit(mut w,OBJECTIVE,pos,k,remaining.to_f32())
+    radio_progress(mut w)
+    if w.mission == 5 && remaining == 0 { w.deadline = 90.0 }
+}
+
+priv fn finish(mut w: World, state: u32) {
+    if w.state != PLAY { return }
+    w.state = state
+    if state == WON {
+        let silent = if w.spotted_count == 0 { 1u32 } else { 0u32 }
+        let precision = if w.shots > 0 { w.hits*100/w.shots } else { 0u32 }
+        if w.mission == 0 {
+            w.stars = if w.shots <= 5 { 3u32 } else if w.shots <= 8 { 2u32 } else { 1u32 }
+        } else { w.stars = 1+silent+w.picked }
+        w.score = w.total*1000 + w.picked*600 + silent*800 + precision*10 +
+            w.sensor_hits*120 + w.best_range.to_u32()*2 + cool(260.0,w.time).to_u32()*3
+        if w.difficulty == 1 { w.score = w.score*3/2 }
+    }
+    let pos = w.player.pos
+    emit(mut w,END,pos,state,0.0)
+}
+
+priv fn wound(mut w: World, origin: Point, amount: f32) {
+    let v = minus(origin,w.player.pos)
+    w.player.damage_angle = std.f32.atan2(v.x,-v.z)
+    w.player.damage_time = 5.0
+    w.player.hp = cool(w.player.hp,amount)
+    w.player.kick += 0.008
+    emit(mut w,WOUND,origin,0,amount)
+    if w.player.hp <= 0.0 { finish(mut w,DEAD) }
+}
+
+priv fn power_down(mut w: World, i: u64, sensor: u32, distance: f32) {
+    let a = w.actors[i]
+    w.actors[i].hp = 0.0
+    w.actors[i].marked = 0.0
+    w.actors[i].down = 0.001
+    if a.kind == GUIDE_BOT { finish(mut w,LINK_LOST); return }
+    if enemy(a.kind) { w.disabled += 1 }
+    w.sensor_hits += sensor
+    w.best_range = std.f32.max(distance,w.best_range)
+    emit(mut w,POWER_DOWN,a.pos,a.kind,distance)
+    complete(mut w,i)
+}
+
+/// An overload can discharge nearby cells. The queue visits every cell at
+/// most once. Cover interrupts the spreading electric field.
+priv fn overload(mut w: World, start: Point) {
+    let queue: [Point; 33] = [Point {}; 33]
+    let count = 1u64
+    let next = 0u64
+    queue[0] = start
+    while next < count {
+        let center = plus(queue[next],point(0.0,0.74,0.0))
+        next += 1
+        emit(mut w,SURGE,center,0,0.0)
+        attract(mut w,center,125.0,true)
+        let player_distance = length(minus(w.player.pos,center))
+        if player_distance < 9.0 && line(w,center,w.player.pos) {
+            wound(mut w,center,138.0*(1.0-player_distance/9.0))
+        }
+        for i in 0..w.actor_count.to_u64() {
+            let a = w.actors[i]
+            if a.hp <= 0.0 || (device(a.kind) && a.kind != GUIDE_BOT) { continue }
+            let p = plus(a.pos,point(0.0,target_height(a.kind),0.0))
+            if length(minus(p,center)) > 6.7 || !line(w,center,p) { continue }
+            let distance = gap(w.player.pos,p)
+            power_down(mut w,i,0,distance)
+            if a.kind == CELL && count < 33 { queue[count] = a.pos; count += 1 }
+        }
+    }
+}
+
+priv fn impact(mut w: World, shot: Ball, hit: Strike, p: Point) {
+    if hit.actor == 0 {
+        emit(mut w,RICOCHET,p,hit.solid,shot.distance)
+        attract(mut w,p,17.0,false)
+        return
+    }
+    let i = (hit.actor-1).to_u64()
+    let a = w.actors[i]
+    let power = profile(shot.weapon).power*(if hit.sensor == 1 { 3.40f32 } else { 1.0f32 })
+    w.hits += 1
+    w.player.sensor_flag = hit.sensor
+    w.player.hit_flash = 0.32
+    w.actors[i].hp = cool(a.hp,power)
+    emit(mut w,HIT,p,a.kind,hit.sensor.to_f32())
+    if w.actors[i].hp <= 0.0 {
+        power_down(mut w,i,hit.sensor,shot.distance)
+        if a.kind == CELL { overload(mut w,a.pos) }
+        else if a.kind == RELAY || a.kind == JAMMER || a.kind == DRONE { emit(mut w,IMPACT,p,a.kind,0.0) }
+    } else {
+        w.actors[i].suspicion = 1.0
+        w.actors[i].marked = 8.0
+    }
+    attract(mut w,p,19.5,true)
+}
+
+priv fn fire(mut w: World) {
+    if w.player.reload > 0.0 || w.player.cooldown > 0.0 { return }
+    let p = w.player.pos
+    if w.player.rounds == 0 { emit(mut w,EMPTY,p,0,0.0); return }
+    let kind = w.player.weapon
+    let spec = profile(kind)
+    let dir = turn(w.player.look_yaw,w.player.look_pitch)
+    let ball = Ball { pos: p, velocity: times(dir,spec.speed), acceleration: acceleration(w), life: 2.45, weapon: kind }
+    w.rounds[(w.shots%12).to_u64()] = ball
+    w.shots += 1
+    w.player.rounds -= 1
+    if w.mission == 0 { w.player.reserve = w.player.capacity*5 }
+    w.player.cooldown = spec.cooldown
+    w.player.kick += spec.recoil
+    if kind <= 1 { w.player.rack = 0.36 }
+    emit(mut w,SHOT,p,kind,spec.cooldown)
+    attract(mut w,p,spec.sound,true)
+}
+
+priv fn flight(mut w: World, dt: f32) {
+    for i in 0..12 {
+        let ball = w.rounds[i]
+        if ball.life <= 0.0 { continue }
+        let delta = plus(times(ball.velocity,dt),times(ball.acceleration,0.5*dt*dt))
+        let hit = trace(w,ball.pos,delta)
+        ball.pos = plus(ball.pos,times(delta,hit.t))
+        ball.velocity = plus(ball.velocity,times(ball.acceleration,dt))
+        ball.distance += length(delta)*hit.t
+        ball.life = cool(ball.life,dt)
+        if hit.t < 1.0 {
+            ball.life = 0.0
+            impact(mut w,ball,hit,ball.pos)
+        }
+        w.rounds[i] = ball
+    }
+}
+
+priv fn lure(mut w: World) {
+    if w.player.decoy_time > 0.0 || w.player.distractions == 0 { return }
+    let dir = turn(w.player.look_yaw,w.player.look_pitch)
+    let distance = std.f32.min(w.player.range,64.0)
+    let aim = plus(w.player.pos,times(dir,distance))
+    let point_of_noise = surface(w,aim.x,aim.z)
+    w.player.decoy_time = 6.0
+    w.player.decoy_point = point_of_noise
+    w.player.distractions -= 1
+    emit(mut w,DISTRACT,point_of_noise,0,0.0)
+    attract(mut w,point_of_noise,46.0,false)
+}
+
+priv fn use_equipment(mut w: World, dt: f32) {
+    let here = w.player.pos
+    w.player.decoy_time = cool(w.player.decoy_time,dt)
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if !device(a.kind) || a.hp <= 0.0 { continue }
+        let can_use = gap(a.pos,here) < 3.2 && line(w,here,plus(a.pos,point(0.0,1.05,0.0)))
+        if !can_use || ((a.kind == GUIDE_BOT || a.kind == TERMINAL) && w.done+1 < w.total) {
+            w.actors[i].progress = cool(a.progress,dt)
+            continue
+        }
+        let seconds = if a.kind == TERMINAL || a.kind == GUIDE_BOT { 2.25f32 } else { 0.32f32 }
+        if a.progress == 0.0 { emit(mut w,CONTACT_START,a.pos,a.kind,seconds) }
+        w.actors[i].progress = sat(a.progress+dt/seconds)
+        if w.actors[i].progress < 1.0 { continue }
+        w.actors[i].hp = 0.0
+        if a.kind == INTEL {
+            w.picked = 1
+            transmit(mut w,CALL_INTEL)
+        }
+        if a.kind == SUPPLY {
+            w.player.reserve = w.player.capacity*5
+            w.player.saved_reserve = if w.player.weapon == 3 { profile(w.player.kit).capacity*5 } else { 36u32 }
+            w.player.hp = 100.0
+            w.player.distractions = 3
+            w.player.battery = 1.0
+        }
+        complete(mut w,i)
+        emit(mut w,PICKUP,a.pos,a.kind,0.0)
+    }
+    if w.done == w.total {
+        if w.mission == 0 { finish(mut w,WON); return }
+        if gap(here,w.extract) < 4.1 {
+            w.extracted = sat(w.extracted+dt*0.68)
+            if w.extracted >= 1.0 { finish(mut w,WON) }
+        } else { w.extracted = cool(w.extracted,dt) }
+    }
+    if w.deadline > 0.0 {
+        w.deadline = cool(w.deadline,dt)
+        if w.deadline == 0.0 { finish(mut w,EXPIRED) }
+    }
+}

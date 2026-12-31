@@ -1,0 +1,196 @@
+namespace nullgrad
+
+@derive(Copy)
+priv struct Rifle {
+    priv capacity: u32
+    priv speed: f32
+    priv power: f32
+    priv cooldown: f32
+    priv reload: f32
+    priv recoil: f32
+    priv sound: f32
+    priv zoom: f32
+}
+
+priv fn profile(kind: u32) -> Rifle {
+    match kind {
+        1 => Rifle { capacity: 7, speed: 250.0, power: 101.0, cooldown: 0.87, reload: 2.26, recoil: 0.019, sound: 19.0, zoom: 4.5 }
+        2 => Rifle { capacity: 10, speed: 350.0, power: 88.0, cooldown: 0.32, reload: 2.50, recoil: 0.023, sound: 104.0, zoom: 4.0 }
+        3 => Rifle { capacity: 12, speed: 185.0, power: 51.0, cooldown: 0.24, reload: 1.53, recoil: 0.041, sound: 13.0, zoom: 1.65 }
+        _ => Rifle { capacity: 5, speed: 318.0, power: 142.0, cooldown: 1.24, reload: 2.86, recoil: 0.030, sound: 89.0, zoom: 5.0 }
+    }
+}
+
+priv fn equip(mut p: Player, kit: u32) {
+    let stats = profile(kit)
+    p.weapon = kit
+    p.kit = kit
+    p.capacity = stats.capacity
+    p.rounds = stats.capacity
+    p.reserve = stats.capacity*5
+    p.saved_rounds = 12
+    p.saved_reserve = 36
+    p.zoom = stats.zoom
+}
+
+priv fn sidearm(mut w: World) {
+    if w.player.switch_time > 0.0 { return }
+    let old = w.player.weapon
+    let next = if old == 3 { w.player.kit } else { 3u32 }
+    let rounds = w.player.rounds
+    let reserve = w.player.reserve
+    w.player.rounds = w.player.saved_rounds
+    w.player.reserve = w.player.saved_reserve
+    w.player.saved_rounds = rounds
+    w.player.saved_reserve = reserve
+    w.player.weapon = next
+    w.player.capacity = profile(next).capacity
+    w.player.zoom = profile(next).zoom
+    w.player.reload = 0.0
+    w.player.rack = 0.0
+    w.player.switch_time = 0.48
+    w.player.cooldown = 0.48
+    w.player.scoped = 0
+    let pos = w.player.pos
+    emit(mut w,GEAR,pos,next,0.0)
+}
+
+priv fn reload(mut w: World) {
+    if w.player.reload > 0.0 || w.player.rounds == w.player.capacity || w.player.switch_time > 0.0 { return }
+    let p = w.player.pos
+    if w.player.reserve == 0 { emit(mut w,EMPTY,p,0,0.0); return }
+    let delta = profile(w.player.weapon).reload
+    w.player.reload = delta
+    w.player.reload_time = delta
+    w.player.rack = 0.0
+    let k = w.player.weapon
+    emit(mut w,RELOAD_BEGIN,p,k,delta)
+}
+
+priv fn mechanisms(mut w: World, dt: f32, buttons: u32) {
+    let p = w.player.pos
+    w.player.kick *= std.f32.max(0.0,1.0-dt*9.0)
+    w.player.hit_flash = cool(w.player.hit_flash,dt)
+    w.player.switch_time = cool(w.player.switch_time,dt)
+    w.player.cooldown = cool(w.player.cooldown,dt)
+    if w.player.rack > 0.0 {
+        w.player.rack = cool(w.player.rack,dt)
+        if w.player.rack == 0.0 { emit(mut w,RACK,p,0,0.0) }
+    }
+    if w.player.reload > 0.0 {
+        w.player.reload = cool(w.player.reload,dt)
+        if w.player.reload == 0.0 {
+            let count = std.num.min(w.player.capacity-w.player.rounds,w.player.reserve)
+            w.player.rounds += count
+            w.player.reserve -= count
+            emit(mut w,ACTION,p,0,0.0)
+        }
+    }
+    if (buttons & SWAP) != 0 { sidearm(mut w) }
+    if (buttons & RELOAD) != 0 { reload(mut w) }
+    if w.player.rounds == 0 && w.player.reserve > 0 && w.player.cooldown <= 0.0 { reload(mut w) }
+}
+
+priv fn focus(mut p: Player, dt: f32, buttons: u32) {
+    p.exhausted = cool(p.exhausted,dt)
+    p.steady = 0
+    if p.scoped != 0 && (buttons & STEADY) != 0 && p.exhausted <= 0.0 {
+        p.steady = 1
+        p.breath = cool(p.breath,dt*0.19)
+        if p.breath <= 0.0 { p.steady = 0; p.exhausted = 3.2 }
+    } else { p.breath = sat(p.breath+dt*0.23) }
+    if p.visor != 0 {
+        p.battery = cool(p.battery,dt*0.055)
+        if p.battery <= 0.0 { p.visor = 0 }
+    } else { p.battery = sat(p.battery+dt*0.034) }
+}
+
+priv fn optics(mut w: World, dt: f32, buttons: u32, zoom: f32) {
+    let eye = w.player.pos
+    if (buttons & ADS) != 0 && w.player.switch_time == 0.0 {
+        w.player.scoped = 1-w.player.scoped
+        let scope = w.player.scoped
+        emit(mut w,TOGGLE,eye,scope,0.0)
+    }
+    if (buttons & CROUCH) != 0 {
+        w.player.crouching = 1-w.player.crouching
+        emit(mut w,GEAR,eye,4,0.0)
+    }
+    if (buttons & HEAT) != 0 && (w.player.battery >= 0.12 || w.player.visor != 0) {
+        w.player.visor = 1-w.player.visor
+        emit(mut w,TOGGLE,eye,2,0.0)
+    }
+    if w.player.scoped != 0 && w.player.weapon != 3 {
+        w.player.zoom = std.f32.clamp(w.player.zoom+zoom,2.4,12.0)
+    }
+    focus(mut w.player,dt,buttons)
+}
+
+priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
+    let scoped = w.player.scoped != 0
+    let run = !scoped && (buttons & RUN) != 0 && w.player.crouching == 0
+    let max_speed = if run { 6.85f32 } else if scoped { 1.76f32 } else { 4.2f32 }
+    let stance = approach(w.player.stance,w.player.crouching.to_f32(),dt*4.5)
+    w.player.stance = stance
+    let distance = max_speed*(1.0-0.50*stance)*dt/std.f32.max(1.0,std.f32.sqrt(f*f+r*r))
+    let c = std.f32.cos(w.player.yaw)
+    let s = std.f32.sin(w.player.yaw)
+    let a = w.player.pos
+    let ground = surface(w,a.x,a.z)
+    let dest = walk_to(w,ground,(s*f+c*r)*distance,(s*r-c*f)*distance)
+    let step = gap(a,dest)
+    let last = (w.player.walk/std.f32.PI).to_u32()
+    w.player.walk = std.f32.rem_euclid(w.player.walk+step*(if run { 1.86f32 } else { 2.66f32 }),std.f32.TAU)
+    w.player.speed = approach(w.player.speed,step/dt,dt*29.0)
+    w.player.pos = plus(dest,point(0.0,1.64-stance*0.66,0.0))
+    if (w.player.walk/std.f32.PI).to_u32() != last {
+        let volume = w.player.speed
+        emit(mut w,FOOT,dest,last,volume)
+        if run { attract(mut w,dest,20.0,false) }
+    }
+}
+
+priv fn gaze(mut w: World, dx: f32, dy: f32, assist: f32) {
+    let damping = if w.player.aiming_at > 0 { 1.0-assist*0.52 } else { 1.0f32 }
+    w.player.yaw = delta_angle(w.player.yaw + dx*damping,0.0)
+    w.player.pitch = std.f32.clamp(w.player.pitch + dy*damping,-1.47,1.45)
+    let t = w.time
+    let rest = if w.player.steady != 0 { 0.09f32 } else { 1.0f32 }
+    let amplitude = (0.00155+0.0016*w.player.speed)*(1.0-w.player.stance*0.53)*rest
+    let sway = std.f32.sin(t*1.41)*0.83+0.4*std.f32.cos(t*2.85)
+    let bob = std.f32.sin(w.player.walk*2.0)*w.player.speed*0.00052
+    w.player.look_yaw = w.player.yaw + sway*amplitude + w.player.kick*0.19
+    w.player.look_pitch = w.player.pitch + amplitude*std.f32.sin(t*1.95)+w.player.kick+bob
+}
+
+priv fn acceleration(w: World) -> Point {
+    // Abstract game units. Wind is a horizontal acceleration along world X.
+    point(w.wind,-9.6,0.0)
+}
+
+priv fn rangefinder(mut w: World, dt: f32) {
+    let pos = w.player.pos
+    let dir = turn(w.player.look_yaw,w.player.look_pitch)
+    let result = trace(w,pos,times(dir,330.0))
+    let dist = std.f32.max(0.5,result.t*330.0)
+    let speed = profile(w.player.weapon).speed
+    let accel = acceleration(w)
+    let right = turn(w.player.look_yaw+std.f32.HALF_PI,0.0)
+    let up = turn(w.player.look_yaw,w.player.look_pitch+std.f32.HALF_PI)
+    w.player.bias_x = dot(accel,right)*dist/(2.0*speed*speed)
+    w.player.bias_y = dot(accel,up)*dist/(2.0*speed*speed)
+    w.player.range = dist
+    if w.player.aiming_at != result.actor || w.player.scoped == 0 { w.player.tag_time = 0.0 }
+    w.player.aiming_at = result.actor
+    if result.actor != 0 && w.player.scoped != 0 {
+        let i = (result.actor-1).to_u64()
+        w.player.tag_time += dt
+        if w.player.tag_time >= 0.31 {
+            if w.actors[i].marked == 0.0 {
+                let p = w.actors[i].pos
+                emit(mut w,MARKED,p,result.actor,0.0)
+            }
+            w.actors[i].marked = 28.0
+        }
+    }
+}

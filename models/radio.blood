@@ -1,0 +1,175 @@
+namespace bloodshot.arctic
+
+priv fn watchtower() -> Model {
+    let b = Model {}
+    for s in [-1.0f32,1.0f32] {
+        for t in [-1.0f32,1.0f32] {
+            let foot = v(s*2.00,0.0,t*2.0)
+            block(mut b,BASE,foot,v(0.71,0.83,0.75))
+            beam(mut b,IRON,foot,v(s*1.67,8.0,t*1.67),0.22)
+            block(mut b,OCHRE,v(1.95*s,9.43,1.88*t),v(0.105,3.0,0.105))
+        }
+        rail(mut b,v(-2.01,8.03,s*1.93),v(2.01,8.03,s*1.93),4,STEEL)
+        rail(mut b,v(1.97*s,8.03,-1.92),v(1.97*s,8.03,1.92),4,STEEL)
+        block(mut b,HULL,v(0.0,8.33,1.92*s),v(3.83,0.62,0.15))
+        for i in 0..2 {
+            let lo = i.to_f32()*3.8+0.12
+            let hi = lo+3.83
+            for k in [-1.0f32,1.0f32] {
+                beam(mut b,STEEL,v(-k*1.88,lo,1.88*s),v(k*1.80,hi,1.80*s),0.113)
+                beam(mut b,STEEL,v(s*1.88,lo,-k*1.88),v(s*1.80,hi,k*1.80),0.113)
+            }
+        }
+        block(mut b,IRON,v(0.0,3.95,s*1.85),v(3.90,0.19,0.16))
+    }
+    block(mut b,IRON,v(0.0,7.83,0.0),v(4.32,0.37,4.26))
+    block(mut b,STEEL,v(0.0,10.94,0.0),v(4.55,0.26,4.47))
+    block(mut b,SNOW,v(0.0,11.10,0.0),v(4.61,0.14,4.53))
+    block(mut b,BULB,v(0.0,10.75,1.55),v(1.41,0.072,0.29))
+    rod(mut b,IRON,v(1.63,10.95,-1.4),v(1.63,13.3,-1.4),0.046)
+    block(mut b,SIGNAL,v(1.63,13.28,-1.4),v(0.18,0.31,0.18))
+    ladder(mut b,v(-1.32,0.0,-2.16),8.97,26)
+    b
+}
+
+priv fn mast() -> Model {
+    let b = Model {}
+    for j in 0..10 {
+        let y = j.to_f32()*2.91
+        let r = 1.79-0.127*j.to_f32()
+        let c = if j%4 < 2 { ORANGE } else { SILVER }
+        for i in 0..3 {
+            let a = std.f32.TAU*i.to_f32()/3.0
+            let d = a+std.f32.TAU/3.0
+            let x = v(std.f32.sin(a),0.0,std.f32.cos(a))
+            let z = v(std.f32.sin(d),0.0,std.f32.cos(d))
+            let lo = v(0.0,y,0.0)
+            let hi = v(0.0,y+2.91,0.0)
+            let foot = lo.add(x.mul(r))
+            let top = hi.add(x.mul(r-0.127))
+            beam(mut b,c,foot,top,0.146)
+            beam(mut b,c,foot,lo.add(z.mul(r)),0.074)
+            beam(mut b,c,foot,hi.add(z.mul(r-0.127)),0.083)
+            beam(mut b,c,lo.add(z.mul(r)),top,0.053)
+            if j == 6 || j == 9 {
+                let p = lo.add(x.mul(r+0.19))
+                block(mut b,ZINC,p.add(v(0.0,1.22,0.0)),v(0.49,2.60,0.51))
+                block(mut b,SIGNAL,top,v(0.26,0.28,0.26))
+            }
+            if j == 7 {
+                let ground = x.mul(10.3)
+                wire(mut b,IRON,foot,ground,0.032,0.46)
+                block(mut b,BASE,ground,v(0.5,0.46,0.5))
+            }
+        }
+    }
+    for h in [11.63f32,23.28f32,29.06f32] {
+        tube(mut b,IRON,v(0.0,h,0.0),v(0.0,h+0.19,0.0),1.72,1.70,12)
+        ring(mut b,OCHRE,at(v(0.0,h+1.13,0.0)),1.73,0.071,0.082,14)
+        for i in 0..7 {
+            let a = std.f32.TAU*i.to_f32()/7.0
+            block(mut b,STEEL,v(1.68*std.f32.sin(a),h+0.61,1.68*std.f32.cos(a)),v(0.065,1.10,0.065))
+        }
+    }
+    tube(mut b,ORANGE,v(0.0,29.0,0.0),v(0.0,34.8,0.0),0.19,0.09,8)
+    globe(mut b,SIGNAL,at(v(0.0,34.82,0.0)),v(0.31,0.51,0.31),1)
+    b
+}
+
+priv fn reflector() -> Model {
+    let b = Model {}
+    tube(mut b,BASE,v(0.0,-0.45,0.0),v(0.0,1.1,0.0),3.12,2.86,16)
+    tube(mut b,ZINC,v(0.0,0.90,0.0),v(0.0,6.63,0.0),1.95,1.31,14)
+    for h in [1.32f32,5.50f32] {
+        tube(mut b,ORANGE,v(0.0,h,0.0),v(0.0,h+0.35,0.0),2.02,2.03,14)
+    }
+    block(mut b,STEEL,v(0.0,6.40,-0.16),v(3.01,3.0,2.94))
+    let origin = v(0.0,8.0,0.0)
+    let pose = at(origin).yaw(-0.49).pitch(0.73)
+    let path = Vec.new<bloodshot.Profile3D>()
+    for i in 0..13 {
+        let r = i.to_f32()*0.54
+        path.push(bloodshot.profile3d(r,r*r*0.058-0.11))
+    }
+    for i in 0..13 {
+        let r = (12-i).to_f32()*0.54
+        path.push(bloodshot.profile3d(r,r*r*0.058))
+    }
+    add(mut b,SILVER,pose,bloodshot.Mesh3D.lathe_profile(path.view_of(),bloodshot.LatheOptions { segments: 36, crease_deg: 30.0 }))
+    let rim = pose.point(v(0.0,2.39,0.0))
+    ring(mut b,STEEL,bloodshot.Transform3D { origin: rim, ..pose },6.57,0.135,0.16,40)
+    let feed = pose.point(v(0.0,5.76,0.0))
+    for i in 0..18 {
+        let a = i.to_f32()*std.f32.TAU/18.0
+        let dir = v(std.f32.cos(a),0.0,std.f32.sin(a))
+        let out = pose.point(dir.mul(6.48).add(v(0.0,2.34,0.0)))
+        let mid = pose.point(dir.mul(4.1).add(v(0.0,0.70,0.0)))
+        let center = pose.point(v(0.0,-1.10,0.0))
+        beam(mut b,STEEL,center,mid,0.093)
+        beam(mut b,STEEL,mid,out,0.11)
+        if i%6 == 0 { rod(mut b,IRON,out,feed,0.071) }
+    }
+    tube(mut b,IRON,feed,pose.point(v(0.0,6.68,0.0)),0.44,0.27,10)
+    globe(mut b,SIGNAL,at(pose.point(v(0.0,6.78,0.0))),v(0.16,0.17,0.16),1)
+    ladder(mut b,v(0.0,0.0,2.06),5.86,19)
+    b
+}
+
+priv fn radome() -> Model {
+    let b = Model {}
+    tube(mut b,BASE,v(0.0,-0.5,0.0),v(0.0,5.75,0.0),4.34,4.34,20)
+    tube(mut b,ORANGE,v(0.0,4.53,0.0),v(0.0,5.30,0.0),4.41,4.41,20)
+    let shell = bloodshot.Mesh3D.icosphere(5.55,2)
+    for i in 0..(shell.indices.len()/3) {
+        let p = shell.positions[shell.indices[i*3].to_u64()]
+        let q = shell.positions[shell.indices[i*3+1].to_u64()]
+        let r = shell.positions[shell.indices[i*3+2].to_u64()]
+        let n = q.sub(p).cross(r.sub(p)).unit()
+        let y = v(0.0,9.5,0.0)
+        let idx = b.mesh.positions.len()
+        for u in [p,q,r] { b.mesh.vertex(u.add(y),n,0.0,0.0) }
+        b.mesh.triangle(idx,idx+1,idx+2)
+        tint(mut b,if i%5 == 0 { 0x01A4B3BEu32 } else { 0x01D5DCE1u32 })
+    }
+    block(mut b,IRON,v(0.0,1.44,4.25),v(1.83,2.99,0.41))
+    block(mut b,BULB,v(0.0,3.12,4.47),v(1.4,0.096,0.17))
+    b
+}
+
+priv fn turbine_mast() -> Model {
+    let b = Model {}
+    tube(mut b,CEMENT,v(0.0,-0.75,0.0),v(0.0,0.68,0.0),2.55,2.42,14)
+    tube(mut b,SILVER,v(0.0,0.66,0.0),v(0.0,26.0,0.0),1.31,0.65,14)
+    tube(mut b,ORANGE,v(0.0,2.6,0.0),v(0.0,3.48,0.0),1.31,1.30,14)
+    soft(mut b,ZINC,at(v(0.0,26.0,-0.65)),v(2.42,2.32,4.80),0.47)
+    block(mut b,SIGNAL,v(0.0,27.37,-2.18),v(0.32,0.35,0.32))
+    b
+}
+
+priv fn rotor() -> Model {
+    let b = Model {}
+    globe(mut b,SILVER,at(v(0.0,0.0,0.0)),v(1.44,1.44,2.02),1)
+    for i in 0..3 {
+        let a = i.to_f32()*std.f32.TAU/3.0
+        let dir = v(std.f32.cos(a),std.f32.sin(a),0.02)
+        let pose = bloodshot.Transform3D.align_y(dir.mul(7.43),dir)
+        let blade = bloodshot.Mesh3D.slab_segs(v(0.34,14.18,1.21),0.144,1)
+        for k in 0..blade.positions.len() {
+            let p = blade.positions[k]
+            let t = (p.y+7.09)/14.18
+            blade.positions[k] = v(p.x+t*0.39,p.y,p.z*(1.12-0.81*t)+t*t*0.84)
+        }
+        add(mut b,SILVER,pose,blade)
+        cube(mut b,ORANGE,pose.compose(at(v(0.35,6.1,0.71))),v(0.38,0.78,0.52))
+    }
+    b
+}
+
+priv fn radio_assets(mut lib: Library) {
+    append(mut lib,"watch",watchtower(),true)
+    append(mut lib,"mast",mast(),true)
+    append(mut lib,"dish",reflector(),true)
+    append(mut lib,"dome",radome(),true)
+    append(mut lib,"windmill",turbine_mast(),true)
+    append(mut lib,"blades",rotor(),false)
+}

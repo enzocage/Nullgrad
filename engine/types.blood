@@ -1,0 +1,252 @@
+/// The simulation owns the entire match. All plain records have the C layout
+/// and 32-bit fields so the WebGL host can read snapshots without allocation.
+namespace nullgrad
+
+pub const PLAY: u32 = 0
+pub const WON: u32 = 1
+pub const DEAD: u32 = 2
+pub const LINK_LOST: u32 = 3
+pub const EXPIRED: u32 = 4
+
+pub const FIRE: u32 = 1
+pub const ADS: u32 = 2
+pub const RELOAD: u32 = 4
+pub const CROUCH: u32 = 8
+pub const STEADY: u32 = 16
+pub const RUN: u32 = 32
+pub const HEAT: u32 = 64
+pub const SWAP: u32 = 128
+pub const DECOY: u32 = 256
+
+pub const PATROL: u32 = 1
+pub const DIRECTOR: u32 = 2
+pub const SENTRY: u32 = 3
+pub const RELAY: u32 = 4
+pub const CELL: u32 = 5
+pub const DRONE: u32 = 6
+pub const DISK: u32 = 7
+pub const TERMINAL: u32 = 8
+pub const GUIDE_BOT: u32 = 9
+pub const INTEL: u32 = 10
+pub const SUPPLY: u32 = 11
+pub const WARDEN: u32 = 12
+pub const JAMMER: u32 = 13
+
+pub const CABIN: u32 = 1
+pub const WAREHOUSE: u32 = 2
+pub const BOX: u32 = 3
+pub const CONTAINER: u32 = 4
+pub const TOWER: u32 = 5
+pub const ANTENNA: u32 = 6
+pub const DISH: u32 = 7
+pub const WALL: u32 = 8
+pub const TRUCK: u32 = 9
+pub const CRANE: u32 = 10
+pub const SILO: u32 = 11
+pub const DOME: u32 = 12
+pub const WINDMILL: u32 = 13
+pub const LIGHT: u32 = 14
+pub const STONE: u32 = 15
+pub const FIR: u32 = 16
+pub const SHIP: u32 = 17
+pub const BARRIER: u32 = 18
+pub const GATE: u32 = 19
+pub const GENERATOR: u32 = 20
+pub const EXIT: u32 = 21
+pub const FLAG: u32 = 22
+pub const PIPE: u32 = 23
+pub const FLOE: u32 = 24
+pub const STUMP: u32 = 25
+pub const BEACON: u32 = 26
+
+pub const SHOT: u32 = 1
+pub const RICOCHET: u32 = 2
+pub const HIT: u32 = 3
+pub const POWER_DOWN: u32 = 4
+pub const SURGE: u32 = 5
+pub const INCOMING: u32 = 6
+pub const WOUND: u32 = 7
+pub const RELOAD_BEGIN: u32 = 8
+pub const ACTION: u32 = 9
+pub const TOGGLE: u32 = 10
+pub const SPOTTED: u32 = 11
+pub const CLEAR: u32 = 12
+pub const MARKED: u32 = 13
+pub const EMPTY: u32 = 14
+pub const DISTRACT: u32 = 15
+pub const GEAR: u32 = 16
+pub const IMPACT: u32 = 17
+pub const OBJECTIVE: u32 = 18
+pub const END: u32 = 19
+pub const PICKUP: u32 = 20
+pub const FOOT: u32 = 21
+pub const CONTACT_START: u32 = 22
+pub const RACK: u32 = 23
+pub const DISCHARGE: u32 = 24
+pub const RADIO: u32 = 25
+
+pub const CALL_EXIT: u32 = 1
+pub const CALL_OPEN: u32 = 2
+pub const CALL_NEAR: u32 = 3
+pub const CALL_TIMER: u32 = 4
+pub const CALL_HURT: u32 = 5
+pub const CALL_LEAD: u32 = 6
+pub const CALL_INTEL: u32 = 7
+pub const CALL_DANGER: u32 = 8
+pub const CALL_SAFE: u32 = 9
+
+@repr(C)
+@derive(Copy)
+pub struct Point {
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub z: f32 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Prop {
+    pub kind: u32 = 0
+    pub palette: u32 = 0
+    pub pos: Point = Point {}
+    pub scale: Point = Point {}
+    pub angle: f32 = 0.0
+    pub half: Point = Point {}
+    pub solid: u32 = 0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Actor {
+    pub kind: u32 = 0
+    pub goal: u32 = 0
+    pub pos: Point = Point {}
+    pub home: Point = Point {}
+    pub angle: f32 = 0.0
+    pub route: f32 = 0.0
+    pub stride: f32 = 0.0
+    pub phase: f32 = 0.0
+    pub hp: f32 = 100.0
+    pub down: f32 = 0.0
+    pub marked: f32 = 0.0
+    pub visible: u32 = 0
+    pub suspicion: f32 = 0.0
+    pub firing: f32 = 0.0
+    pub investigate: f32 = 0.0
+    pub noise: Point = Point {}
+    pub draw: f32 = 0.0
+    pub last_seen: f32 = 0.0
+    pub progress: f32 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Ball {
+    pub pos: Point = Point {}
+    pub velocity: Point = Point {}
+    pub acceleration: Point = Point {}
+    pub life: f32 = 0.0
+    pub weapon: u32 = 0
+    pub distance: f32 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Pulse {
+    pub origin: Point = Point {}
+    pub pos: Point = Point {}
+    pub velocity: Point = Point {}
+    pub life: f32 = 0.0
+    pub energy: f32 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Event {
+    pub kind: u32 = 0
+    pub pos: Point = Point {}
+    pub arg: u32 = 0
+    pub value: f32 = 0.0
+}
+
+@repr(C)
+pub struct Player {
+    pub pos: Point = Point {}
+    pub yaw: f32 = 0.0
+    pub pitch: f32 = -0.15
+    pub look_yaw: f32 = 0.0
+    pub look_pitch: f32 = -0.15
+    pub kick: f32 = 0.0
+    pub hp: f32 = 100.0
+    pub damage_angle: f32 = 0.0
+    pub damage_time: f32 = 0.0
+    pub walk: f32 = 0.0
+    pub speed: f32 = 0.0
+    pub crouching: u32 = 0
+    pub stance: f32 = 0.0
+    pub scoped: u32 = 0
+    pub zoom: f32 = 5.0
+    pub steady: u32 = 0
+    pub breath: f32 = 1.0
+    pub exhausted: f32 = 0.0
+    pub visor: u32 = 0
+    pub battery: f32 = 1.0
+    pub weapon: u32 = 0
+    pub kit: u32 = 0
+    pub rounds: u32 = 0
+    pub reserve: u32 = 0
+    pub saved_rounds: u32 = 0
+    pub saved_reserve: u32 = 0
+    pub capacity: u32 = 5
+    pub reload: f32 = 0.0
+    pub reload_time: f32 = 0.0
+    pub cooldown: f32 = 0.0
+    pub switch_time: f32 = 0.0
+    pub rack: f32 = 0.0
+    pub range: f32 = 0.0
+    pub bias_x: f32 = 0.0
+    pub bias_y: f32 = 0.0
+    pub tag_time: f32 = 0.0
+    pub aiming_at: u32 = 0
+    pub hit_flash: f32 = 0.0
+    pub sensor_flag: u32 = 0
+    pub distractions: u32 = 3
+    pub decoy_time: f32 = 0.0
+    pub decoy_point: Point = Point {}
+}
+
+@repr(C)
+pub struct World {
+    pub mission: u32 = 0
+    pub difficulty: u32 = 0
+    pub state: u32 = 0
+    pub random: u32 = 1907
+    pub time: f32 = 0.0
+    pub wind: f32 = 0.0
+    pub player: Player = Player {}
+    pub alarm: f32 = 0.0
+    pub detection: f32 = 0.0
+    pub spotted_count: u32 = 0
+    pub shots: u32 = 0
+    pub hits: u32 = 0
+    pub sensor_hits: u32 = 0
+    pub disabled: u32 = 0
+    pub best_range: f32 = 0.0
+    pub extracted: f32 = 0.0
+    pub picked: u32 = 0
+    pub total: u32 = 0
+    pub done: u32 = 0
+    pub deadline: f32 = 0.0
+    pub stars: u32 = 0
+    pub score: u32 = 0
+    pub extract: Point = Point {}
+    pub event_count: u32 = 0
+    pub events: [Event; 48] = [Event {}; 48]
+    pub messages: u32 = 0
+    pub actor_count: u32 = 0
+    pub actors: [Actor; 32] = [Actor {}; 32]
+    pub rounds: [Ball; 12] = [Ball {}; 12]
+    pub pulses: [Pulse; 32] = [Pulse {}; 32]
+    pub prop_count: u32 = 0
+    pub props: [Prop; 448] = [Prop {}; 448]
+}

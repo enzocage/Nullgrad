@@ -1,0 +1,80 @@
+/// A single bank keeps short UI and impact cues sample-accurate on mobile.
+/// Each slot is 1.5 s. Longer field recordings live outside this bank.
+namespace bloodshot.arctic
+
+priv fn sounds() needs { std.sys.Fs } fails { audio.Error } {
+    let t = audio.sfx.Track.new(30000000000,24000)
+    let slot = 1500000000u64
+    // 0 select · 1 confirm · 2 tag · 3 scope
+    t.key_tick(0,0.0,0.44)
+    t.strike(0,.Wood,670.0,60.0,0.62,0.0,0.22)
+    t.lock_hit(slot,520.0,0.0,.Hero)
+    t.sub_lock(slot,160.0,44.0,178.0,0.42)
+    t.clack(slot+37000000,2,68.0,0.0,0.33)
+    t.glide_tone(2*slot,90.0,1040.0,1470.0,0.0,0.0,0.19)
+    t.key_tick(2*slot,0.0,0.48)
+    t.whoosh(3*slot,220.0,300.0,1250.0,-0.25,0.32,.Accent)
+    t.strike(3*slot+55000000,.Metal,315.0,93.0,0.67,0.2,0.42)
+    // 4 dirt · 5 metal · 6 hit · 7 current surge
+    t.brush(4*slot,125.0,1540.0,0.0,0.65)
+    t.tap(4*slot,247.0,0.53,79.0,0.6,0.0,0.5)
+    t.strike(5*slot,.Metal,897.0,490.0,0.82,0.0,0.65)
+    t.glide_tone(5*slot+22000000,186.0,2210.0,1080.0,-0.2,0.37,0.125)
+    t.strike(6*slot,.Felt,152.0,96.0,0.91,0.0,0.78)
+    t.ticker_tick(6*slot,0.65,0.62)
+    t.tap(6*slot,240.0,0.24,120.0,0.35,0.0,0.41)
+    t.add_cinema_impact(10.5,1.42,-5.0)
+    t.brush(7*slot,550.0,1210.0,0.0,0.42)
+    t.clack(7*slot+85000000,9,420.0,0.0,0.45)
+    // 8 detection · 9 armor · 10 objective · 11 decoy
+    t.glide_tone(8*slot,225.0,169.0,430.0,0.0,0.0,0.38)
+    t.glide_tone(8*slot+270000000,205.0,169.0,430.0,0.0,0.0,0.30)
+    t.clack(8*slot,2,90.0,-0.2,0.38)
+    t.strike(9*slot,.Felt,140.0,159.0,0.9,0.0,0.66)
+    t.sub_lock(9*slot,140.0,48.0,456.0,0.61)
+    t.brush(9*slot,244.0,920.0,0.0,0.54)
+    t.lock_hit(10*slot,470.0,0.1,.Hero)
+    t.verify_chime(10*slot+63000000,.Accent)
+    t.sub_lock(10*slot,150.0,58.0,266.0,0.47)
+    for i in 0..3 {
+        t.glide_tone(11*slot+i*222000000,90.0,1280.0,1230.0,0.0,0.0,0.22)
+        t.strike(11*slot+i*222000000,.Glass,840.0,175.0,0.77,0.0,0.42)
+    }
+    // 12 pulse · 13 success · 14 lost · 15 rustle
+    for i in 0..2 {
+        t.tap(12*slot+i*211000000,143.0,0.52,180.0,0.026,0.0,0.47-i.to_f64()*0.13)
+    }
+    t.lock_hit(13*slot,363.0,0.0,.Hero)
+    t.chime(13*slot+85000000,712.0,1020.0,0.4,-0.29,0.25)
+    t.chime(13*slot+280000000,1068.0,1050.0,0.25,0.28,0.25)
+    t.sub_lock(13*slot,220.0,52.0,620.0,0.47)
+    t.sub_lock(14*slot,126.0,39.0,1120.0,0.45)
+    t.glide_tone(14*slot,800.0,493.0,125.0,-0.2,0.27,0.16)
+    t.brush(14*slot,850.0,1890.0,0.0,0.22)
+    t.brush(15*slot,210.0,1040.0,0.12,0.4)
+    t.strike(15*slot+45000000,.Felt,271.0,155.0,0.52,0.12,0.42)
+    t.clack(15*slot+120000000,2,105.0,0.2,0.19)
+    // 16 close pass · 17 distant ricochet. The listener pans each
+    // transient away from the simulated direction of incoming fire.
+    t.whoosh(16*slot,190.0,1730.0,240.0,0.0,0.39,.Accent)
+    t.glide_tone(16*slot+18000000,108.0,3240.0,910.0,0.0,0.63,0.083)
+    t.brush(16*slot+24000000,51.0,4150.0,0.0,0.56)
+    t.strike(16*slot+31000000,.Wood,670.0,39.0,0.79,0.0,0.37)
+    t.brush(17*slot,55.0,5500.0,0.0,0.54)
+    t.strike(17*slot,.Metal,1520.0,280.0,0.75,0.0,0.51)
+    t.glide_tone(17*slot+21000000,260.0,2330.0,1040.0,0.0,0.3,0.086)
+    // 18 Lumo's private call (two short, one long) · 19 a ring on a cup
+    for i in 0..3 {
+        let start = 18*slot+i*248000000
+        let ms = if i == 2 { 377.0f64 } else { 109.0f64 }
+        t.glide_tone(start,ms,848.0,847.0,0.0,0.0,0.25)
+        t.key_tick(start,0.0,0.13)
+        t.brush(start,ms,2640.0,0.0,0.031)
+    }
+    for i in 0..2 {
+        let start = 19*slot+i*222000000
+        t.strike(start,.Glass,1624.0,355.0,0.78,0.0,0.33)
+        t.strike(start,.Wood,680.0,46.0,0.61,0.0,0.18)
+    }
+    audio.write_wav_i16("target/foley.wav",audio.sfx.Track.to_buffer(move t))?
+}

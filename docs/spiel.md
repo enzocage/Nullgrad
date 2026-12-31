@@ -1,0 +1,48 @@
+# Einsatzhandbuch
+
+[Zurück zur Übersicht](../README.md)
+
+## Steuerung
+
+Zwischen den Anzeigen am Bildrand liegen zwei unsichtbare Berührungsflächen. Jeder Finger behält seine Aufgabe, auch wenn du ihn über die Bildmitte bewegst. Du kannst gleichzeitig gehen und dich umsehen. In den Einstellungen lassen sich die Seiten vertauschen.
+
+| Aktion | Touch | Maus und Tastatur |
+| --- | --- | --- |
+| Gehen | Links ziehen | W A S D |
+| Sprint | Links weiter ziehen, außerhalb des Visiers | Umschalt beim Gehen |
+| Blick | Rechts ziehen | Maus oder Pfeiltasten |
+| Visier öffnen | Rechts tippen | Rechte Maustaste oder Leertaste |
+| Impuls | Im Visier rechts tippen | Linke Maustaste oder F |
+| Ruhig zielen | Im Visier rechts ruhig halten. Loslassen löst aus. Wegziehen bricht ab. | Strg oder Umschalt im Visier |
+| Zoom | Im Visier mit zwei Fingern spreizen oder zusammenziehen | Mausrad oder + / − |
+| Visier schließen | Links tippen | Rechte Maustaste oder Leertaste |
+| Hocken oder aufstehen | Außerhalb des Visiers links tippen | C |
+| Nachladen | Ladungszahl unten rechts | R |
+| Primärwaffe und Pistole | Waffenname unten rechts | Q oder 1 / 2 |
+| Wärmebild | Wärme | T |
+| Geräusch zur Ablenkung | Echo | G |
+| Karte und Pause | Auftragsname oben links | M, P oder Esc |
+
+Auf dem Desktop lässt sich der Blick bei gedrückter linker Maustaste ziehen. Ein kurzer Linksklick löst aus und aktiviert, wo unterstützt, den Mausfang. Esc gibt die Maus frei und pausiert. In der 3D-Ansicht für Geräte oder Roboter kannst du ziehen oder die Pfeiltasten nutzen.
+
+## Orientierung
+
+- Orange Rauten zeigen Systeme, die du abschalten musst. Die kleinen Pfeile am Bildrand geben die Richtung an.
+- Blau markiert ein Terminal oder Lumo. Schalte zuerst die orangefarbenen Ziele ab. Bleib dann für gut zwei Sekunden in der Nähe des blauen Ziels. Wände können die Verbindung blockieren.
+- Eine gelbe Raute markiert eine Blackbox mit einer persönlichen Aufnahme. Sie ist freiwillig und bleibt auch bei einem gescheiterten Rückweg im Funkarchiv verfügbar.
+- Ein Plus markiert Nachschub mit Energie, Echo-Ladungen und Munition. Die Markierung erscheint auf der Karte und in der Nähe der Kiste.
+- Grün steht für den Abholpunkt. Nach Abschluss der Aufgaben musst du dort rund anderthalb Sekunden bleiben. Die Uhr stoppt bei Pause und wenn die App in den Hintergrund wechselt.
+
+## Die Insel lesen
+
+Der erste Blick durch das Visier misst die Entfernung. Der orange Punkt berücksichtigt Distanz, Wind und die Geschwindigkeit der Ladung. Die Anzeige lässt sich abschalten. Halte den Sensor eines Roboters kurz im Visier, damit er auf der Karte sichtbar bleibt. Mehr Zoom hilft, kostet aber Überblick. Auch geduckt kannst du zielen.
+
+Ein Echo lockt Suchbots zur Geräuschquelle. Die gelbe Anzeige zeigt, wie nahe du an einer Entdeckung bist. Nutze feste Deckung. Auch nach dem Abschalten eines Roboters können bereits abgefeuerte Impulse noch ankommen. Bei schwacher Gesundheit helfen eine Pause in Deckung oder eine Nachschubkiste. Rot markierte Speicher können Strom auf benachbarte Geräte übertragen. Halte Abstand zu ihnen und zu Lumo.
+
+## Kampagne und Funk
+
+Die Handlung beginnt mit der Funkprobe auf dem Übungsplatz. Die fünf Aufträge erzählen die Geschichte in der Reihenfolge 01 bis 05. Du kannst jede Mission frei starten. Erfolgreicher Abschluss wählt den nächsten Auftrag im Hauptmenü vor. Unter *Aufträge* findest du Ziele und Bestzeiten.
+
+Öffne das Funkarchiv über die Funkwellen oben im Hauptmenü oder im Auftragsbild. Jede Einweisung ist sofort verfügbar. Im Spiel werden weitere Aufnahmen freigeschaltet. Unter *Unterwegs* findest du kurze Meldungen für Alarm und Notfälle. Im Einsatz haben akute Warnungen Vorrang vor Erinnerungen. Text und Ton lassen sich getrennt einschalten.
+
+Mit *Einstieg* reagiert die K-Serie langsamer und ihre Impulse schaden weniger. *Veteran* erhöht Sichtweite und Trefferwirkung und gibt 50 Prozent mehr Punkte. Ein Wechsel der Schwierigkeit gilt ab dem nächsten Einsatz. Bewegungsreduktion dämpft Lichtblitze. Die automatische Grafikstufe passt die Auflösung laufend an.

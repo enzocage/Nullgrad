@@ -1,0 +1,45 @@
+#version 300 es
+precision highp float;
+layout(location=0) in vec3 localPosition;
+layout(location=1) in vec2 auxiliary;
+layout(location=2) in vec3 localNormal;
+layout(location=3) in vec4 pigment;
+layout(location=4) in mat4 model;
+uniform mat4 clip;
+uniform vec3 origin, span;
+uniform float time;
+out vec3 position, normal, color, local;
+out vec2 extra;
+flat out int surface;
+flat out float heat;
+void main(){
+    local=origin+localPosition*span;
+    vec4 p=model*vec4(local,1.);
+    mat3 m=mat3(model);
+    vec3 n=localNormal*2.-1.;
+    normal=normalize(m*(n/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]))));
+    surface=int(pigment.a*255.+0.5);
+    heat=model[1].w;
+    extra=auxiliary;
+    color=pigment.rgb;
+    if(surface==5){
+        float variant=model[0].w;
+        color=variant<0.5 ? vec3(0.71,0.294,0.133) :
+              variant<1.5 ? vec3(0.36,0.465,0.49) : vec3(0.66,0.63,0.485);
+    }
+    if(surface==16||surface==17) {
+        float role=model[0].w;
+        if(surface==16){
+            color=role<1.5?vec3(.155,.258,.28):role<2.5?vec3(.99,.31,.053):
+                role<4.?vec3(.68,.77,.81):vec3(.86,.61,.143);
+        } else {
+            color=role<1.5?vec3(1.,.352,.083):role<2.5?vec3(.26,.96,1.):
+                role<4.?vec3(.94,.15,.082):vec3(.77,.37,1.);
+        }
+        if(heat<.21) color=surface==17?vec3(.09,.18,.21):color*.59;
+    }
+    if(surface==8) p.x+=sin(time*1.35+p.z*0.39+p.x*0.26)*min(0.067,local.y*0.006)*auxiliary.y;
+    if(model[2].w==1.) p.z+=local.x*0.12*sin(time*4.2+local.x*3.1);
+    position=p.xyz;
+    gl_Position=clip*vec4(position,1.);
+}

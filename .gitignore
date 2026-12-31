@@ -1,0 +1,16 @@
+node_modules/
+target/
+.blood/
+.sdk/
+*.log
+.DS_Store
+*.tmp
+*.p12
+*.secret
+*.jks
+*.keystore
+*.apk
+*.aab
+*.idsig
+__pycache__/
+.env*

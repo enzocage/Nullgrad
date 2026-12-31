@@ -1,0 +1,194 @@
+namespace nullgrad
+
+test "deployment is concealed and every contract can be reached" {
+    for mission in 0u32..6u32 {
+        let w = World {}
+        begin(mut w,mission,0,0)
+        assert w.total > 0 && w.total <= w.actor_count
+        assert w.prop_count < 448
+        assert !blocked(w,surface(w,w.player.pos.x,w.player.pos.z),0.38)
+        assert !blocked(w,w.extract,0.38)
+        for i in 0..w.actor_count.to_u64() {
+            let a = w.actors[i]
+            assert !blocked(w,a.pos,0.29)
+        }
+        let visible: [u32; 32] = [0u32; 32]
+        for j in 0..150 {
+            tick(mut w,Input { dt: 0.04 })
+            for i in 0..w.actor_count.to_u64() { visible[i] += w.actors[i].visible }
+        }
+        assert w.spotted_count == 0 && w.player.hp == 100.0
+        for i in 0..w.actor_count.to_u64() {
+            if w.actors[i].goal == 1 { assert visible[i] > 0 }
+        }
+    }
+}
+
+test "a barrier intercepts a round before a target and can be flanked" {
+    let w = World {}
+    spawn_actor(mut w,DISK,1,0.0,-32.0,0.0,0.0)
+    anchor(mut w,WALL,0.0,-20.0)
+    let eye = point(0.0,4.64,-12.0)
+    let delta = point(0.0,0.0,-23.0)
+    let hit = trace(w,eye,delta)
+    assert hit.actor == 0 && hit.solid == 1
+    assert hit.t > 0.31 && hit.t < 0.38
+    assert blocked(w,point(1.0,3.0,-20.0),0.36)
+    assert !blocked(w,point(4.0,3.0,-20.0),0.36)
+    w.prop_count = 0
+    assert trace(w,eye,delta).actor == 1
+}
+
+test "a shot is in flight before impact and cannot bypass cycling" {
+    let w = World {}
+    begin(mut w,0,0,0)
+    tick(mut w,Input { buttons: FIRE })
+    assert w.shots == 1 && w.rounds[0].life > 0.0 && w.done == 0
+    tick(mut w,Input { buttons: FIRE })
+    assert w.shots == 1
+    for i in 0..48 { tick(mut w,Input {}) }
+    assert w.rounds[0].life == 0.0
+    assert w.player.rounds == 4
+    tick(mut w,Input { buttons: RELOAD })
+    for i in 0..180 { tick(mut w,Input {}) }
+    assert w.player.rounds == 5 && w.player.reserve == 24
+}
+
+test "holstering mid reload preserves both magazines" {
+    let w = World {}
+    begin(mut w,1,1,0)
+    tick(mut w,Input { buttons: FIRE })
+    tick(mut w,Input { buttons: RELOAD })
+    tick(mut w,Input { buttons: SWAP })
+    assert w.player.weapon == 3 && w.player.rounds == 12 && w.player.reload == 0.0
+    for i in 0..35 { tick(mut w,Input {}) }
+    tick(mut w,Input { buttons: SWAP })
+    assert w.player.weapon == 1 && w.player.rounds == 6
+}
+
+test "a loud report attracts robots beyond the suppressed radius" {
+    let w = World {}
+    w.player.pos = point(0.0,4.66,-3.0)
+    patroller(mut w,0.0,-45.0,0.0)
+    equip(mut w.player,1)
+    fire(mut w)
+    assert w.actors[0].investigate == 0.0
+    equip(mut w.player,0)
+    w.player.cooldown = 0.0
+    fire(mut w)
+    assert w.actors[0].investigate > 0.0 && w.spotted_count == 0
+}
+
+test "mission failure is final even after reaching the exit" {
+    let w = World {}
+    begin(mut w,4,0,0)
+    power_down(mut w,2,0,10.0)
+    assert w.state == LINK_LOST
+    finish(mut w,WON)
+    assert w.state == LINK_LOST && w.stars == 0
+}
+
+test "overload, timer and cover states" {
+    let w = World {}
+    w.player.pos = point(0.0,4.6,-40.0)
+    capacitor(mut w,1.0,-40.0,1)
+    patroller(mut w,3.0,-40.0,1.0)
+    overload(mut w,point(0.0,3.0,-40.0))
+    assert w.state == DEAD && w.done == 1 && w.disabled == 1
+    begin(mut w,5,0,0)
+    w.deadline = 0.012
+    tick(mut w,Input {})
+    assert w.state == EXPIRED
+}
+test "a pulse respects cover and can be dodged after launch" {
+    let source = point(0.0,4.20,-30.0)
+    let bolt = Pulse { origin: source, pos: source, velocity: point(0.0,0.0,72.0), life: 1.0, energy: 25.0 }
+    for mode in 0u32..3u32 {
+        let w = World {}
+        w.actor_count = 1
+        w.player.pos = point(0.0,4.66,-12.0)
+        w.pulses[0] = bolt
+        if mode == 0 { anchor(mut w,WALL,0.0,-20.0) }
+        for j in 0..14 {
+            if mode == 1 && j == 4 { w.player.pos.x = 1.43 }
+            pulses(mut w,0.025)
+        }
+        if mode == 0 {
+            assert w.player.hp == 100.0 && w.pulses[0].life == 0.0
+            assert w.events[0].kind == DISCHARGE
+        } else if mode == 1 {
+            assert w.player.hp == 100.0 && w.pulses[0].life > 0.0
+        } else {
+            assert w.player.hp == 75.0 && w.events[0].kind == WOUND
+        }
+    }
+}
+
+test "robot fire can end a mission and a fresh attempt clears all damage" {
+    let w = World {}
+    begin(mut w,1,1,1)
+    w.player.pos = point(0.0,4.64,-12.0)
+    w.player.hp = 10.0
+    let origin = point(0.0,4.18,-16.0)
+    w.pulses[0] = Pulse { origin, pos: origin, velocity: point(0.0,0.0,75.0), life: 2.0, energy: 15.0 }
+    for i in 0..8 { tick(mut w,Input {}) }
+    assert w.state == DEAD && w.player.hp == 0.0 && w.stars == 0
+    let t = w.time
+    tick(mut w,Input { buttons: FIRE })
+    assert w.time == t && w.shots == 0
+    begin(mut w,1,1,1)
+    assert w.state == PLAY && w.player.hp == 100.0 && w.time == 0.0
+    assert w.messages == 0 && w.pulses[0].life == 0.0
+}
+
+test "terminal, rescue and power station require their other objectives" {
+    for mission in 3u32..6u32 {
+        let w = World {}
+        begin(mut w,mission,0,0)
+        let use = 0u64
+        for i in 0..w.actor_count.to_u64() {
+            if w.actors[i].kind == TERMINAL || w.actors[i].kind == GUIDE_BOT { use = i }
+        }
+        assert w.actors[use].goal == 1
+        w.player.pos = plus(w.actors[use].pos,point(1.0,1.64,0.0))
+        for i in 0..60 { use_equipment(mut w,0.05) }
+        assert w.done == 0 && w.actors[use].progress == 0.0
+        for i in 0..w.actor_count.to_u64() {
+            if w.actors[i].goal == 1 && i != use { power_down(mut w,i,0,77.0) }
+        }
+        for i in 0..21 { use_equipment(mut w,0.05) }
+        assert w.done+1 == w.total && w.actors[use].progress > 0.0
+        let here = w.player.pos
+        w.player.pos.x += 7.0
+        for i in 0..20 { use_equipment(mut w,0.05) }
+        assert w.actors[use].progress == 0.0
+        w.player.pos = here
+        for i in 0..50 { use_equipment(mut w,0.05) }
+        assert w.done == w.total && w.actors[use].progress == 1.0
+        if mission == 5 {
+            assert w.deadline > 89.0 && w.deadline < 90.0
+        } else { assert w.deadline == 0.0 }
+    }
+}
+
+test "radio cues are consumed once per attempt" {
+    let w = World {}
+    begin(mut w,5,0,0)
+    w.deadline = 24.0
+    w.player.hp = 7.0
+    for i in 0..64 { radio_clock(mut w) }
+    assert w.event_count == 2 && w.events[0].arg == CALL_TIMER && w.events[1].arg == CALL_HURT
+    begin(mut w,5,0,0)
+    assert w.messages == 0 && w.event_count == 0
+}
+
+test "direct and secondary surges never count a cell twice" {
+    let w = World {}
+    w.player.pos = point(22.0,4.64,-24.0)
+    for i in 0..4 { capacitor(mut w,4.9*i.to_f32(),-30.0,1) }
+    overload(mut w,point(0.0,3.0,-30.0))
+    assert w.done == 4 && w.total == 4 && w.player.hp == 100.0
+    for i in 0..4 { assert w.actors[i].hp == 0.0 }
+    overload(mut w,point(0.0,3.0,-30.0))
+    assert w.done == w.total
+}

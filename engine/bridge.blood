@@ -1,0 +1,64 @@
+namespace nullgrad
+
+@export("ng_size")
+pub fn size() -> u32 { std.mem.size_of<World>().to_u32() }
+
+priv fn begin(mut w: World, mission: u32, kit: u32, difficulty: u32) {
+    w = World {}
+    w.mission = std.num.min(mission,5u32)
+    w.difficulty = std.num.min(difficulty,2u32)
+    w.random = 3343 + 737*w.mission
+    equip(mut w.player,std.num.min(kit,2u32))
+    sector(mut w)
+    rangefinder(mut w,0.0)
+}
+
+@export("ng_new")
+pub fn start(mut w: World, mission: u32, kit: u32, difficulty: u32) {
+    begin(mut w,mission,kit,difficulty)
+}
+
+@derive(Copy)
+priv struct Input {
+    priv dt: f32 = 0.016666667
+    priv dx: f32 = 0.0
+    priv dy: f32 = 0.0
+    priv forward: f32 = 0.0
+    priv right: f32 = 0.0
+    priv buttons: u32 = 0
+    priv zoom: f32 = 0.0
+    priv assist: f32 = 0.0
+}
+
+priv fn tick(mut w: World, controls: Input) {
+    w.event_count = 0
+    if w.state != PLAY { return }
+    let dt = std.f32.clamp(controls.dt,0.001,0.05)
+    let buttons = controls.buttons
+    w.time += dt
+    w.player.damage_time = cool(w.player.damage_time,dt)
+    if w.player.damage_time <= 0.0 && w.player.hp < 100.0 && w.alarm < 6.0 {
+        w.player.hp = std.f32.min(100.0,w.player.hp+dt*7.5)
+    }
+    let force = if w.mission == 0 { 0.76f32 } else { 1.65+w.mission.to_f32()*0.49 }
+    w.wind = force*(0.66*std.f32.sin(0.24*w.time+1.6)+0.34*std.f32.sin(0.52*w.time))
+    mechanisms(mut w,dt,buttons)
+    optics(mut w,dt,buttons,controls.zoom)
+    gaze(mut w,controls.dx,controls.dy,sat(controls.assist))
+    movement(mut w,dt,controls.forward,controls.right,buttons)
+    pulses(mut w,dt)
+    if w.state != PLAY { return }
+    patrol(mut w,dt)
+    if w.state != PLAY { return }
+    rangefinder(mut w,dt)
+    if (buttons & DECOY) != 0 { lure(mut w) }
+    if (buttons & FIRE) != 0 { fire(mut w) }
+    flight(mut w,dt)
+    if w.state == PLAY { use_equipment(mut w,dt) }
+    if w.state == PLAY { radio_clock(mut w) }
+}
+
+@export("ng_tick")
+pub fn update(mut w: World, dt: f32, dx: f32, dy: f32, forward: f32, right: f32, buttons: u32, zoom: f32, assist: f32) {
+    tick(mut w,Input { dt, dx, dy, forward, right, buttons, zoom, assist })
+}

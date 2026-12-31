@@ -1,0 +1,166 @@
+/// The collision surface and the vertex grid share this function. North is -Z.
+/// Foundations occupy a level shelf. The approach splits into a ridge, a
+/// wooded slope, and a low route beside the shore.
+namespace nullgrad
+
+priv fn land(m: u32, x: f32, z: f32) -> f32 {
+    let v = m.to_f32()
+    let hill = std.f32.sin(x*0.058 + v) * 4.5 + std.f32.cos(z*0.053) * 2.0
+    let edge = std.f32.max(std.f32.abs(x)*0.99, std.f32.abs(z+6.0))
+    let base = if m == 3 || m == 5 { 7.0f32 } else { 3.0f32 }
+    let relief = if m == 2 { 13.0f32 } else if m == 3 { 29.0f32 } else { 21.0f32 }
+    let ridge = fade(10.0,66.0,z+hill)
+    let flank = fade(68.0,97.0,std.f32.abs(x))
+    let plain = std.f32.max(fade(4.0,29.0,z), std.f32.max(fade(57.0,74.0,std.f32.abs(x)), fade(76.0,94.0,-z)))
+    let grain = std.f32.sin(x*0.33+z*0.09+v)*std.f32.cos(z*0.22)*0.38 + std.f32.sin(z*0.68-x*0.49)*0.10
+    let path = fade(29.0,64.0,std.f32.abs(x-10.0*std.f32.sin(z*0.066+v)))
+    let basin = (relief+hill*0.48)*ridge*(1.0-0.60*path)
+    let bluff = flank*(4.0+hill*1.1 + (if m == 2 { 0.0f32 } else { 6.0f32 }))
+    let shore = fade(97.0,122.0,edge+hill)
+    let height = base + basin + 4.2*fade(48.0,79.0,z) + bluff + grain*plain + plain*1.6*std.f32.sin(x*0.098+v)*std.f32.sin(z*0.109)
+    let quay = if m == 2 { fade(78.0,85.0,-z)*(1.0-fade(45.0,72.0,std.f32.abs(x))) } else { 0.0f32 }
+    std.f32.lerp(height, -6.0+hill*0.22, std.f32.max(shore,quay))
+}
+
+@export("ng_land")
+pub fn elevation(m: u32, x: f32, z: f32) -> f32 { land(m,x,z) }
+
+priv fn surface(w: World, x: f32, z: f32) -> Point { point(x,land(w.mission,x,z),z) }
+
+/// Local bounds relative to a prop's centered ground anchor. Cables and
+/// antennas are permeable. Platforms have a small solid center column.
+priv fn dimensions(kind: u32) -> Point {
+    match kind {
+        1 => point(6.0,5.1,4.0)
+        2 => point(10.0,7.3,6.0)
+        3 => point(0.86,1.52,0.82)
+        4 => point(3.05,2.58,1.22)
+        5 => point(0.60,8.0,0.60)
+        6 => point(0.42,10.0,0.42)
+        7 => point(1.7,5.5,1.7)
+        8 => point(3.1,2.1,0.32)
+        9 => point(1.3,2.7,3.55)
+        10 => point(1.3,16.0,1.3)
+        11 => point(3.55,9.3,3.55)
+        12 => point(4.1,8.0,4.1)
+        13 => point(0.93,19.5,0.93)
+        14 => point(0.1,5.4,0.1)
+        15 => point(1.72,2.44,1.52)
+        16 => point(0.28,5.1,0.28)
+        18 => point(1.6,1.03,0.28)
+        20 => point(2.1,2.3,1.22)
+        23 => point(3.2,0.98,0.56)
+        25 => point(0.44,0.71,0.44)
+        _ => Point {}
+    }
+}
+
+priv fn place(mut w: World, kind: u32, pos: Point, scale: Point, angle: f32, palette: u32) {
+    if w.prop_count >= 448 { return }
+    let half = dimensions(kind)
+    half.x *= scale.x
+    half.y *= scale.y
+    half.z *= scale.z
+    if std.f32.abs(std.f32.sin(angle)) > 0.7 {
+        let v = half.x
+        half.x = half.z
+        half.z = v
+    }
+    let solid = if half.y > 0.01 { 1u32 } else { 0u32 }
+    w.props[w.prop_count.to_u64()] = Prop { kind, palette, pos, scale, angle, half, solid }
+    w.prop_count += 1
+}
+
+priv fn prop(mut w: World, kind: u32, x: f32, z: f32, angle: f32, color: u32) {
+    let p = surface(w,x,z)
+    place(mut w,kind,p,point(1.0,1.0,1.0),angle,color)
+}
+
+priv fn anchor(mut w: World, kind: u32, x: f32, z: f32) { prop(mut w,kind,x,z,0.0,0) }
+
+priv fn near_route(w: World, p: Point, pad: f32) -> bool {
+    if gap(w.player.pos,p) < 6.0+pad || gap(w.extract,p) < 4.0+pad { return true }
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if gap(a.home,p) < std.f32.abs(a.route)+pad+1.5 { return true }
+    }
+    for i in 0..w.prop_count.to_u64() {
+        let a = w.props[i]
+        if std.f32.abs(p.x-a.pos.x) < a.half.x+pad && std.f32.abs(p.z-a.pos.z) < a.half.z+pad { return true }
+    }
+    false
+}
+
+priv fn scatter(mut w: World) {
+    // Protect the central shooting lanes and two routes to the shelf.
+    for i in 0..410 {
+        if w.prop_count >= 390 { break }
+        let x = dice(mut w)*204.0-102.0
+        let z = dice(mut w)*200.0-108.0
+        let p = surface(w,x,z)
+        let ax = std.f32.abs(x)
+        if p.y < 0.6 || (ax < 60.0 && z < 9.0 && z > -88.0) { continue }
+        if z > 7.0 && z < 80.0 && ax < 10.0+0.32*(80.0-z) { continue }
+        if ax > 42.0 && ax < 48.0 && z > -85.0 { continue }
+        let rock = dice(mut w) < 0.29
+        let size = (0.50+dice(mut w)*1.12)*(if rock && ax > 68.0 { 1.65f32 } else { 1.0f32 })
+        if near_route(w,p,if rock { 1.76*size } else { 0.66*size }) { continue }
+        let angle = dice(mut w)*6.28
+        let width = size*(0.78+dice(mut w)*0.42)
+        let kind = if rock { STONE } else if i%19 == 0 { STUMP } else { FIR }
+        let shade = i.to_u32()%3
+        place(mut w,kind,p,point(width,size,width),angle,shade)
+    }
+    // Floating pack ice is decorative, well outside the walkable area.
+    for i in 0..48 {
+        let a = dice(mut w)*std.f32.TAU
+        let r = 145.0+dice(mut w)*236.0
+        let size = 0.55+dice(mut w)*2.8
+        let p = point(std.f32.sin(a)*r,-0.46,std.f32.cos(a)*r)
+        if land(w.mission,p.x,p.z) < -1.0 {
+            place(mut w,FLOE,p,point(size,size*0.7,size),a,0)
+        }
+    }
+}
+
+priv fn enemy(k: u32) -> bool { k == PATROL || k == DIRECTOR || k == SENTRY || k == WARDEN || k == DRONE }
+priv fn walker(k: u32) -> bool { enemy(k) && k != DRONE }
+priv fn device(k: u32) -> bool { k == TERMINAL || k == GUIDE_BOT || k == INTEL || k == SUPPLY }
+priv fn target_height(k: u32) -> f32 {
+    if walker(k) { 1.58 } else if k == DRONE { 0.0 } else if k == DISK { 1.66 }
+    else if k == CELL || k == INTEL || k == SUPPLY { 0.55 } else { 1.18 }
+}
+
+priv fn spawn_actor(mut w: World, kind: u32, goal: u32, x: f32, z: f32, height: f32, route: f32) {
+    let pos = point(x,land(w.mission,x,z)+height,z)
+    let phase = dice(mut w)*std.f32.TAU
+    let hp = if kind == WARDEN { 166.0f32 } else if kind == DIRECTOR { 105.0f32 } else if kind == GUIDE_BOT { 36.0f32 } else { 85.0f32 }
+    w.actors[w.actor_count.to_u64()] = Actor { kind, goal, pos, home: pos, route, phase, hp, angle: std.f32.PI, firing: 0.7+phase*0.20 }
+    w.actor_count += 1
+    w.total += goal
+}
+
+priv fn watch(mut w: World, x: f32, z: f32, goal: u32) {
+    anchor(mut w,TOWER,x,z)
+    spawn_actor(mut w,SENTRY,goal,x,z+0.92,8.02,0.77)
+}
+
+priv fn patroller(mut w: World, x: f32, z: f32, route: f32) {
+    spawn_actor(mut w,PATROL,0,x,z,0.0,route)
+}
+priv fn capacitor(mut w: World, x: f32, z: f32, goal: u32) {
+    spawn_actor(mut w,CELL,goal,x,z,0.0,0.0)
+}
+
+priv fn shelter(mut w: World, x: f32, z: f32, palette: u32) {
+    prop(mut w,CABIN,x,z,0.0,palette)
+    prop(mut w,BOX,x-5.0,z+5.0,0.0,1)
+    prop(mut w,LIGHT,x+6.5,z+4.0,0.0,0)
+}
+priv fn cargo(mut w: World, x: f32, z: f32, shade: u32, high: bool) {
+    prop(mut w,CONTAINER,x,z,0.0,shade)
+    if high {
+        let p = surface(w,x,z)
+        place(mut w,CONTAINER,plus(p,point(0.0,2.60,0.0)),point(1.0,1.0,1.0),0.0,(shade+1)%3)
+    }
+}

@@ -1,0 +1,201 @@
+namespace nullgrad
+
+/// Sound creates a place to investigate. Only visual confirmation shares
+/// the player's last position over the radio, and only while a patroller sees it.
+priv fn attract(mut w: World, p: Point, radius: f32, loud: bool) {
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp <= 0.0 || !enemy(a.kind) || gap(a.pos,p) > radius { continue }
+        // Preserve the current sighting when a second noise arrives.
+        if a.suspicion < 0.95 && (w.alarm <= 0.0 || w.time-a.last_seen > 2.8) {
+            w.actors[i].noise = p
+            w.actors[i].investigate = if loud { 7.5 } else { 5.2 }
+            if loud { w.actors[i].suspicion = std.f32.max(a.suspicion,0.44) }
+        }
+    }
+}
+
+priv fn route(w: World, a: Actor) -> Point {
+    let v = a.home
+    if a.route == 0.0 { return v }
+    let distance = std.f32.abs(a.route)
+    let factor = if a.kind == DISK { 0.52f32 } else if a.kind == DRONE { 0.24f32 } else { 1.24/distance }
+    let offset = std.f32.sin(w.time*factor+a.phase)*distance
+    if a.route < 0.0 { v.z += offset } else { v.x += offset }
+    if a.kind == DRONE {
+        v.y += std.f32.sin(w.time*0.84+a.phase)*1.6
+        v.z += std.f32.cos(w.time*0.24+a.phase)*6.8
+    }
+    v
+}
+
+priv fn advance(w: World, a: Actor, dt: f32) -> Actor {
+    let b = a
+    let flying = a.kind == DRONE
+    let post = a.kind == SENTRY
+    let search = a.investigate > 0.0 && !post && !flying
+    let goal = route(w,a)
+    if search { goal = a.noise }
+    let to = minus(goal,a.pos)
+    let dist = std.f32.max(0.001,gap(goal,a.pos))
+    let chasing = a.suspicion >= 0.95 && a.visible == 1
+    let stop = if chasing { 11.0f32 } else if search { 1.65f32 } else { 0.04f32 }
+    if flying || a.kind == DISK { b.pos = goal }
+    else if dist > stop && (!chasing || !post) {
+        let step = std.f32.min(dist,dt*(if search { 2.58f32 } else { 1.22f32 }))
+        if post { b.pos = plus(a.pos,times(to,step/dist)) }
+        else {
+            b.pos = walk_to(w,a.pos,to.x*step/dist,to.z*step/dist)
+            if gap(b.pos,a.pos) < step*0.12 && search {
+                // Step around a corner instead of running through a crate.
+                let side = if a.phase > 3.14 { 1.0f32 } else { -1.0f32 }
+                b.pos = walk_to(w,a.pos,to.z*side*step/dist,-to.x*side*step/dist)
+            }
+        }
+    }
+    let step = gap(a.pos,b.pos)
+    b.stride = std.f32.rem_euclid(a.stride+step*4.28,std.f32.TAU)
+    b.draw = approach(a.draw,sat(step/(dt*0.98)),dt*6.7)
+    let look = if chasing { w.player.pos } else { goal }
+    let yaw = if gap(look,a.pos) <= 0.07 || post && !chasing {
+        std.f32.PI+std.f32.sin(w.time*0.41+a.phase)*0.84
+    } else { std.f32.atan2(look.x-a.pos.x,a.pos.z-look.z) }
+    b.angle = a.angle+std.f32.clamp(delta_angle(yaw,a.angle),-dt*4.5,dt*4.5)
+    b
+}
+
+priv fn awareness(w: World, a: Actor, dt: f32) -> Actor {
+    let b = a
+    let face = plus(a.pos,point(0.0,if a.kind == DRONE { 0.0f32 } else { 2.12f32 },0.0))
+    let target = w.player.pos
+    let dist = std.f32.max(0.1,gap(target,face))
+    let forward = turn(a.angle,0.0)
+    let facing = dot(forward,minus(target,face))/dist
+    let alert = w.alarm > 0.0
+    let investigating = a.investigate > 0.0
+    let limit = if a.kind == SENTRY { 74.0f32 } else if a.kind == DRONE { 68.0f32 } else { 51.0f32 }
+    let night = if w.mission == 4 { 0.72f32 } else { 1.0f32 }
+    let difficulty = if w.difficulty == 1 { 1.22f32 } else if w.difficulty == 2 { 0.78f32 } else { 1.0f32 }
+    // An impact, a report and a shared sighting are different clues.
+    // Investigating a distant impact never reveals the shooter's position.
+    let scanning = investigating && gap(a.noise,target) < 14.0
+    let normal = limit*night*(1.0-0.42*w.player.stance)*difficulty
+    let range = if alert { std.f32.min(132.0,normal*1.77+24.0) }
+        else if scanning { normal*1.38+10.0 }
+        else if investigating { normal*1.10+5.0 }
+        else { normal }
+    let cone = if alert { 0.05f32 } else if investigating { 0.28f32 } else { 0.41f32 }
+    let seen = a.visible != 0 && (dist < 5.0 || dist < range && (facing > cone || a.kind == DRONE))
+    if seen {
+        let proximity = 1.0-sat(dist/95.0)
+        let rate = if dist < 6.0 { 3.2f32 } else if alert { 0.69+proximity*0.67 }
+            else if scanning { 0.37+proximity*0.81 } else { 0.19+proximity*0.68 }
+        b.suspicion = sat(a.suspicion+dt*rate*difficulty*(1.0-0.24*w.player.stance))
+        b.last_seen = w.time
+        if b.suspicion >= 1.0 {
+            if a.suspicion < 1.0 { b.firing = std.f32.max(b.firing,0.43+a.phase*0.087) }
+            b.investigate = 8.0
+            b.noise = target
+        }
+    } else {
+        b.suspicion = cool(a.suspicion,dt*(if w.time-a.last_seen < 1.8 { 0.04f32 } else { 0.38f32 }))
+    }
+    b
+}
+
+priv fn retaliation(mut w: World, i: u64) {
+    let a = w.actors[i]
+    if a.kind == DRONE || a.firing > 0.0 || a.visible == 0 || a.suspicion < 1.0 || w.time-a.last_seen > 0.001 { return }
+    let p = plus(a.pos,point(0.0,1.61,0.0))
+    let dist = gap(p,w.player.pos)
+    if dist > 146.0 || !line(w,p,w.player.pos) { return }
+    let sentry = a.kind == SENTRY
+    let random = dice(mut w)
+    w.actors[i].firing = (if sentry { 2.44f32 } else { 1.22f32 })+random*0.95
+    let odds = (if sentry { 0.75f32 } else { 0.51f32 })-dist*0.0030-
+        w.player.stance*0.07-w.player.speed*0.024
+    let roll = dice(mut w)
+    emit(mut w,INCOMING,p,a.kind,dist)
+    let target = w.player.pos
+    target.y -= 0.36
+    if roll >= std.f32.max(0.12,odds) {
+        let d = 0.92+random*1.6
+        let sign = if roll > 0.72 { -1.0f32 } else { 1.0f32 }
+        target.x += d*sign*std.f32.cos(a.angle)
+        target.z += d*sign*std.f32.sin(a.angle)
+        target.y += (roll-0.64)*1.31
+    }
+    let power = if sentry { 25.0f32 } else if a.kind == WARDEN { 15.0f32 } else { 11.0f32 }
+    let multiplier = if w.difficulty == 1 { 1.45f32 } else if w.difficulty == 2 { 0.47f32 } else { 1.0f32 }
+    let speed = if sentry { 115.0f32 } else { 72.0f32 }
+    let dir = minus(target,p)
+    let velocity = times(dir,speed/std.f32.max(0.1,length(dir)))
+    w.pulses[i] = Pulse { origin: p, pos: p, velocity, life: 2.3, energy: power*multiplier }
+}
+
+/// A visible pulse can be evaded. Check the operator and cover on every
+/// simulation step, even if the robot has since lost sight or powered down.
+priv fn pulses(mut w: World, dt: f32) {
+    for i in 0..w.actor_count.to_u64() {
+        let b = w.pulses[i]
+        if b.life <= 0.0 { continue }
+        let d = times(b.velocity,dt)
+        let obstacle = architecture(w,b.pos,d)
+        let cover = std.f32.min(obstacle,earth(w,b.pos,d,obstacle,0.75))
+        let center = plus(w.player.pos,point(0.0,-0.46+w.player.stance*0.19,0.0))
+        let hit = oval(b.pos,d,center,point(0.39,0.76-w.player.stance*0.24,0.39))
+        let t = std.f32.min(hit,cover)
+        b.pos = plus(b.pos,times(d,t))
+        b.life = cool(b.life,dt)
+        if t < 1.0 {
+            if hit < cover { wound(mut w,b.origin,b.energy) }
+            else { emit(mut w,DISCHARGE,b.pos,0,0.0) }
+            b.life = 0.0
+        }
+        w.pulses[i] = b
+        if w.state != PLAY { return }
+    }
+}
+
+priv fn patrol(mut w: World, dt: f32) {
+    let old = w.alarm
+    w.alarm = cool(w.alarm,dt)
+    w.detection = 0.0
+    let seen = false
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp <= 0.0 { w.actors[i].down += dt; continue }
+        a.marked = cool(a.marked,dt)
+        a.firing = cool(a.firing,dt)
+        a.investigate = cool(a.investigate,dt)
+        if enemy(a.kind) || a.kind == DISK { a = advance(w,a,dt) }
+        let sensor = if walker(a.kind) { 2.14f32 } else { target_height(a.kind) }
+        let center = plus(a.pos,point(0.0,sensor,0.0))
+        a.visible = if line(w,w.player.pos,center) { 1u32 } else { 0u32 }
+        if enemy(a.kind) {
+            a = awareness(w,a,dt)
+            w.detection = std.f32.max(w.detection,a.suspicion)
+            if a.suspicion >= 1.0 && w.time-a.last_seen < 0.1 { seen = true }
+        }
+        w.actors[i] = a
+        if enemy(a.kind) { retaliation(mut w,i) }
+    }
+    let pos = w.player.pos
+    if seen {
+        if old <= 0.0 {
+            w.spotted_count += 1
+            emit(mut w,SPOTTED,pos,0,0.0)
+            transmit(mut w,CALL_DANGER)
+        }
+        w.alarm = 9.0
+        for i in 0..w.actor_count.to_u64() {
+            if enemy(w.actors[i].kind) {
+                w.actors[i].investigate = 8.0
+                w.actors[i].noise = pos
+            }
+        }
+    } else if old > 0.0 && w.alarm <= 0.0 {
+        emit(mut w,CLEAR,pos,0,0.0)
+        transmit(mut w,CALL_SAFE)
+    }
+}

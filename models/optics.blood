@@ -1,0 +1,106 @@
+namespace bloodshot.arctic
+
+priv const COATING: u32 = 0x01283135
+priv const EDGE: u32 = 0x01445259
+priv const CERAMIC: u32 = 0x0199A6A4
+priv const BRASS: u32 = 0x01C18B4E
+priv const MARK: u32 = 0x01F2E0B8
+
+priv fn center_y(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { at(v(x,y,z)).pitch(std.f32.HALF_PI) }
+
+priv fn sleeve(mut b: Model, c: u32, y: f32, z0: f32, z1: f32, radius: f32, sides: u64) {
+    tube(mut b,c,v(0.0,y,z0),v(0.0,y,z1),radius,radius,sides)
+}
+
+priv fn optic_ring(mut b: Model, c: u32, center: bloodshot.V3, radius: f32, width: f32) {
+    ring(mut b,c,at(center).pitch(std.f32.HALF_PI),radius,radius*0.18,width,32)
+}
+
+priv fn indicator(mut b: Model, pose: bloodshot.Transform3D, r: f32, height: f32, count: u64) {
+    let n = pose.y
+    let base = pose.origin
+    tube(mut b,COATING,base,base.add(n.mul(height)),r,r,28)
+    let lid = pose.compose(at(v(0.0,height,0.0)))
+    ring(mut b,IRON,lid,r*1.04,r*0.26,0.0026,28)
+    add(mut b,BLACK,lid.compose(at(v(0.0,0.0014,0.0))),bloodshot.Mesh3D.disc(r*0.82,24))
+    add(mut b,EDGE,lid.compose(at(v(0.0,0.0017,0.0))),bloodshot.Mesh3D.hex_nut(r*0.56,0.0023,0.0,0.00029))
+    for j in 0..count {
+        let a = std.f32.TAU*j.to_f32()/count.to_f32()
+        let offset = pose.yaw(a)
+        let stripe = if j == 0 { ORANGE } else if j%5 == 0 { MARK } else { STEEL }
+        let d = if j%5 == 0 { 0.0062f32 } else { 0.0032f32 }
+        cube(mut b,stripe,offset.compose(at(v(0.0,height*0.33,r))),v(0.00084,d,0.00081))
+        cube(mut b,EDGE,offset.compose(at(v(0.0,height*0.76,r*1.015))),v(r*0.083,height*0.35,0.0015))
+    }
+}
+
+priv fn riflescope() -> Model {
+    let b = Model {}
+    let h = 0.109f32
+    let profile: Vec<bloodshot.Profile3D> = [
+        bloodshot.profile3d(0.0,-0.249)
+        bloodshot.profile3d(0.044,-0.249)
+        bloodshot.profile3d(0.046,-0.245)
+        bloodshot.profile3d(0.046,-0.174)
+        bloodshot.profile3d(0.043,-0.165)
+        bloodshot.profile3d(0.023,-0.116)
+        bloodshot.profile3d(0.022,-0.108)
+        bloodshot.profile3d(0.022,0.047)
+        bloodshot.profile3d(0.024,0.053)
+        bloodshot.profile3d(0.035,0.070)
+        bloodshot.profile3d(0.036,0.114)
+        bloodshot.profile3d(0.040,0.122)
+        bloodshot.profile3d(0.040,0.164)
+        bloodshot.profile3d(0.033,0.164)
+        bloodshot.profile3d(0.033,0.157)
+        bloodshot.profile3d(0.0,0.157)
+    ]
+    let body = bloodshot.Mesh3D.lathe_profile(profile.view_of(),bloodshot.LatheOptions { segments: 44, crease_deg: 31.0 })
+    add(mut b,COATING,center_y(0.0,h,0.0),body)
+    for z in [-0.093f32,0.031f32] {
+        let r = 0.029f32
+        block(mut b,IRON,v(0.0,h-0.037,z),v(0.043,0.037,0.024))
+        optic_ring(mut b,BLACK,v(0.0,h,z),r,0.023)
+        block(mut b,BLACK,v(0.0,h-0.048,z),v(0.057,0.009,0.028))
+        for s in [-1.0f32,1.0f32] {
+            block(mut b,COATING,v(0.029*s,h,z),v(0.019,0.014,0.026))
+            for u in [-1.0f32,1.0f32] {
+                let pose = at(v(0.032*s,h+0.009,z+0.006*u))
+                add(mut b,STEEL,pose,bloodshot.Mesh3D.hex_nut(0.008,0.004,0.0,0.0008))
+            }
+        }
+    }
+    sleeve(mut b,LENS+0x193E48,h,0.1562,0.1582,0.033,44)
+    sleeve(mut b,LENS+0xBB7738,h,-0.253,-0.250,0.039,36)
+    optic_ring(mut b,RUBBER,v(0.0,h,0.167),0.042,0.009)
+    optic_ring(mut b,BLACK,v(0.0,h,0.173),0.043,0.006)
+    optic_ring(mut b,EDGE,v(0.0,h,0.1765),0.043,0.0011)
+    optic_ring(mut b,BLACK,v(0.0,h,0.1777),0.036,0.004)
+    optic_ring(mut b,BRASS,v(0.0,h,0.1788),0.031,0.00056)
+    optic_ring(mut b,IRON,v(0.0,h,0.1748),0.030,0.0016)
+    optic_ring(mut b,BLACK,v(0.0,h,-0.248),0.048,0.014)
+    optic_ring(mut b,BRASS,v(0.0,h,-0.199),0.047,0.002)
+    optic_ring(mut b,IRON,v(0.0,h,0.096),0.041,0.031)
+    optic_ring(mut b,ORANGE,v(0.0,h,0.112),0.0415,0.002)
+    for j in 0..52 {
+        let a = std.f32.TAU*j.to_f32()/52.0
+        let up = v(std.f32.sin(a),std.f32.cos(a),0.0)
+        let p = v(0.0,h,0.096).add(up.mul(0.041))
+        cube(mut b,if j%2 == 0 { 0x01333E43u32 } else { BLACK },at(p).rotated_about(v(0.0,0.0,1.0),-a),v(0.003,0.0031,0.029))
+        let stripe = v(0.0,h,0.1799).add(up.mul(0.039))
+        let color = if j == 0 { ORANGE } else if j%13 == 0 { MARK } else { EDGE }
+        cube(mut b,color,at(stripe).rotated_about(v(0.0,0.0,1.0),-a),v(0.0008,if j%13 == 0 { 0.004f32 } else { 0.0018f32 },0.00092))
+    }
+    soft(mut b,IRON,at(v(0.0,h,-0.027)),v(0.066,0.058,0.062),0.009)
+    indicator(mut b,at(v(0.0,h+0.024,-0.027)),0.028,0.032,30)
+    for s in [-1.0f32,1.0f32] {
+        let pose = bloodshot.Transform3D.align_y(v(s*0.029,h,-0.027),v(s,0.0,0.0))
+        indicator(mut b,pose,0.025,0.023,30)
+    }
+    // Focus lever and hinged, folded-back front dust cover.
+    cube(mut b,BLACK,at(v(-0.034,h+0.038,0.097)).rotated_about(v(0.0,0.0,1.0),0.77),v(0.014,0.038,0.021))
+    soft(mut b,ORANGE,at(v(-0.046,h+0.05,0.097)),v(0.017,0.012,0.024),0.0027)
+    tube(mut b,IRON,v(0.048,h,-0.219),v(0.048,h,-0.24),0.008,0.008,8)
+    tube(mut b,BLACK,v(0.051,h,-0.19),v(0.057,h,-0.19),0.044,0.045,24)
+    b
+}

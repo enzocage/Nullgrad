@@ -1,0 +1,37 @@
+namespace nullgrad
+
+@inline priv fn point(x: f32, y: f32, z: f32) -> Point { Point { x, y, z } }
+@inline priv fn plus(a: Point, b: Point) -> Point { point(a.x+b.x, a.y+b.y, a.z+b.z) }
+@inline priv fn minus(a: Point, b: Point) -> Point { point(a.x-b.x, a.y-b.y, a.z-b.z) }
+@inline priv fn times(a: Point, n: f32) -> Point { point(a.x*n, a.y*n, a.z*n) }
+@inline priv fn dot(a: Point, b: Point) -> f32 { a.x*b.x + a.y*b.y + a.z*b.z }
+@inline priv fn length(a: Point) -> f32 { std.f32.sqrt(dot(a, a)) }
+@inline priv fn gap(a: Point, b: Point) -> f32 {
+    let x = a.x-b.x
+    let z = a.z-b.z
+    std.f32.sqrt(x*x+z*z)
+}
+@inline priv fn sat(v: f32) -> f32 { std.f32.clamp(v, 0.0, 1.0) }
+@inline priv fn fade(a: f32, b: f32, v: f32) -> f32 { std.f32.smoothstep(a,b,v) }
+@inline priv fn cool(t: f32, dt: f32) -> f32 { std.f32.max(0.0, t-dt) }
+@inline priv fn approach(a: f32, b: f32, speed: f32) -> f32 { a + std.f32.clamp(b-a,-speed,speed) }
+@inline priv fn turn(yaw: f32, pitch: f32) -> Point {
+    let c = std.f32.cos(pitch)
+    point(std.f32.sin(yaw)*c, std.f32.sin(pitch), -std.f32.cos(yaw)*c)
+}
+@inline priv fn delta_angle(a: f32, b: f32) -> f32 {
+    std.f32.rem_euclid(a-b+std.f32.PI, std.f32.TAU)-std.f32.PI
+}
+
+@overflow(wrap)
+priv fn dice(mut w: World) -> f32 {
+    w.random = w.random*1664525u32 + 1013904223u32
+    (w.random >> 8).to_f32() * (1.0/16777216.0)
+}
+
+priv fn emit(mut w: World, kind: u32, pos: Point, arg: u32, value: f32) {
+    if w.event_count < 48 {
+        w.events[w.event_count.to_u64()] = Event { kind, pos, arg, value }
+        w.event_count += 1
+    }
+}

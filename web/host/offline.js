@@ -1,0 +1,70 @@
+// A player can download the whole campaign from Settings. Browsing the
+// title screen alone never triggers an installation or a 15 MB transfer.
+export class Offline {
+  constructor(notify){
+    this.notify=notify;
+    this.supported=!!(globalThis.isSecureContext&&navigator.serviceWorker&&globalThis.caches);
+    this.bundled=location.hostname==='appassets.androidplatform.net';
+    this.ready=this.bundled;
+    this.busy=false;
+    this.percent=0;
+    this.message='';
+    if(!this.supported||this.bundled)return;
+    navigator.serviceWorker.addEventListener('message',e=>{
+      if(!this.busy||e.data?.type!=='ng-download'||!e.data.total)return;
+      this.percent=Math.min(99,Math.floor(100*e.data.done/e.data.total));
+      this.refresh();
+    });
+    this.status();
+  }
+  async status(){
+    try{
+      const reg=await navigator.serviceWorker.getRegistration(new URL('../',import.meta.url));
+      if(reg?.active?.scriptURL===new URL('../sw.js',import.meta.url).href){
+        this.ready=true;
+        this.refresh();
+      }
+    }catch{this.supported=false;this.refresh();}
+  }
+  refresh(){
+    const button=document.querySelector('[data-act="offline"]');
+    if(!button)return;
+    const label=button.querySelector('span');
+    button.disabled=!this.supported||this.busy||this.ready;
+    button.classList.toggle('stored',this.ready);
+    label.textContent=this.ready?'Offline spielbar':this.busy?'Wird geladen · '+this.percent+' %':'Offline speichern';
+    document.querySelector('#local-help').textContent=this.message||(
+      this.bundled?'Die App enthält bereits alle Spiel- und Tondateien.':
+      !this.supported?'Offline-Speichern benötigt HTTPS oder localhost und Browserzugriff auf Speicher.':
+      this.ready?'Alle Einsätze, Modelle, Stimmen und Musik sind auf diesem Gerät gespeichert.':
+      this.busy?'Lass dieses Fenster bis zum Ende des Downloads geöffnet.':
+      'Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 15 MB).');
+  }
+  async install(){
+    if(!this.supported||this.busy||this.ready)return;
+    this.busy=true;this.percent=0;this.message='';this.refresh();
+    try{
+      const reg=await navigator.serviceWorker.register(new URL('../sw.js',import.meta.url),{updateViaCache:'none'});
+      const worker=reg.installing||reg.waiting||reg.active;
+      if(!worker)throw Error('Service Worker unavailable');
+      await new Promise((resolve,reject)=>{
+        const check=()=>{
+          if(worker.state==='redundant'||worker.state==='activated'){
+            worker.removeEventListener('statechange',check);
+            if(worker.state==='activated')resolve();
+            else reject(Error('Installation failed'));
+          }
+        };
+        worker.addEventListener('statechange',check);
+        check();
+      });
+      this.ready=true;
+      this.notify('Download fertig · Offline spielbar');
+    }catch{
+      this.message='Download unterbrochen. Prüfe Verbindung und freien Speicher und versuche es erneut.';
+      this.notify('Download unterbrochen');
+    }finally{
+      this.busy=false;this.refresh();
+    }
+  }
+}

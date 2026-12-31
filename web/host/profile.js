@@ -1,0 +1,61 @@
+// A failed localStorage write must never end a match (private browser tabs).
+import { dialogue } from './dialogue.js';
+const key='nullgrad.v1';
+export const defaults={
+  mission:1,kit:0,difficulty:0,volume:82,music:44,speech:92,captions:true,muted:false,
+  sensitivity:100,scopeSpeed:80,assist:true,invert:false,quality:3,
+  haptics:true,hints:true,reduced:false,ballistics:true,lefty:false
+};
+const limits={mission:[1,5],kit:[0,2],difficulty:[0,2],quality:[0,3],
+  volume:[0,100],music:[0,100],speech:[0,100],sensitivity:[20,200],scopeSpeed:[20,160]};
+function integer(value,max=1000000) {
+  return Number.isSafeInteger(value)&&value>=0&&value<=max ? value:0;
+}
+export class Profile {
+  constructor(storage) {
+    this.available=false;
+    let data={};
+    try {
+      this.storage=storage||globalThis.localStorage;
+      data=JSON.parse(this.storage.getItem(key))||{};
+      this.available=true;
+    } catch { /* use session data */ }
+    this.options={...defaults,reduced:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+    for(const k in defaults) {
+      const value=data.options?.[k];
+      if(typeof value==='boolean'&&typeof defaults[k]==='boolean') this.options[k]=value;
+      if(!(k in limits))continue;
+      const [min,max]=limits[k];
+      if(Number.isInteger(value)&&value>=min&&value<=max) this.options[k]=value;
+    }
+    this.heard=new Set((Array.isArray(data.heard)?data.heard:[]).filter(s=>typeof s==='string'&&Object.hasOwn(dialogue,s)));
+    this.best=Array.from({length:6},(_,i)=>{
+      const r=data.best?.[i];
+      return {stars:integer(r?.stars,3),score:integer(r?.score),time:integer(r?.time),wins:integer(r?.wins)};
+    });
+  }
+  get stars(){ return this.best.reduce((n,r,i)=>i?n+r.stars:n,0); }
+  remember(id){
+    if(this.heard.has(id)||!Object.hasOwn(dialogue,id))return;
+    this.heard.add(id);
+    this.save();
+  }
+  record(w){
+    if(w.state!==1)return false;
+    const r=this.best[w.mission];
+    const record=w.score>r.score;
+    r.wins++;
+    r.stars=Math.max(w.stars,r.stars);
+    r.time=Math.min(Math.round(w.time),r.time||Infinity);
+    r.score=Math.max(r.score,w.score);
+    if(w.mission>0&&w.mission<5)this.options.mission=w.mission+1;
+    this.save();
+    return record;
+  }
+  save(){
+    try {
+      this.storage.setItem(key,JSON.stringify({options:this.options,best:this.best,heard:[...this.heard]}));
+      this.available=true;
+    } catch {this.available=false;}
+  }
+}

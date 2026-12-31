@@ -1,0 +1,144 @@
+namespace nullgrad
+
+@derive(Copy)
+priv struct Strike {
+    priv t: f32 = 1.0
+    priv actor: u32 = 0
+    priv sensor: u32 = 0
+    priv solid: u32 = 0
+}
+
+@inline priv fn inverse(v: f32) -> f32 {
+    if std.f32.abs(v) > 0.0000001 { 1.0 / v } else { 10000000.0 }
+}
+
+/// Slab test in segment fractions, not metres. Broad phase compares the
+/// segment's enclosing rectangle before intersecting the three axes.
+priv fn architecture(w: World, a: Point, d: Point) -> f32 {
+    let v = point(inverse(d.x),inverse(d.y),inverse(d.z))
+    let x0 = std.f32.min(a.x,a.x+d.x)
+    let x1 = std.f32.max(a.x,a.x+d.x)
+    let z0 = std.f32.min(a.z,a.z+d.z)
+    let z1 = std.f32.max(a.z,a.z+d.z)
+    let y0 = std.f32.min(a.y,a.y+d.y)
+    let best = 1.0f32
+    for i in 0..w.prop_count.to_u64() {
+        let p = w.props[i]
+        if p.solid == 0 || p.pos.x+p.half.x < x0 || p.pos.x-p.half.x > x1 ||
+            p.pos.z+p.half.z < z0 || p.pos.z-p.half.z > z1 || p.pos.y+p.half.y < y0 { continue }
+        let b = minus(p.pos,a)
+        let ax = (b.x-p.half.x)*v.x
+        let bx = (b.x+p.half.x)*v.x
+        let az = (b.z-p.half.z)*v.z
+        let bz = (b.z+p.half.z)*v.z
+        let near = std.f32.max(std.f32.min(ax,bx),std.f32.min(az,bz))
+        let far = std.f32.min(std.f32.max(ax,bx),std.f32.max(az,bz))
+        if far < 0.0 || near > far || near >= best { continue }
+        let ay = (b.y-0.18)*v.y
+        let by = (b.y+p.half.y)*v.y
+        near = std.f32.max(near,std.f32.min(ay,by))
+        far = std.f32.min(far,std.f32.max(ay,by))
+        if far >= 0.0 && near <= far && near < best { best = std.f32.max(0.0,near) }
+    }
+    best
+}
+
+priv fn earth(w: World, a: Point, d: Point, limit: f32, interval: f32) -> f32 {
+    let n = 1+(std.f32.sqrt(d.x*d.x+d.z*d.z)*limit/interval).to_u64()
+    let step = limit/n.to_f32()
+    for i in 1..=n {
+        let t = step*i.to_f32()
+        let p = plus(a,times(d,t))
+        if p.y > 44.0 { continue }
+        if p.y <= std.f32.max(-0.45,land(w.mission,p.x,p.z)) {
+            let lo = t-step
+            let hi = t
+            for j in 0..4 {
+                let v = (lo+hi)*0.5
+                let s = plus(a,times(d,v))
+                if s.y <= std.f32.max(-0.45,land(w.mission,s.x,s.z)) { hi = v } else { lo = v }
+            }
+            return hi
+        }
+    }
+    1.0
+}
+
+priv fn line(w: World, from: Point, to: Point) -> bool {
+    let d = minus(to,from)
+    architecture(w,from,d) >= 0.9999 && earth(w,from,d,1.0,2.4) >= 0.9999
+}
+
+priv fn oval(a: Point, d: Point, center: Point, r: Point) -> f32 {
+    let o = minus(a,center)
+    let u = point(o.x/r.x,o.y/r.y,o.z/r.z)
+    let v = point(d.x/r.x,d.y/r.y,d.z/r.z)
+    let speed_sq = dot(v,v)
+    let proj = dot(u,v)
+    let error = dot(u,u)-1.0
+    if error <= 0.0 { return 0.0 }
+    if proj >= 0.0 || speed_sq <= 0.000001 { return 1.0 }
+    // Project before subtracting to retain precision on 200 m sensor tests.
+    let t = -proj/speed_sq
+    let mid = plus(u,times(v,t))
+    let miss = dot(mid,mid)
+    if miss > 1.0 { return 1.0 }
+    std.f32.clamp(t-std.f32.sqrt((1.0-miss)/speed_sq),0.0,1.0)
+}
+
+priv fn hit_actor(a: Point, d: Point, actor: Actor, index: u32) -> Strike {
+    let center = plus(actor.pos,point(0.0,target_height(actor.kind),0.0))
+    let s = Strike { actor: index }
+    if walker(actor.kind) {
+        let sensor = plus(actor.pos,point(0.0,2.18,0.0))
+        let t = oval(a,d,sensor,point(0.248,0.217,0.251))
+        let upper = oval(a,d,center,point(0.552,0.515,0.36))
+        let lower = oval(a,d,plus(actor.pos,point(0.0,0.63,0.0)),point(0.374,0.68,0.278))
+        s.t = std.f32.min(upper,lower)
+        if t < s.t { s.t = t; s.sensor = 1 }
+    } else {
+        let r = if actor.kind == DRONE { point(0.84,0.38,0.84) }
+            else if actor.kind == DISK { point(0.65,0.65,0.20) }
+            else if actor.kind == CELL { point(0.47,0.67,0.47) }
+            else if actor.kind == GUIDE_BOT { point(0.46,0.48,0.408) }
+            else { point(0.74,0.92,0.53) }
+        s.t = oval(a,d,center,r)
+    }
+    s
+}
+
+priv fn trace(w: World, a: Point, d: Point) -> Strike {
+    let result = Strike {}
+    result.t = architecture(w,a,d)
+    if result.t < 1.0 { result.solid = 1 }
+    for i in 0..w.actor_count.to_u64() {
+        let unit = w.actors[i]
+        if unit.hp <= 0.0 || (device(unit.kind) && unit.kind != GUIDE_BOT) { continue }
+        let hit = hit_actor(a,d,unit,i.to_u32()+1)
+        if hit.t < result.t { result = hit }
+    }
+    let soil = earth(w,a,d,result.t,1.25)
+    if soil < result.t { return Strike { t: soil } }
+    result
+}
+
+priv fn blocked(w: World, p: Point, radius: f32) -> bool {
+    if std.f32.abs(p.x) > 93.0 || p.z > 94.0 || p.z < -96.0 ||
+        (w.mission == 2 && p.z < -77.4 && std.f32.abs(p.x) < 70.0) { return true }
+    for i in 0..w.prop_count.to_u64() {
+        let b = w.props[i]
+        if b.solid != 0 && std.f32.abs(b.pos.x-p.x) < b.half.x+radius &&
+            std.f32.abs(b.pos.z-p.z) < b.half.z+radius && p.y < b.pos.y+b.half.y { return true }
+    }
+    false
+}
+
+priv fn walk_to(w: World, from: Point, dx: f32, dz: f32) -> Point {
+    let p = from
+    p.x += dx
+    if blocked(w,p,0.36) { p.x = from.x }
+    p.z += dz
+    if blocked(w,p,0.36) { p.z = from.z }
+    p.y = land(w.mission,p.x,p.z)
+    p
+}

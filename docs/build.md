@@ -1,0 +1,78 @@
+# Bauen und prüfen
+
+[Zurück zur Übersicht](../README.md)
+
+## Spiel starten
+
+`npm start` stellt ausschließlich den Inhalt von `web/` auf Port 3000 bereit. Der Entwicklungsserver bindet alle Netzwerkschnittstellen. Mit `PORT=8080 npm start` wählst du einen anderen Port. Für den Betrieb genügt Node.js ab 20. Die fertigen Webdateien benötigen weder den Compiler noch einen Buildschritt.
+
+Alle Pfade funktionieren relativ zur Startseite, auch unter einem Unterverzeichnis. Der Server muss `.js` als JavaScript, `.wasm` als `application/wasm` und `.webmanifest` als `application/manifest+json` ausliefern. Die beiden `.gz`-Dateien im Modellordner sind bereits komprimiert. Der Lader erkennt auch Dateien, die der Browser anhand eines Content-Encoding-Headers schon entpackt hat.
+
+## Blood und Bloodshot
+
+Die Referenzumgebung ist Linux x86-64 mit Node.js 24, Clang und LLD 19, Git, curl und FFmpeg mit libmp3lame. Der Build braucht den Blood-Compiler 0.0.23 und den zu Bloodshot gehörenden [Paketstand](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af/pkg). Im folgenden Beispiel liegen beide Repositories nebeneinander. Starte im Nullgrad-Verzeichnis.
+
+```sh
+git clone https://github.com/anomalyco/bloodshot.git ../bloodshot
+git -C ../bloodshot checkout --detach a252171c624867c5071230551127cd12f63331c1
+../bloodshot/scripts/install-toolchain.sh
+
+export BLOODSHOT_DIR="$(cd ../bloodshot && pwd)"
+export TOOLCHAIN="$BLOODSHOT_DIR/.toolchain/blood-0.0.23-f3fc22cb0"
+export PATH="$TOOLCHAIN/bin:$PATH"
+export BLOOD_STD_STORE="$TOOLCHAIN/bin/std-store"
+export BLOOD_CC="$(command -v clang-19)"
+export BLOOD_WASM_LD="$(command -v wasm-ld-19)"
+
+blood check
+blood test
+npm run assets
+npm run build
+npm test
+```
+
+Bei unversionierten Programmnamen entsprechend `clang` und `wasm-ld` einsetzen. Bloodshots Installationsskript prüft die offiziellen Compiler- und Paketarchive anhand der hinterlegten Prüfsummen.
+
+- `npm run assets` kompiliert `bloodshot.arctic.main` aus [Bloodshot](https://github.com/anomalyco/bloodshot/tree/a252171c624867c5071230551127cd12f63331c1) und `models/*.blood`. `tools/studio.mjs` legt eine isolierte Kopie der Blood-Quellen unter `target/studio/` an. Nur in dieser Kopie ersetzt es die Beispiel- und Kommandozeilenmodule durch den Generator und lässt die nativen Film-Backends aus. Das Original bleibt unverändert.
+- `npm run build` übersetzt `engine/` zu `wasm32-unknown-unknown`. Anschließend generiert `tools/layout.mjs` aus den 32-Bit-Datenstrukturen der Simulation die schreibgeschützten Sichten für JavaScript. Der Lader prüft die Strukturgröße beim Start.
+- `npm run cache` aktualisiert das versionierte Offline-Verzeichnis `web/sw.js`. Beide Builds erledigen dies am Ende. Nach direkten Änderungen unter `web/` und vor dem Paketieren erneut ausführen. Alte Tabs können bis zum Schließen noch den vorherigen Stand halten.
+- `npm test` verwendet das ausgelieferte WebAssembly-Modul. Die Routen in `tests/pilot.mjs` greifen nur über die normalen Steuerbefehle ein. Sie prüfen für jeden Einsatz drei Waffen und Schwierigkeitsstufen, Blackbox, Rückweg und Funkereignisse. Weitere Tests prüfen Fehlschläge, Dateiformate, Gesten, Speicher und Wiedergabe.
+
+### Was wo berechnet wird
+
+| Bereich | Quelle |
+| --- | --- |
+| Gelände, Objekte und Missionen | `engine/island.blood`, `engine/sectors.blood` |
+| Flugbahn, Kollisionsprüfung, Systeme und Abschaltung | `engine/armory.blood`, `engine/combat.blood`, `engine/collision.blood` |
+| Sicht, Schall, Verfolgung und Gegenfeuer | `engine/patrol.blood` |
+| Funk und Zustände | `engine/story.blood`, `engine/types.blood`, `engine/bridge.blood` |
+| Geometrie, Material und Geräuschbank | `models/` |
+| Beleuchtung, Wetter, Schatten und Instanzen | `web/view/` und `web/view/glsl/` |
+| Spielstand, Touch, Ton und Untertitel | `web/host/` |
+| Menüs, Karte, Anzeigen | `web/ui/` |
+
+## Android
+
+`npm run android` baut eine lokal signierte APK unter `target/android/Nullgrad.apk`. Die Anwendung enthält das vollständige Webspiel. Sie lädt ausschließlich eingebettete Dateien über eine appinterne HTTPS-Adresse, ohne externen Server oder JavaScript-Brücke. Erforderlich sind Android ab API 26, eine aktuelle Version von Android System WebView und WebGL 2. Die Mindestversion des Betriebssystems allein garantiert diese Browserfunktionen nicht.
+
+Für den Build werden unter Linux x86-64 zusätzlich Bash, JDK 21, Python 3, OpenSSL, unzip und sha256sum benötigt. `android/build.sh` bezieht beim ersten Durchlauf die mit SHA-256 festgelegten AAPT2-, R8/D8- und apksig-Archive aus Google Maven sowie die öffentliche Android-15-API aus AOSP. Der Build prüft die beiden APK-Signaturen, die 4-Byte-Ausrichtung und den Inhalt jeder eingebetteten Spieldatei. Das Manifest enthält nur die Berechtigung für Vibration.
+
+Der erste Build legt ein lokales Testzertifikat samt privatem Schlüssel und Kennwort in `target/android/` an. Halte diese Dateien privat. Für Updates derselben Installation muss der Schlüssel gleich bleiben. Ein anderer Schlüssel erfordert eine getrennte Installation oder das Entfernen der alten Testversion, wobei lokale Spielstände verloren gehen können. Für eine Veröffentlichung brauchst du einen eigenen, langfristig gesicherten Release-Schlüssel.
+
+## Optionale Browsertests
+
+Die Testwerkzeuge verwenden Playwright mit Chromium. Der normale Build importiert diese Abhängigkeit nicht. `CHROME` kann den Pfad zur Chromium-Datei setzen. `QA_HOST` ist die komplette Startadresse inklusive abschließendem Schrägstrich, standardmäßig `http://127.0.0.1:3000/`. Starte zunächst `npm start` in einem zweiten Terminal.
+
+```sh
+npm install --no-save --no-package-lock playwright
+node tools/audit.mjs 1366x768 844x390 390x844 568x320 320x568 allrobots
+node tools/browser.mjs
+node tools/fieldcheck.mjs 844x390 390x844 1280x720
+node tools/apk-test.mjs
+```
+
+- `audit.mjs` prüft die sichtbaren Bedienelemente und legt Screenshots unter `target/qa/` ab.
+- `browser.mjs` lädt das Offline-Paket, schaltet die Netzwerkverbindung im Testbrowser ab, dekodiert die MP3-Dateien und öffnet einen Einsatz.
+- `fieldcheck.mjs` löst echte Zeigerereignisse, Multitouch oder Tastatureingaben im Testbrowser aus. `eco` wählt die niedrigste Grafikstufe. `short` lässt den zweiten Teil aus.
+- `apk-test.mjs` lädt die Dateien aus der zuvor gebauten APK in eine isolierte mobile Chromium-Ansicht und prüft das Pfadmuster der Android-App. Dies ersetzt keinen Installations- oder WebView-Test auf realer Hardware.
+- `node tools/stills.mjs --chapters` rendert alle sechs Briefingbilder aus der 3D-Welt neu. Danach `npm run cache` ausführen. Dieser Schritt benötigt FFmpeg mit libwebp.

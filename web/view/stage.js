@@ -1,0 +1,337 @@
+import { K } from '../host/layout.js';
+import { mul,compose,transform,translate,pose,rotateY,rotateX,rotateZ,clamp,TAU } from './math.js';
+
+const props=[null,'station','hangar','pallet','container','watch','mast','dish','wall','truck',
+  'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump'];
+const actorModels=[null,'patrol','director','sentry','relay','capacitor','drone','plate','terminal','lumo','intel','case','warden','jammer'];
+const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2];
+const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1];
+const cold=[0.89,0.94,1.0], amber=[1,.52,.18], signal=[1,.18,.04], safe=[.16,.95,.77];
+const blue=[.14,.77,1.0], arcWhite=[.79,.98,1.0], violet=[.56,.31,1.0];
+const walker=k=>k===K.PATROL||k===K.DIRECTOR||k===K.SENTRY||k===K.WARDEN;
+
+export function randomStream(seed) {
+  return () => {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  };
+}
+
+export class Stage {
+  constructor(game,meshes,level){
+    this.game=game;
+    this.w=game.world;
+    this.mesh=meshes;
+    this.level=level;
+    this.objects=[];
+    this.loose=[];
+    this.sparks=[];
+    this.fields=[];
+    this.lamps=[];
+    this.weather=[];
+    this.sway=0;
+    this.recoilTime=2;
+    this.boltTime=2;
+    this.flashTime=2;
+    this.flashKind=0;
+    this.rnd=randomStream(76973+this.w.mission*10);
+    this.populate();
+  }
+
+  light(p,r,c,strength,blink=0) { this.lamps.push([p,r,c,strength,blink]); }
+
+  populate(){
+    const w=this.w;
+    for(let i=0;i<w.prop_count;i++){
+      const b=w.props[i],k=b.kind, p=b.pos;
+      const m=pose(p.x,p.y,p.z,b.angle,b.scale.x,b.scale.y,b.scale.z);
+      let name=props[k];
+      if(k===K.STONE && b.palette===1) name='shale';
+      if(!name) continue;
+      this.objects.push({name,k,m,tint:b.palette,cy:p.y+heights[k]*b.scale.y,r:reach[k]*Math.max(b.scale.x,b.scale.y)});
+      if(k===K.ANTENNA) this.light(transform(m,0,34.9,0),2.15,signal,.96,1);
+      if(k===K.CRANE) this.light(transform(m,0,24.45,1.5),1.9,signal,.84,1);
+      if(k===K.WINDMILL) this.light(transform(m,0,27.47,-2.16),1.75,signal,.81,1);
+      if(k===K.TOWER) {
+        this.light(transform(m,1.63,13.4,-1.4),1.15,signal,.83,1);
+        this.light(transform(m,0,10.55,1.87),2.1,amber,.44);
+      }
+      if(k===K.LIGHT) this.light(transform(m,0,5.45,.27),3.7,amber,.77);
+      if(k===K.CABIN||k===K.WAREHOUSE){
+        const big=k===K.WAREHOUSE;
+        const span=big?7.73:3.73;
+        for(let j=-1;j<2;j++) this.light(transform(m,j*span,big?6.86:4.66,big?6.63:4.63),1.92,amber,.42);
+      }
+      if(k===K.EXIT) for(const side of [-1,1]) this.light(transform(m,side*2.39,2.1,.12),2,safe,.75);
+    }
+    const rand=this.rnd;
+    for(let i=0;i<2900;i++){
+      const x=rand()*208-104,z=rand()*202-100;
+      if(Math.abs(x)<53&&z<5&&z>-76) continue;
+      if(z>0&&Math.abs(x-10*Math.sin(z*.066+w.mission))<3.51&&z<61) continue;
+      const y=this.game.elevation(x,z);
+      if(y<0.24) continue;
+      const stone=rand()<.22;
+      const size=stone?.025+rand()**3*.165:.37+rand()*.84;
+      this.loose.push({x,y,z,stone,m:pose(x,y,z,rand()*TAU,size,size*(stone?.56:.95),size)});
+    }
+    for(let i=0;i<1350;i++) this.weather.push([rand()*36,rand()*24,rand()*36,.38+rand()*.66]);
+  }
+
+  scene(cam,shadow=false) {
+    const mesh=this.mesh,t=this.w.time;
+    mesh.terrain.add(pose(0,0,0));
+    if(!shadow) {
+      // A second distant ridge only costs fragments in gaps of the first.
+      mesh.mountains.add(pose(0,-6,0,this.w.mission*.49,1,this.w.mission===3?.585:.448,1));
+      if(this.level===2) mesh.mountains.add(pose(0,-12,0,2.74+this.w.mission*.36,2.12,1.08,2.12));
+    }
+    for(const obj of this.objects) {
+      const {k,m,tint,r,cy}=obj;
+      const x=m[12],z=m[14];
+      if(!shadow&&!cam.visible(x,cy,z,r)) continue;
+      if(shadow&&(k===K.SHIP||k===K.FLOE)) continue;
+      let name=obj.name;
+      if(k===K.FIR) {
+        const far=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
+        if(shadow||far>(this.level===0?550:this.level===1?1500:3000)*Math.min(3.2,.53/cam.tan)) name='fir_far';
+      }
+      mesh[name].add(m,tint,0,k===K.FLAG?1:0);
+      if(k===K.WINDMILL&&!shadow) mesh.blades.add(compose(m,translate(0,26,2),rotateZ(t*.34+x)));
+    }
+    if(shadow) return;
+    const max=(this.level+1)*29 + Math.min(42,5/cam.tan);
+    for(const l of this.loose) {
+      const d=(l.x-cam.eye[0])**2+(l.z-cam.eye[2])**2;
+      if(d>max*max || !cam.visible(l.x,l.y,l.z,1)) continue;
+      mesh[l.stone?'pebble':'grass'].add(l.m);
+    }
+    for(let i=0;i<this.w.actor_count;i++) actorPieces(this.mesh,this.w.actors[i],cam,this.level,t);
+  }
+
+  event(e){
+    const k=e.kind,p=e.pos;
+    if(k===K.SHOT) {
+      this.recoilTime=0;
+      this.flashKind=e.arg;
+      this.flashTime=0;
+    }
+    if(k===K.RACK)this.boltTime=0;
+    const machine=k===K.POWER_DOWN&&walker(e.arg);
+    if(k===K.INCOMING||machine||[K.HIT,K.SURGE,K.IMPACT,K.DISCHARGE,K.RICOCHET].includes(k)){
+      const radius=k===K.SURGE?3.46:machine?1.26:k===K.HIT?.86:k===K.IMPACT?1.53:.43;
+      const at={x:p.x,y:p.y+(machine?1.39:0),z:p.z};
+      const color=k===K.INCOMING||k===K.DISCHARGE?violet:k===K.RICOCHET?cold:blue;
+      const time=machine||k===K.SURGE?1.57:k===K.INCOMING?.19:.54;
+      this.fields.push({at,size:radius,color,age:0,time});
+      const rnd=this.rnd;
+      for(let j=0;j<Math.ceil((this.level+1)*Math.min(14,radius*6));j++){
+        if(this.sparks.length>=220)break;
+        const t=rnd()*TAU,d=2.14+rnd()*3;
+        this.sparks.push({pos:{...at},vx:Math.cos(t)*d,vy:(rnd()-.18)*6.7,vz:Math.sin(t)*d,
+          color:j%4===0?amber:arcWhite,age:0,life:time*(.36+rnd()*.55)});
+      }
+    }
+  }
+
+  electric(s,cam,dt,reduced){
+    const w=this.w;
+    const charge=(b,color,size,stretch)=>{
+      if(b.life<=0)return;
+      const p=b.pos,v=b.velocity;
+      const dist=Math.hypot(p.x-cam.eye[0],p.y-cam.eye[1],p.z-cam.eye[2]);
+      if(dist<1.38)return;
+      const q={x:p.x-v.x*stretch,y:p.y-v.y*stretch,z:p.z-v.z*stretch};
+      s.segment(p,q,size,color,.91);
+      s.add(p.x,p.y,p.z,size*4.31,color,.73,1,.087,.0043);
+      s.add(p.x,p.y,p.z,size,arcWhite,.85,0,.033,.0022);
+    };
+    for(const b of w.rounds)charge(b,blue,.057,.006);
+    for(const b of w.pulses)charge(b,violet,.113,.021);
+    for(const f of this.fields) {
+      f.age+=dt;
+      const p=f.at;
+      if(f.age>=f.time||!cam.visible(p.x,p.y,p.z,f.size*2.7))continue;
+      const power=clamp(1-f.age/f.time);
+      const flash=power**3*(reduced?.24:.74);
+      s.add(p.x,p.y,p.z,f.size*(1+power),f.color,flash,1,.31,.06);
+      if(!reduced)s.add(p.x,p.y,p.z,f.size*(3.92-power*3.47),blue,power**4*.62,7,.72,.034);
+      const seed=Math.floor(f.age*(reduced?6:23));
+      const random=randomStream(seed*9317+76945);
+      for(let j=0;j<(reduced?2:6);j++){
+        let last=p;
+        const angle=(j+random()*.83)*TAU/6;
+        const radius=f.size*(.76+random()*.77);
+        const dx=Math.cos(angle)*radius,dy=Math.sin(angle)*radius,dz=(random()-.5)*radius;
+        for(let k=1;k<=6;k++){
+          const t=k/6;
+          const jitter=()=>(random()-.5)*radius*.23;
+          const q={x:p.x+dx*t+jitter(),y:p.y+dy*t+jitter()-(1-power)*.53,z:p.z+dz*t+jitter()};
+          s.segment(last,q,.062,blue,power*.76);
+          s.segment(last,q,.02,arcWhite,power);
+          last=q;
+        }
+      }
+    }
+    for(const spark of this.sparks) {
+      const p=spark.pos;
+      spark.age+=dt;
+      spark.vy-=11.5*dt;
+      p.x+=spark.vx*dt;p.y+=spark.vy*dt;p.z+=spark.vz*dt;
+      const tail={x:p.x-spark.vx*.028,y:p.y-spark.vy*.028,z:p.z-spark.vz*.028};
+      s.segment(p,tail,.026,spark.color,clamp(1-spark.age/spark.life));
+    }
+    if(this.fields.length)this.fields=this.fields.filter(f=>f.age<f.time);
+    if(this.sparks.length)this.sparks=this.sparks.filter(f=>f.age<f.life);
+  }
+
+  contacts(s,cam) {
+    const w=this.w;
+    for(let i=0;i<w.actor_count;i++){
+      const a=w.actors[i],p=a.pos,k=a.kind;
+      if(k===K.DRONE || !cam.visible(p.x,p.y,p.z,3.8)) continue;
+      const robot=walker(k);
+      if(a.hp<=0&&!robot) continue;
+      const folded=a.down>0, small=k===K.INTEL||k===K.SUPPLY;
+      const length=folded?.64:small?.25:robot?2.16:1.04;
+      const radius=folded?1.04:robot?.83:small?.73:1.02;
+      const x=p.x,z=p.z;
+      s.add(x,p.y+.043,z,radius,[.025,.064,.088],.68,5,0);
+      s.add(x,p.y+.035,z,radius*.57,[.026,.061,.092],.37,5,length);
+    }
+    s.draw(cam);
+  }
+
+  particles(s,cam,dt,reduced){
+    const w=this.w,time=w.time, c=cam.eye;
+    s.aspect=cam.aspect;
+    this.contacts(s,cam);
+    const near=cam.tan<.20;
+    const count=Math.floor((this.level+1)*(w.mission===5?410:235));
+    const dx=Math.sin(time*.23)*12;
+    this.boltTime+=dt;
+    this.recoilTime+=dt;
+    this.flashTime+=dt;
+    const wrap=(v,m)=>v-m*Math.floor(v/m);
+    for(let i=0;i<count;i++){
+      const q=this.weather[i],h=q[3];
+      const x=wrap(q[0]+dx*h+time*.86-c[0],36)+c[0]-18;
+      const y=wrap(q[1]-time*(.34+h)-c[1],24)+c[1]-12;
+      const z=wrap(q[2]+time*.17-c[2],36)+c[2]-18;
+      if(!cam.visible(x,y,z,.1))continue;
+      s.add(x,y,z,.011*h,cold,(near?.22:.66)*h,4,.009,.0013);
+    }
+    s.draw(cam);
+    if(!w.player.visor) {
+      for(const [p,size,col,strength,blink] of this.lamps) {
+        const power=blink && Math.sin(time*4)<-.4?.18:1;
+        if(cam.visible(...p,size)) s.add(...p,size,col,strength*power*.55,1,.21,.012);
+      }
+      for(let i=0;i<w.actor_count;i++) {
+        const a=w.actors[i],p=a.pos;
+        if(a.hp<=0 || !a.visible) continue;
+        if(a.kind===K.RELAY||a.kind===K.JAMMER) s.add(p.x,p.y+1.35,p.z+.59,.94,signal,.3,1,.11,.015);
+        if(a.kind===K.DRONE) s.add(p.x,p.y-.25,p.z,.8,signal,.32,1);
+        if(walker(a.kind)){
+          const facing=Math.sin(a.angle)*(c[0]-p.x)-Math.cos(a.angle)*(c[2]-p.z);
+          if(facing>0)s.add(p.x+.32*Math.sin(a.angle),p.y+2.18,p.z-.32*Math.cos(a.angle),.36,a.kind===K.DIRECTOR?blue:signal,.34,1,.12,.007);
+        }
+        if(a.kind===K.GUIDE_BOT)s.add(p.x,p.y+1.1,p.z+.46,.62,safe,.55,1,.22,.02);
+      }
+      if(w.done===w.total && w.mission) {
+        const p=w.extract;
+        for(let i=0;i<19;i++) {
+          const t=wrap(time*.52+i/19,1);
+          s.add(p.x+t*t*3,p.y+4*t,p.z,.62+t,safe,.19*(1-t),3);
+        }
+      }
+    }
+    this.electric(s,cam,dt,reduced);
+    s.draw(cam,true);
+  }
+
+  gun(p,cam,scopeFraction) {
+    const k=p.weapon;
+    const kick=p.kick, bounce=clamp(p.speed*.3);
+    const weaponMove=this.w.time;
+    const bob=Math.cos(p.walk*2)*.005*bounce-.004*Math.sin(weaponMove*1.8);
+    const reload=p.reload>0?Math.sin(Math.PI*p.reload/p.reload_time):0;
+    const changing=Math.sin(Math.PI*clamp(p.switch_time/.48));
+    const tuck=reload*.14+changing*.23;
+    const narrow=clamp(cam.aspect/1.49,.55,1);
+    const lateral=.014*bounce*Math.sin(p.walk)+.003*Math.cos(weaponMove*1.35);
+    const mount=compose(
+      translate((k===3?.105:.147)*narrow+lateral, (k===3?-.131:-.195)+bob-tuck, (k===3?-.56:-.515)+kick*1.61),
+      rotateY((k===3?.172:.252)*narrow+reload*.37),
+      rotateX(kick*2.1+.024+reload*.79+scopeFraction*.077),
+      rotateZ(-.038+lateral*1.34-reload*.74+changing*.52)
+    );
+    weaponPieces(this.mesh,k,mount,true,this.boltTime);
+  }
+
+}
+
+export function actorPieces(m,a,cam,level,time){
+  const p=a.pos, k=a.kind;
+  const walking=walker(k);
+  if(!cam.visible(p.x,p.y+1.23,p.z,2.52))return;
+  if(a.hp<=0&&!walking)return;
+  const heat=a.hp<=0?.17:k===K.GUIDE_BOT?.67:.99;
+  if(!walking) {
+    const t=time;
+    const yaw=k===K.DRONE?t*.87:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
+    const power=k===K.DRONE?.94:k===K.GUIDE_BOT?.67:k===K.DISK||k===K.CELL?.51:0;
+    const drift=k===K.GUIDE_BOT?.055*Math.sin(t*2.7):0;
+    m[actorModels[k]].add(pose(p.x,p.y+drift,p.z,yaw),0,power);
+    return;
+  }
+  const distance=Math.hypot(p.x-cam.eye[0],p.z-cam.eye[2]);
+  const lod=distance*cam.tan>[12,20,32][level];
+  const add=(name,matrix)=>m[name].add(matrix,k,heat);
+  const t=clamp(a.down*1.52),fold=t*t*(3-2*t);
+  const stride=a.draw*(1-fold),motion=Math.sin(a.stride)*stride;
+  const height=1.159-.724*fold-.054*stride*Math.abs(Math.sin(a.stride));
+  const base=pose(p.x,p.y,p.z,-a.angle);
+  const root=mul(base,translate(0,height-1.159,0));
+  const tracking=a.visible&&a.suspicion>.9&&a.hp>0;
+  const pitch=tracking?Math.atan2(cam.eye[1]-p.y-1.65,distance):0;
+  const body=compose(root,translate(0,1.21,0),rotateY(motion*.063),
+    rotateX(pitch*.39-.053*stride-fold*.63),translate(0,-1.21,0));
+  if(lod&&!fold){
+    add('unit_far',body);
+    for(const s of [-1,1]) {
+      const pivot=mul(base,translate(s*.183,1.115,0));
+      add('track_far',mul(pivot,rotateX(s*motion*.33)));
+    }
+    return;
+  }
+  add(actorModels[k],body);
+  add('sensor',compose(body,translate(0,2.18,-.045),
+    rotateX(pitch*.55-.49*fold),rotateY(Math.sin(time*.83+a.phase)*.24*(1-a.suspicion))));
+  for(const s of [-1,1]){
+    const phase=s*Math.sin(a.stride);
+    const bend=Math.max(0,s*Math.cos(a.stride))*.59*stride;
+    const swing=phase*.42*stride;
+    const thigh=compose(base,translate(.182*s,height,0),rotateX(swing+.28*bend+1.24*fold));
+    add('drive',thigh);
+    const knee=compose(thigh,translate(0,-.542,0),rotateX(-bend-2.38*fold));
+    add('strut',knee);
+    const ready=s===1&&tracking;
+    const actuator=compose(body,translate(.513*s,1.816,0),
+      rotateZ(s*.117),rotateX(ready?.99:-s*motion*.27-.13+.31*fold));
+    add('actuator',actuator);
+    const angle=ready?.59+pitch*.61:.52+.13*s*motion+.67*fold;
+    add(s===1?'emitter':'claw',compose(actuator,translate(0,-.405,0),rotateX(angle)));
+  }
+}
+
+export function weaponPieces(mesh,k,mount,held=false,boltTime=2){
+    if(k===3){mesh.pistol.add(mount);return;}
+    mesh['stock'+k].add(mount);
+    mesh.scope.add(mount);
+    if(held) mesh.hand.add(mount);
+    if(k!==2) {
+      const amount=held && boltTime<.55?Math.sin(boltTime/.55*Math.PI):0;
+      mesh.bolt.add(compose(mount,translate(0,0,amount*.076),rotateZ(amount*1.07)));
+    }
+}

@@ -112,7 +112,7 @@
   .operator h2{font-size:24px}
 }
 body.in-match[data-screen="film"] #screen,body[data-screen="film"] #screen{background:transparent}
-body[data-screen="film"] #optics,body[data-screen="film"] #readouts{display:none}
+body[data-screen="result"] #optics,body[data-screen="film"] #optics,body[data-screen="film"] #readouts{display:none}
 body[data-screen="film"] #caption{bottom:max(10vh,calc(env(safe-area-inset-bottom) + 1.8em));max-width:85vw}
 .film{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:space-between;padding:var(--top) var(--right);
   background:linear-gradient(to bottom,#06111c90,transparent 23%,transparent 68%,#030f17a6);}

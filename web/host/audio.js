@@ -123,7 +123,7 @@ export class Mixer {
         if(name==='music/homecoming'&&(this.ending===K.WON||this.screen==='film'))this.layer('score','music/nord');
       }
     };
-    const elapsed=name==='music/deadline'?this.countdown||0:0;
+    const elapsed=name==='music/deadline'?this.countdown||0:name==='music/homecoming'?this.filmOffset||0:0;
     layer.began=c.currentTime-elapsed;
     src.start(c.currentTime,Math.min(elapsed,buffer.duration));
     this.update();
@@ -136,7 +136,7 @@ export class Mixer {
     } else if(this.screen==='result'){
       track=this.ending===K.WON?this.mission===5?'music/homecoming':'music/nord':'theme';
     } else if(this.screen==='archive')track=missionTrack(this.archiveNo);
-    if(this.screen==='film')track='music/homecoming';
+    if(this.screen==='film')track=this.filmPaused?null:'music/homecoming';
     if(this.options.music===0||this.screen==='loading'||this.urgent&&this.screen==='pause')track=null;
     this.layer('score',track,!['music/homecoming','music/deadline'].includes(track));
   }
@@ -157,7 +157,20 @@ export class Mixer {
     mix(this.layers.pier?.fader,playing?.31*duck:0,.14);
     if(!playing)mix(this.layers.rotor?.fader,0,.06);
   }
+  holdFilm(value){
+    this.filmPaused=value;
+    this.radio.pause(value);
+    const score=this.layers.score;
+    if(value&&score?.name==='music/homecoming'&&score.src){
+      this.filmOffset=Math.max(0,this.ctx.currentTime-score.began);
+    }
+    this.selectScore();
+    this.update();
+  }
   show(screen){
+    if(screen==='film'||screen==='loading'){
+      this.filmPaused=false;this.filmOffset=0;
+    }
     if(screen!=='play'&&this.screen==='play'&&!['result','film'].includes(screen)){
       for(const src of this.sources)src.stop();
     }

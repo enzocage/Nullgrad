@@ -40,27 +40,6 @@ void main() {
         float band=smoothstep(-.045,.016,h)*exp(-6.*abs(h))*(.21+curtain*.78)*ribbon;
         base+=mix(vec3(.12,.95,.68),vec3(.5,.31,.79),s(3.2*h))*band*night*.98;
     }
-    if(ray.y<-.001){
-        // The ocean is intersected analytically. Writing depth clips the
-        // submerged part of islands, hulls and scattered pack ice.
-        float dist=(-.45-eye.y)/ray.y;
-        vec3 p=eye+dist*ray;
-        vec2 v=p.xz*vec2(.006,.021);
-        vec3 wave=texture(fields,v+vec2(time*.0011,-time*.0028)).rgb;
-        float ripples=texture(fields,v*3.+vec2(.0,time*.006)).b;
-        float highlight=pow(s(dot(normalize(vec3(ray.x,-ray.y,ray.z)),sun)),28.);
-        vec3 sea=mix(vec3(.055,.155,.19),vec3(.26,.39,.45),wave.r*.89+ripples*.24);
-        sea*=1.-.67*night;
-        sea+=sunlight*highlight*(.43+.72*smoothstep(.52,.86,ripples+wave.r*.27));
-        sea+=vec3(.25,.32,.34)*pow(s(wave.r+.24*ripples),5.)*(1.-night*.74);
-        sea=mist(ray,dist*.92,p,sea);
-        sea=mix(sea,air,smoothstep(330.,1200.,dist));
-        base=mix(sea,base,smoothstep(1330.,2280.,dist));
-        float z=dist*dot(ray,forward);
-        gl_FragDepth=s((2800.-2800.*.07/z)/(2800.-.07));
-    } else {
-        gl_FragDepth=1.;
-    }
     if(thermal>0.5) base=vec3(.055,.087,.095)*(.55+base.r*.66);
     outPixel=vec4(finish(base),1.);
 }

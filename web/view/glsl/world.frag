@@ -60,15 +60,7 @@ void main(){
     float broad=texture(fields,plane*0.013).r;
     float mid=texture(fields,plane*0.071).g;
     float rough=fine.b-0.5;
-    if(surface==8){
-        float spray=texture(fields,extra).a;
-        if(spray<0.32) discard;
-        ao=0.69+extra.y*0.31;
-        float tip=smoothstep(.04,.78,extra.y);
-        float frost=smoothstep(.47,.86,spray+rough*.14+max(0.,n.y)*.07+tip*.14-.08);
-        albedo=mix(color*(0.73+spray*.4),SNOW*.89,frost);
-        n=normalize(n+vec3(rough*0.6,0.15,fine.g-0.5));
-    } else if(surface==20){
+    if(surface==20){
         vec2 xz=position.xz;
         vec3 fleck=texture(fields,xz*0.058+vec2(broad)*0.03).rgb;
         float trail=road(xz,fleck.g-0.56);
@@ -193,7 +185,6 @@ void main(){
         vec3 ambient=shade*ao;
         lit=albedo*ambient;
         lit+=sunlight*(albedo*diffuse*.92+shine+spec)*visibility*mix(.44,1.,ao);
-        if(surface==8) lit+=sunlight*.085*s(dot(ray,sun))*visibility;
         lit+=sky*rim*metallic*.36*ao;
         if(surface==3 || surface==13) lit+=color*0.35;
     }
@@ -203,7 +194,7 @@ void main(){
         float charge=1.-smoothstep(.0,.13,abs(arrival-gridTime));
         lit+=charge*vec3(.04,.31,.26)*(.24+.76*mid);
     }
-    if(sector==6. && !hand && surface!=11 && surface!=22 && surface!=8) {
+    if(sector==6. && !hand && surface!=11 && surface!=22) {
         vec3 win=position-vec3(1.11,1.84,.39);
         vec3 light=position-vec3(-2.44,2.35,.86);
         vec3 fence=position-vec3(position.x>-.95?.185:-3.445,1.29,5.2);

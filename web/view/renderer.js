@@ -25,11 +25,18 @@ export class Renderer {
     this.surfaces=texture(gl,assets.texture);
     this.program=new Program(gl,sources,'world.vert','world.frag');
     this.depth=new Program(gl,sources,'world.vert','depth.frag');
+    this.foliage=new Program(gl,sources,'world.vert','spruce.frag');
+    this.water=new Program(gl,sources,'water.vert','water.frag');
     this.sky=new Program(gl,sources,'sky.vert','sky.frag');
     this.sprites=new Sprites(gl,new Program(gl,sources,'sprite.vert','sprite.frag'));
     this.mesh={};
+    // Draw the two large ground surfaces early. Opaque roofs and walls
+    // then mask needles and the sky before their fragment work starts.
+    this.mesh.terrain=null;this.mesh.yard=null;this.mesh.cottage=null;
     for(const [name,model] of assets.models) if(name!=='mountains') this.mesh[name]=new Mesh(gl,model);
     this.mesh.mountains=new Mesh(gl,assets.models.get('mountains'));
+    this.foliage.use().int('fields',0);
+    this.water.use().int('fields',0);
     this.program.use().int('shadows',1);
     this.depth.use().int('fields',0);
     this.sky.use().int('fields',0);
@@ -141,7 +148,8 @@ export class Renderer {
   flush(program,cam=null) {
     for(const name in this.mesh) {
       const m=this.mesh[name];
-      if(!m.used) continue;
+      if(!m?.used)continue;
+      if(program===this.program&&(name==='fir'||name==='fir_far'))continue;
       this.stats.triangles+=m.draw(program,cam);
       this.stats.calls+=m.batches;
     }
@@ -158,7 +166,36 @@ export class Renderer {
     program.f('thermal',this.w.player.visor);
   }
   event(e){ this.stage.event(e); }
-  draw(dt,lens=null) {
+  backdrop(cam){
+    const gl=this.gl;
+    const trees=this.foliage;
+    if(this.mesh.fir.used||this.mesh.fir_far.used){
+      this.common(trees,cam);
+      trees.mat('clip',cam.matrix);
+      for(const m of [this.mesh.fir,this.mesh.fir_far]){
+        if(!m.used)continue;
+        this.stats.triangles+=m.draw(trees,cam);
+        this.stats.calls+=m.batches;
+      }
+    }
+    // A real sea plane writes hardware depth. Only pixels left beyond
+    // ridges, trees and sea run the atmospheric shader.
+    gl.bindVertexArray(null);
+    if(this.w.mission!==6){
+      this.common(this.water,cam);
+      this.water.mat('clip',cam.matrix);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      this.stats.calls++;this.stats.triangles+=2;
+    }
+    this.common(this.sky,cam);
+    this.sky.v('forward',cam.F);
+    this.sky.v('right',cam.R);
+    this.sky.v('up',cam.U);
+    this.sky.pair('slopes',cam.tx,cam.tan);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    this.stats.calls++;this.stats.triangles++;
+  }
+  draw(dt,lens=null,masked=false) {
     const gl=this.gl;
     const w=this.w, p=w.player, main=this.program;
     this.stats.calls=0; this.stats.triangles=0;
@@ -166,12 +203,13 @@ export class Renderer {
     const cam=lens||this.view();
     this.cam=cam;
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    this.common(this.sky,cam);
-    this.sky.v('forward',cam.F);
-    this.sky.v('right',cam.R);
-    this.sky.v('up',cam.U);
-    this.sky.pair('slopes',cam.tx,cam.tan);
-    gl.drawArrays(gl.TRIANGLES,0,3);
+    const crop=masked&&this.zoomFraction>.82&&p.weapon!==3;
+    if(crop){
+      // The outside of the opaque scope is never exposed by the HUD.
+      const half=Math.ceil(Math.min(this.width,this.height)*.48);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(this.width/2-half,this.height/2-half,half*2,half*2);
+    }
     this.common(main,cam);
     main.mat('clip',cam.matrix);
     main.mat('sunClip',this.light);
@@ -181,6 +219,7 @@ export class Renderer {
     main.int('weaponView',0);
     this.stage.scene(cam);
     this.flush(main,cam);
+    this.backdrop(cam);
     this.stage.particles(this.sprites,cam,dt,this.reduced);
     if(!lens&&this.zoomFraction<.39 && !this.hideWeapon){
       gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -192,6 +231,7 @@ export class Renderer {
       this.stage.gun(p,cam,this.zoomFraction);
       this.flush(main);
     }
+    if(crop)gl.disable(gl.SCISSOR_TEST);
     return cam;
   }
 }

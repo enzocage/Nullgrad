@@ -51,7 +51,12 @@ class Game {
       }
     });
     // The first user gesture unlocks sound, including on iOS.
-    window.addEventListener('pointerdown',()=>this.audio.unlock(),{passive:true,capture:true});
+    window.addEventListener('pointerdown',event=>{
+      // WebKit can deliver a synthetic mouse click after a finger tap.
+      // Only a physical pointer-down should change the control hints.
+      if(event.pointerType)this.input.touch=event.pointerType!=='mouse';
+      this.audio.unlock();
+    },{passive:true,capture:true});
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){
         this.pause();
@@ -199,7 +204,6 @@ class Game {
     }
     this.audio.unlock();
     this.audio.cue(['start','training','again','next'].includes(id)?1:0,.51);
-    if(event?.pointerType)this.input.touch=event.pointerType!=='mouse';
     if(['home','again','cancel'].includes(id))this.closeDialog();
     switch(id){
       case 'offline':this.offline.install();break;
@@ -347,7 +351,7 @@ class Game {
   }
   resize(){
     if(this.screen==='armory'||this.screen==='robots'){this.redrawTable?.();return;}
-    if(this.screen==='film'&&this.renderer&&!this.lost){
+    if((this.screen==='film'||this.screen==='result'&&this.renderer?.w!==this.w)&&this.renderer&&!this.lost){
       this.renderer.resize(field.clientWidth,field.clientHeight);
       this.renderer.endFrame(this.filmTime);return;
     }
@@ -394,6 +398,9 @@ class Game {
     this.show('play');
     this.input.start(this.w.player);
     this.resize();
+    // Supply a complete first frame before the caption clock starts.
+    const r=this.renderer;
+    this.hud.draw(this.w,r.draw(0,null,true),r.zoomFraction,0);
     this.last=0;this.samples=0;this.elapsed=0;this.warmup=7;
     this.raf=requestAnimationFrame(this.run);
   }
@@ -453,7 +460,7 @@ class Game {
       }
       this.w=w;
       this.audio.pulseAt(w);
-      const cam=r.draw(dt);
+      const cam=r.draw(dt,null,true);
       this.hud.draw(w,cam,r.zoomFraction,dt);
       if(w.state!==K.PLAY){
         this.input.stop();
@@ -518,13 +525,14 @@ class Game {
   }
   freezeFilm(){
     this.filmPaused=!this.filmPaused;
-    this.audio.radio.pause(this.filmPaused);
+    this.audio.holdFilm(this.filmPaused);
     screens.filmProgress(this.filmTime,this.filmPaused);
   }
   finishFilm(skipped=false){
     cancelAnimationFrame(this.raf);
     const radio=this.audio.radio;
     if(skipped||radio.paused)radio.clear();
+    if(this.filmPaused)this.audio.holdFilm(false);
     if(this.filmReturn==='archive')this.show('archive');
     else this.show('result');
   }

@@ -22,7 +22,16 @@ export class Offline {
       const reg=await navigator.serviceWorker.getRegistration(new URL('../',import.meta.url));
       if(reg?.active?.scriptURL===new URL('../sw.js',import.meta.url).href){
         this.ready=true;
-        this.refresh();
+        const notify=()=>{
+          if((reg.waiting||reg.installing)?.state==='installed'){
+            this.message='Update gespeichert. Schließe alle Tabs mit Nullgrad, um die neue Version zu starten.';
+          }
+          this.refresh();
+        };
+        const watch=()=>reg.installing?.addEventListener('statechange',notify);
+        reg.addEventListener('updatefound',watch);
+        watch();
+        notify();
       }
     }catch{this.supported=false;this.refresh();}
   }
@@ -38,7 +47,7 @@ export class Offline {
       !this.supported?'Offline-Speichern benötigt HTTPS oder localhost und Browserzugriff auf Speicher.':
       this.ready?'Alle Einsätze, Modelle, Stimmen und Musik sind auf diesem Gerät gespeichert.':
       this.busy?'Lass dieses Fenster bis zum Ende des Downloads geöffnet.':
-      'Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 15 MB).');
+      'Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 16 MB).');
   }
   async install(){
     if(!this.supported||this.busy||this.ready)return;

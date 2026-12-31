@@ -11,7 +11,7 @@ function aim(eye,point,tan,aspect){
   const [x,y,z]=point.map((n,j)=>n-eye[j]);
   return camera(eye,Math.atan2(x,-z),Math.atan2(y,Math.hypot(x,z)),tan,aspect);
 }
-// The hand-made code uses the same three offsets and lengths as
+// Each lamp uses the same three offsets and lengths as
 // the radio foley in models/sounds.blood.
 export function lightCode(t){
   const elapsed=t-start;

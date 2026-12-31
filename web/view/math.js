@@ -46,25 +46,28 @@ export function perspective(tan,aspect,n,far) {
   return [f/aspect,0,0,0, 0,f,0,0, 0,0,z,-1, 0,0,2*n*far/(n-far),0];
 }
 
-export function camera(eye,yaw,pitch,tan,aspect) {
+export function camera(eye,yaw,pitch,tan,aspect,roll=0) {
   const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.sin(pitch),v=Math.cos(pitch);
-  const F=[s*v,u,-c*v], R=[c,0,s], U=[-s*u,v,c*u];
+  // Roll around the viewing ray. The reticle stays on the Blood ray
+  // even when sighting a drone at the zenith.
+  const a=Math.sin(roll),b=Math.cos(roll);
+  const F=[s*v,u,-c*v], R=[c*b-s*u*a,v*a,s*b+c*u*a], U=[-s*u*b-c*a,v*b,c*u*b-s*a];
   const view=[R[0],U[0],-F[0],0, R[1],U[1],-F[1],0, R[2],U[2],-F[2],0,
     -dot(R,eye),-dot(U,eye),dot(F,eye),1];
   const matrix=mul(perspective(tan,aspect,0.07,2800),view);
   const tx=tan*aspect, rx=Math.sqrt(1+tx*tx), ry=Math.sqrt(1+tan*tan);
   return {
-    eye,yaw,pitch,F,R,U,matrix,tan,tx,aspect,
+    eye,yaw,pitch,roll,F,R,U,matrix,tan,tx,aspect,
     visible(x,y,z,radius) {
       x-=eye[0]; y-=eye[1]; z-=eye[2];
       const d=x*F[0]+y*F[1]+z*F[2];
-      return d+radius>0 && Math.abs(x*c+z*s)<tx*d+rx*radius &&
-        Math.abs(x*U[0]+y*v+z*U[2])<tan*d+ry*radius;
+      return d+radius>0 && Math.abs(x*R[0]+y*R[1]+z*R[2])<tx*d+rx*radius &&
+        Math.abs(x*U[0]+y*U[1]+z*U[2])<tan*d+ry*radius;
     },
     project(x,y,z) {
       const px=x-eye[0],py=y-eye[1],pz=z-eye[2];
       const d=px*F[0]+py*F[1]+pz*F[2];
-      return [(px*c+pz*s)/(tx*d),(px*U[0]+py*v+pz*U[2])/(tan*d),d];
+      return [(px*R[0]+py*R[1]+pz*R[2])/(tx*d),(px*U[0]+py*U[1]+pz*U[2])/(tan*d),d];
     },
   };
 }

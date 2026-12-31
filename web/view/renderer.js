@@ -150,9 +150,11 @@ export class Renderer {
     const p=this.w.player;
     const base=0.522*Math.max(1,Math.min(1.54,1.06/this.aspect));
     const o=this.w.ops;
-    if(o?.lens)return camera(xyz(o.optic),o.bearing,o.elevation,base/o.zoom,this.aspect);
+    if(o?.lens)return camera(xyz(o.optic),o.bearing,o.elevation,base/o.zoom,this.aspect,!this.reduced&&o.lens===2?o.air.roll:0);
     const zoom=mix(1,p.zoom,this.zoomFraction*this.zoomFraction);
-    return camera(xyz(p.pos),p.look_yaw,p.look_pitch,base/zoom,this.aspect);
+    const roll=this.reduced||p.scoped||this.zoomFraction>.01?0:
+      Math.sin(p.walk)*p.speed*.00096*(1-p.stance*.34)*Math.cos(p.look_pitch);
+    return camera(xyz(p.pos),p.look_yaw,p.look_pitch,base/zoom,this.aspect,roll);
   }
   flush(program,cam=null) {
     for(const name in this.mesh) {

@@ -199,6 +199,7 @@ const daten=[
 ];
 const touch=[
   ['Kit','Tap the pack for special ammo, field tools and optics. Use two fingers to zoom.'],
+  ['Scout drone','Drag left to fly and right to pan. Hold the up or down arrow to adjust altitude. Tap Recall to return.'],
   ['Action button','Use ladders, move wrecks, disarm mines or access a machine. Tap again to let go.'],
   ['Drag left','Move. Drag farther to sprint.'],
   ['Tap left','Crouch or stand. When scoped, lower the rifle.'],
@@ -215,6 +216,7 @@ const touch=[
 const keyboard=[
   ['E · N','Use the nearest object, climb, drag or hack. N transfers between safe pads.'],
   ['B · V · J','Binoculars, pilot drone or cycle hacked cameras. Fire or aim to exit.'],
+  ['E · C','In flight, climb or descend. Steer with W A S D, rotate the camera with the mouse.'],
   ['H · Y','Scan for 6 s or cycle scope zeroing up to 400 m.'],
   ['3 · 4','Select payload A or B. Repeat for standard ammo.'],
   ['5 · 6','Patch or set up an emitter. Tag a unit, aim at it and press 6 to link. Fire both or press 6 again.'],
@@ -233,6 +235,7 @@ const keyboard=[
 ];
 const beruehrung=[
   ['Kit','Spezialmunition, Ausrüstung und Optik im Rucksack. Mit zwei Fingern zoomen.'],
+  ['Spähdrohne','Links ziehen zum Fliegen, rechts zum Schwenken. Pfeil halten für die Höhe. Mit Einholen zurück.'],
   ['Aktion','Leiter nutzen, Wracks ziehen, Minen entschärfen oder Maschinen hacken. Erneut tippen zum Loslassen.'],
   ['Links ziehen','Gehen. Weiter ziehen zum Sprinten.'],
   ['Links tippen','In die Hocke gehen oder aufstehen. Im Visier zurück zur Übersicht.'],
@@ -249,6 +252,7 @@ const beruehrung=[
 const tastatur=[
   ['E · N','Benutzen, klettern, ziehen oder hacken. Mit N zwischen gesicherten Punkten wechseln.'],
   ['B · V · J','Fernglas, eigene Drohne oder gekaperte Kameras. Mit Feuer oder Zielen zurück.'],
+  ['E · C','Im Flug steigen oder sinken. Mit W A S D steuern und die Kamera mit der Maus schwenken.'],
   ['H · Y','6 Sekunden scannen oder Visier bis 400 m einstellen.'],
   ['3 · 4','Spezialmunition A oder B laden. Erneut drücken für Standard.'],
   ['5 · 6','Heilen oder Sender aufstellen. Markierte Einheit anvisieren und mit 6 koppeln. Gemeinsam feuern oder erneut 6 drücken.'],

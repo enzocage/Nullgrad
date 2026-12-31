@@ -360,6 +360,8 @@ pub const ARC: u32 = 2097152
 pub const EMITTER: u32 = 4194304
 pub const BAIT: u32 = 8388608
 pub const TRAVEL: u32 = 16777216
+pub const ASCEND: u32 = 33554432
+pub const DESCEND: u32 = 67108864
 
 pub const CAMERA: u32 = 14
 pub const TURRET: u32 = 15
@@ -488,6 +490,29 @@ pub struct Charge {
     pub sync: u32 = 0
 }
 
+/// The flight controller and the stabilised optical head have separate
+/// targets. Save both so restoring a tab never restarts a climb or a pan.
+@repr(C)
+@derive(Copy)
+pub struct Aircraft {
+    pub velocity: Point = Point {}
+    pub height: f32 = 13.0
+    pub agl: f32 = 0.0
+    pub target_yaw: f32 = 0.0
+    pub target_pitch: f32 = 0.0
+    pub target_zoom: f32 = 1.0
+    pub mount: f32 = 0.0
+    pub pan: f32 = 0.0
+    pub tilt: f32 = 0.0
+    pub roll: f32 = 0.0
+    pub lift: f32 = 0.0
+    pub strength: f32 = 1.0
+    pub contact: f32 = 0.0
+    pub shadow: f32 = 0.0
+    pub probe: f32 = 0.0
+    pub elapsed: f32 = 0.0
+}
+
 @repr(C)
 pub struct Operations {
     pub systems: [Systems; 96] = [Systems {}; 96]
@@ -560,6 +585,8 @@ pub struct Operations {
     pub falling: f32 = 0.0
     pub drop_from: f32 = 0.0
     pub disabled_at: f32 = 0.0
+    pub air: Aircraft = Aircraft {}
+    pub motors: [Point; 96] = [Point {}; 96]
 }
 
 @repr(C)

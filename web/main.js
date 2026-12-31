@@ -621,7 +621,7 @@ class Game {
       const {forward,right,buttons,dx,dy,zoom,assist}=input;
       const substeps=Math.max(1,Math.ceil(dt*60-.025));
       for(let j=0;j<substeps;j++){
-        const held=buttons&(K.RUN|K.STEADY);
+        const held=buttons&(K.RUN|K.STEADY|K.ASCEND|K.DESCEND);
         if(!this.advance(dt/substeps,j?0:dx,j?0:dy,forward,right,j?held:buttons,j?0:zoom,assist))break;
       }
       this.present(dt);

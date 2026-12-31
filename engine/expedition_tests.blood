@@ -188,3 +188,58 @@ test "a barrage targets the last sighting and roofs intercept the blast" {
         else { assert w.player.hp < 20.0 }
     }
 }
+test "a scout slides along a wall, respects low ceilings and cannot fly through a guard" {
+    let w = World {}
+    begin(mut w,6,0,0)
+    w.prop_count = 2
+    w.site.solids = 2
+    let pos = point(0.0,land(6,0.0,0.0)+13.0,0.0)
+    w.ops.optic = pos
+    w.ops.bearing = 0.0
+    w.props[0] = Prop { solid: 1, pos: point(2.0,pos.y-8.0,0.0), half: point(0.3,18.0,26.0) }
+    w.props[1] = Prop { solid: 1, pos: point(0.0,pos.y+2.0,0.0), half: point(30.0,0.35,30.0) }
+    let peak = 0.0f32
+    for i in 0..52 {
+        pilot_scout(mut w,Input { forward: 1.0, right: 1.0, buttons: ASCEND },0.025)
+        peak = std.f32.max(peak,w.ops.air.contact)
+    }
+    assert peak > 0.45
+    assert w.ops.optic.x > 0.8 && w.ops.optic.x < 1.51 && w.ops.optic.z < -6.0
+    assert w.ops.optic.y > pos.y+0.9 && w.ops.optic.y < pos.y+1.86
+    for i in 0..52 { pilot_scout(mut w,Input { right: -1.0 },0.025) }
+    assert w.ops.optic.x < -5.0
+}
+
+test "the scout link warns before Aegis denial and spends its six second penalty only once" {
+    let w = World {}
+    begin(mut w,6,0,0)
+    w.actor_count = 0
+    w.prop_count = 0
+    w.site.solids = 0
+    connect(mut w,2)
+    let p = w.ops.optic
+    spawn_actor(mut w,AEGIS,0,p.x+39.0,p.z,0.0,0.0)
+    for i in 0..24 { remote_view(mut w,Input { dt: 0.025 }) }
+    assert w.ops.lens == 2 && w.ops.air.strength < 0.27
+    w.actors[0].pos.x = p.x+30.0
+    for i in 0..5 { remote_view(mut w,Input { dt: 0.025 }) }
+    assert w.ops.lens == 0 && w.ops.drone > 38.3 && w.ops.drone < 38.4
+    assert w.events[1].kind == ABORT_VIEW && w.events[1].arg == AEGIS
+}
+
+test "a fixed camera pans in its own arc and changes zoom without translating its mount" {
+    let w = World {}
+    begin(mut w,12,0,0)
+    power_down(mut w,installation(w,JAMMER),0,100.0)
+    systems_clock(mut w,0.05)
+    read_service(mut w,installation(w,SERVICE))
+    connect(mut w,3)
+    let eye = w.ops.optic
+    let heading = w.ops.bearing
+    remote_view(mut w,Input { dx: 2.98, dy: 1.9, dt: 0.05 })
+    assert std.f32.abs(delta_angle(w.ops.bearing,heading)) < 0.1
+    for i in 0..64 { remote_view(mut w,Input { forward: 1.0, dt: 0.05, zoom: 0.5 }) }
+    assert w.ops.lens == 3 && gap(eye,w.ops.optic) == 0.0 && w.ops.zoom == 6.0
+    assert std.f32.abs(delta_angle(w.ops.bearing,heading)-2.12) < 0.01
+    assert w.ops.elevation <= 0.531 && w.ops.drone == 45.0
+}

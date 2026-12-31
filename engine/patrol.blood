@@ -62,7 +62,7 @@ priv fn route(w: World, a: Actor) -> Point {
     v
 }
 
-priv fn advance(w: World, a: Actor, index: u64, dt: f32) -> Actor {
+priv fn advance(mut w: World, a: Actor, index: u64, dt: f32) -> Actor {
     let b = a
     let flying = a.kind == DRONE
     let fixed_mount = a.kind == CAMERA || a.kind == TURRET
@@ -75,20 +75,16 @@ priv fn advance(w: World, a: Actor, index: u64, dt: f32) -> Actor {
     }
     let track = w.tactics.linked != 0 && a.investigate > 0.0
     if flying && track {
-        let delta = minus(a.noise,a.pos)
-        let step = times(delta,std.f32.min(1.0,dt*6.2/std.f32.max(1.0,gap(a.noise,a.pos))))
-        goal = plus(a.pos,step)
-        goal.y = approach(a.pos.y,land(w.mission,goal.x,goal.z)+12.5,dt*7.0)
-    } else if flying && w.tactics.linked != 0 {
-        let delta = minus(goal,a.pos)
-        goal = plus(a.pos,times(delta,std.f32.min(1.0,dt*7.4/std.f32.max(0.01,length(delta)))))
+        goal = a.noise
+        goal.y = land(w.mission,goal.x,goal.z)+12.5
     }
     let to = minus(goal,a.pos)
     let dist = std.f32.max(0.001,gap(goal,a.pos))
     let chasing = a.suspicion >= 0.95 && a.visible == 1 && (w.tactics.linked == 0 || w.time-a.last_seen < 0.15)
     let holding = w.ops.systems[index].hunker > 0.0
     let stop = if holding { 0.37f32 } else if chasing { 11.0f32 } else if search { 1.65f32 } else { 0.04f32 }
-    if flying || a.kind == DISK { b.pos = goal }
+    if flying { b.pos = fly_patrol(mut w,index,a,goal,dt) }
+    else if a.kind == DISK { b.pos = goal }
     else if dist > stop && (!chasing || !post) {
         let rush = holding || track && (w.alarm > 0.0 || w.tactics.sweep > 0.0)
         let step = std.f32.min(dist,dt*(if rush { 4.38f32 } else if search { 2.58f32 } else { lane_speed(w,index) }))
@@ -269,7 +265,13 @@ priv fn patrol(mut w: World, dt: f32) {
         a.marked = cool(a.marked,dt)
         a.firing = cool(a.firing,dt)
         a.investigate = cool(a.investigate,dt)
-        if sleeping(w,i) { a.suspicion = 0.0; a.visible = 0; w.actors[i] = a; continue }
+        if sleeping(w,i) {
+            if a.kind == DRONE { w.ops.motors[i] = Point {} }
+            a.suspicion = 0.0
+            a.visible = 0
+            w.actors[i] = a
+            continue
+        }
         if w.ops.systems[i].hunker > 0.0 {
             w.ops.systems[i].hunker = cool(w.ops.systems[i].hunker,dt)
             a.investigate = std.f32.max(a.investigate,w.ops.systems[i].hunker)
@@ -277,7 +279,7 @@ priv fn patrol(mut w: World, dt: f32) {
         }
         if w.tactics.linked != 0 && a.investigate > 0.0 { pursuit(mut w,i,dt) }
         if w.mission >= T3 && w.ops.systems[i].lane != 0 { formation_clock(mut w,i,dt) }
-        if enemy(a.kind) || a.kind == DISK { a = advance(w,a,i,dt) }
+        if enemy(a.kind) || a.kind == DISK { a = advance(mut w,a,i,dt) }
         let sensor = if walker(a.kind) { 2.14f32 } else { target_height(a.kind) }
         let center = plus(a.pos,point(0.0,sensor,0.0))
         // Far-away visibility is cosmetic. Nearby perception always tests

@@ -11,3 +11,4 @@ import './logistics.test.mjs';
 import './expeditions.test.mjs';
 import './t3.test.mjs';
 import './menu.test.mjs';
+import './air.test.mjs';

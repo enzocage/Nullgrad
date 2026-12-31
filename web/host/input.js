@@ -25,7 +25,7 @@ export class Controls {
     field.addEventListener('pointermove',e=>this.move(e));
     field.addEventListener('pointerup',e=>this.up(e,false));
     field.addEventListener('pointercancel',e=>this.up(e,true));
-    field.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='mouse')this.up(e,true);});
+    field.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='mouse'||this.lift.has(e.pointerId))this.up(e,true);});
     field.addEventListener('contextmenu',e=>e.preventDefault());
     field.addEventListener('wheel',e=>{
       if(!this.active)return;
@@ -50,6 +50,7 @@ export class Controls {
   clear(){
     this.keys=new Set();
     this.pointers=new Map();
+    this.lift=new Map();
     this.pinch=null;
     this.mouse=null;
     this.mouseReady=false;
@@ -82,7 +83,8 @@ export class Controls {
     if(e.repeat||this.keys.has(e.code))return;
     if(['Escape','KeyM','KeyP'].includes(e.code)){this.pause();return;}
     this.keys.add(e.code);
-    this.edges|=actionKeys[e.code]||0;
+    const axis=this.ops?.lens===2&&(e.code==='KeyE'?K.ASCEND:e.code==='KeyC'?K.DESCEND:0);
+    this.edges|=axis||actionKeys[e.code]||0;
     if(e.code==='Digit1'&&this.player.weapon===3||e.code==='Digit2'&&this.player.weapon!==3) this.edges|=K.SWAP;
     if(e.code==='Equal'||e.code==='NumpadAdd') this.zoom+=.65;
     if(e.code==='Minus'||e.code==='NumpadSubtract')this.zoom-=.65;
@@ -93,7 +95,18 @@ export class Controls {
     else this.edges|=K[action]||0;
   }
   down(e){
-    if(!this.active||e.target.closest?.('[data-press]'))return;
+    if(!this.active)return;
+    const target=e.target.closest?.('[data-press]');
+    if(target){
+      const action=target.dataset.press;
+      if(this.ops?.lens===2&&(action==='ASCEND'||action==='DESCEND')){
+        e.preventDefault();
+        target.setPointerCapture(e.pointerId);
+        this.lift.set(e.pointerId,K[action]);
+        this.edges|=K[action];
+      }
+      return;
+    }
     this.unlock();
     e.preventDefault();
     const x=e.clientX,y=e.clientY;
@@ -163,7 +176,7 @@ export class Controls {
     }
   }
   up(e,cancel){
-    if(!this.active)return;
+    if(!this.active||this.lift.delete(e.pointerId))return;
     if(e.pointerType==='mouse'){
       if(e.button===0&&this.mouse){
         if(!cancel&&this.mouse.total<=5) {
@@ -183,7 +196,7 @@ export class Controls {
     if(cancel||p.cancel||p.travel>9||Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>9)return;
     const held=performance.now()-p.when;
     if(p.role==='move') {
-      if(p.changed)return;
+      if(p.changed||this.ops?.lens)return;
       if(held>=480)this.edges|=K.PRONE;
       else if(held<340)this.edges|=this.player.scoped?K.ADS:K.CROUCH;
     } else if(this.player.scoped) {
@@ -194,6 +207,11 @@ export class Controls {
     const is=k=>Number(this.keys.has(k));
     let forward=is('KeyW')-is('KeyS'),right=is('KeyD')-is('KeyA');
     let buttons=this.edges;
+    if(this.ops?.lens===2){
+      if(is('KeyE'))buttons|=K.ASCEND;
+      if(is('KeyC'))buttons|=K.DESCEND;
+      for(const lift of this.lift.values())buttons|=lift;
+    }else this.lift.clear();
     const speed=dt*(this.player.scoped?1/this.player.zoom:1)*this.options.sensitivity/100;
     this.dx+=(is('ArrowRight')-is('ArrowLeft'))*speed*1.72;
     this.dy+=(is('ArrowUp')-is('ArrowDown'))*speed*1.13;
@@ -203,7 +221,7 @@ export class Controls {
     for(const p of this.pointers.values()){
       if(p.cancel)continue;
       if(p.role==='move'){
-        if(!p.changed&&p.travel<=9&&performance.now()-p.when>=480){
+        if(!this.ops?.lens&&!p.changed&&p.travel<=9&&performance.now()-p.when>=480){
           buttons|=K.PRONE;p.changed=true;
         }
         const x=p.x-p.x0,y=p.y-p.y0;

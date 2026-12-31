@@ -1,0 +1,180 @@
+namespace nullgrad
+
+@inline priv fn flight_floor(w: World, p: Point) -> f32 {
+    std.f32.max(-0.45,land(w.mission,p.x,p.z))
+}
+
+/// Limit horizontal thrust as a vector. Diagonal commands have the same
+/// speed and stopping distance as a straight approach.
+priv fn thrust(v: Point, command: Point, limit: f32, power: f32, dt: f32) -> Point {
+    let desired = times(command,limit/std.f32.max(1.0,gap(command,Point {})))
+    let change = point(desired.x-v.x,0.0,desired.z-v.z)
+    let factor = std.f32.min(dt/(dt+0.065),power*dt/std.f32.max(0.001,length(change)))
+    plus(v,times(change,factor))
+}
+
+/// Sweep the rotor guard along each axis. A glancing impact cancels
+/// just the normal velocity, so we can slide along a roof or wall.
+priv fn guard_clear(w: World, p: Point, q: Point, r: f32) -> bool {
+    let x0 = std.f32.min(p.x,q.x)-r
+    let x1 = std.f32.max(p.x,q.x)+r
+    let z0 = std.f32.min(p.z,q.z)-r
+    let z1 = std.f32.max(p.z,q.z)+r
+    let y0 = std.f32.min(p.y,q.y)-r*0.68
+    let y1 = std.f32.max(p.y,q.y)+r*0.68
+    let count = if w.site.solids != 0 { w.site.solids } else { w.prop_count }
+    for i in 0..count.to_u64() {
+        let b = w.props[i]
+        if b.solid == 0 || b.pos.x+b.half.x < x0 || b.pos.x-b.half.x > x1 ||
+            b.pos.z+b.half.z < z0 || b.pos.z-b.half.z > z1 ||
+            b.pos.y+b.half.y < y0 || b.pos.y-0.18 > y1 { continue }
+        return false
+    }
+    true
+}
+
+priv fn open_head(mut w: World) {
+    w.ops.air = Aircraft {
+        target_yaw: w.ops.bearing, target_pitch: w.ops.elevation,
+        mount: w.ops.bearing, target_zoom: w.ops.zoom,
+        agl: w.ops.optic.y-flight_floor(w,w.ops.optic)
+    }
+}
+
+/// A critically damped servo with a finite slew rate, integrated using
+/// the implicit spring equation (stable through a long mobile frame).
+priv fn servo(error: f32, speed: f32, freq: f32, limit: f32, dt: f32) -> f32 {
+    let k = 1.0+freq*dt
+    std.f32.clamp((speed+dt*freq*freq*error)/(k*k),-limit,limit)
+}
+
+priv fn gimbal(mut w: World, input: Input, dt: f32) {
+    let fixed = w.ops.lens == 3
+    let a = w.ops.air
+    a.target_zoom = std.f32.clamp(a.target_zoom+input.zoom,1.0,6.0)
+    w.ops.zoom += (a.target_zoom-w.ops.zoom)*dt/(0.088+dt)
+    if std.f32.abs(a.target_zoom-w.ops.zoom)<0.001 { w.ops.zoom = a.target_zoom }
+    let yaw = delta_angle(a.target_yaw+input.dx/w.ops.zoom,a.mount)
+    let arc = if fixed { 2.12f32 } else { std.f32.PI }
+    a.target_yaw = delta_angle(a.mount+std.f32.clamp(yaw,-arc,arc),0.0)
+    let ceiling = if fixed { 0.53f32 } else { std.f32.HALF_PI }
+    a.target_pitch = std.f32.clamp(a.target_pitch+input.dy/w.ops.zoom,-std.f32.HALF_PI,ceiling)
+    let freq = if fixed { 19.0f32 } else { 29.0f32 }
+    let rate = if fixed { 1.78f32 } else { 4.65f32 }
+    let offset = if fixed { delta_angle(a.target_yaw,a.mount)-delta_angle(w.ops.bearing,a.mount) }
+        else { delta_angle(a.target_yaw,w.ops.bearing) }
+    a.pan = servo(offset,a.pan,freq,rate,dt)
+    a.tilt = servo(a.target_pitch-w.ops.elevation,a.tilt,freq,rate*0.77,dt)
+    w.ops.bearing = delta_angle(w.ops.bearing+a.pan*dt,0.0)
+    w.ops.elevation = std.f32.clamp(w.ops.elevation+a.tilt*dt,-std.f32.HALF_PI,ceiling)
+    a.elapsed += dt
+    w.ops.air = a
+}
+
+priv fn pilot_scout(mut w: World, input: Input, dt: f32) {
+    let a = w.ops.air
+    let origin = w.ops.optic
+    let forward = turn(w.ops.bearing,0.0)
+    let side = turn(w.ops.bearing+std.f32.HALF_PI,0.0)
+    let dir = plus(times(forward,input.forward),times(side,input.right))
+    let braking = length(dir) < 0.03
+    let v = thrust(a.velocity,dir,12.8,if braking { 34.0f32 } else { 29.0f32 },dt)
+    let lift = 0.0f32
+    if (input.buttons & ASCEND) != 0 { lift += 1.0 }
+    if (input.buttons & DESCEND) != 0 { lift -= 1.0 }
+    // A brief press makes a useful trim adjustment, holding continues it.
+    if lift != a.lift { a.height += 0.84*lift }
+    a.lift = lift
+    a.height = std.f32.clamp(a.height+dt*lift*7.4,1.5,36.0)
+    let end = plus(origin,times(v,dt))
+    if w.mission >= T3 {
+        end.x = std.f32.clamp(end.x,-300.0,300.0)
+        end.z = std.f32.clamp(end.z,-300.0,300.0)
+    } else {
+        end.x = std.f32.clamp(end.x,-96.0,96.0)
+        end.z = std.f32.clamp(end.z,-99.0,95.0)
+    }
+    let floor = flight_floor(w,end)
+    let error = floor+a.height-origin.y
+    v.y = approach(v.y,std.f32.clamp(error*3.1,-7.8,9.6),dt*22.0)
+    end.y = std.f32.max(floor+0.76,origin.y+v.y*dt)
+    let next = origin
+    let impact = 0.0f32
+    if guard_clear(w,next,point(next.x,end.y,next.z),0.21) { next.y = end.y }
+    else { impact = std.f32.abs(v.y); v.y = 0.0 }
+    if guard_clear(w,next,point(end.x,next.y,next.z),0.21) && next.y >= floor+0.73 {
+        next.x = end.x
+        if std.f32.abs(end.x-origin.x)<0.00001 { v.x = 0.0 }
+    } else { impact = std.f32.max(impact,std.f32.abs(v.x)); v.x = 0.0 }
+    if guard_clear(w,next,point(next.x,next.y,end.z),0.21) && next.y >= floor+0.73 {
+        next.z = end.z
+        if std.f32.abs(end.z-origin.z)<0.00001 { v.z = 0.0 }
+    } else { impact = std.f32.max(impact,std.f32.abs(v.z)); v.z = 0.0 }
+    a.contact = std.f32.max(cool(a.contact,dt*2.7),sat((impact-1.6)/7.0))
+    let bank = -dot(minus(v,a.velocity),side)*0.0018/dt-dot(v,side)*0.0022-a.pan*0.012
+    let buffeting = 0.0016*std.f32.sin(w.time*5.2)*w.wind
+    let roll = std.f32.clamp(bank+buffeting,-0.096,0.096)/w.ops.zoom
+    a.roll += (roll-a.roll)*dt/(0.125+dt)
+    a.velocity = v
+    a.agl = next.y-flight_floor(w,next)
+    w.ops.air = a
+    w.ops.optic = next
+}
+
+priv fn downlink(mut w: World, dt: f32) {
+    let a = w.ops.air
+    let quality = 0.987f32
+    if w.ops.lens == 2 {
+        a.probe = cool(a.probe,dt)
+        if a.probe == 0.0 {
+            a.shadow = if line(w,w.player.pos,w.ops.optic) { 0.0f32 } else { 0.36f32 }
+            a.probe = 0.12
+        }
+        let distance = length(minus(w.ops.optic,w.player.pos))
+        quality -= a.shadow+0.51*fade(45.0,410.0,distance)+0.26*(1.0-fade(0.0,6.0,w.ops.drone))
+        for i in 0..w.actor_count.to_u64() {
+            let b = w.actors[i]
+            if b.kind != AEGIS || b.hp <= 0.0 || sleeping(w,i) { continue }
+            let d = gap(b.pos,w.ops.optic)
+            if d < 33.0 {
+                w.ops.drone = cool(w.ops.drone,6.0)
+                close_feed(mut w,AEGIS)
+                return
+            }
+            quality = std.f32.min(quality,0.08+0.91*fade(33.0,79.0,d))
+        }
+    } else {
+        quality -= 0.14*sat(std.f32.abs(a.pan)*0.58+std.f32.abs(a.tilt)*0.71)
+    }
+    a.strength += (std.f32.clamp(quality,0.055,1.0)-a.strength)*dt/(0.19+dt)
+    w.ops.air = a
+}
+/// Patrol craft lead the moving waypoint. Project the next two seconds of
+/// travel into terrain and building bounds so they climb before a ridge.
+priv fn fly_patrol(mut w: World, i: u64, b: Actor, waypoint: Point, dt: f32) -> Point {
+    let v = w.ops.motors[i]
+    let to = minus(waypoint,b.pos)
+    let top = if b.investigate > 0.0 { 6.2f32 } else { 7.4f32 }
+    v = thrust(v,times(to,2.1/top),top,14.4,dt)
+    let ahead = plus(b.pos,times(v,1.36))
+    let floor = std.f32.max(flight_floor(w,b.pos),flight_floor(w,ahead))
+    let height = std.f32.max(floor+4.0,waypoint.y)
+    let count = if w.site.solids != 0 { w.site.solids } else { w.prop_count }
+    for j in 0..count.to_u64() {
+        let p = w.props[j]
+        if p.solid == 0 || p.pos.y+p.half.y+1.6 < height { continue }
+        if p.pos.x+p.half.x+1.0 < std.f32.min(b.pos.x,ahead.x) || p.pos.x-p.half.x-1.0 > std.f32.max(b.pos.x,ahead.x) ||
+            p.pos.z+p.half.z+1.0 < std.f32.min(b.pos.z,ahead.z) || p.pos.z-p.half.z-1.0 > std.f32.max(b.pos.z,ahead.z) { continue }
+        height = p.pos.y+p.half.y+1.6
+    }
+    v.y = approach(v.y,std.f32.clamp((height-b.pos.y)*2.8,-5.1,7.0),dt*16.0)
+    let next = plus(b.pos,times(v,dt))
+    if !guard_clear(w,b.pos,next,0.65) {
+        v.x = 0.0
+        v.z = 0.0
+        next.x = b.pos.x
+        next.z = b.pos.z
+    }
+    w.ops.motors[i] = v
+    next
+}

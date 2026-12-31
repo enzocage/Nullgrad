@@ -12,7 +12,7 @@ const rounds=()=>[
   [t('Guided','Lenkimpuls'),t('Ignores wind and drop. Lead moving targets.','Unabhängig von Wind und Schwerkraft. Bewegung vorhalten.')],
 ];
 const tools=()=>[
-  [t('Scout drone','Spähdrohne'),'V','FLY',t('45 s flight time. Move to steer. Your body remains in place.','45 s Flugzeit. Per Bewegung steuern. Dein Körper bleibt zurück.')],
+  [t('Scout drone','Spähdrohne'),'V','FLY',t('45 s of flight. Use E and C or the arrows for altitude. Stay in cover.','45 s Flugzeit. Höhe mit E und C oder den Pfeilen regeln. Bleib in Deckung.')],
   [t('Trauma patch','Verband'),'5','PATCH',t('Recovers up to 65 health. No passive healing in T3.','Heilt bis zu 65 Punkte. Keine automatische Heilung in T3.')],
   [t('Sync emitter','Synchronsender'),'6','EMITTER',t('Deploy, aim at a tag, link, then fire together. Use again to fire separately.','Aufstellen, Markierung anvisieren, koppeln und zusammen feuern. Erneut drücken für Einzelfeuer.')],
   [t('Trip sensor','Sensormine'),'7','TRIP',t('Place one proximity charge at your feet to cover a route.','Lege eine Näherungsladung ab, um einen Weg zu sichern.')],

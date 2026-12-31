@@ -43,6 +43,10 @@ const markup=()=>`
     <div class="stealth">${icon('eye')}<span id="alert"></span><span id="visibility"></span><span id="steps"></span></div>
     <div class="topline">${icon('cross')}<strong id="hp"></strong><i class="health"></i></div>
   </div>
+  <div class="altitude">
+    <button data-press="ASCEND" aria-label="${tr('Ascend','Steigen')}"><i></i><kbd>E</kbd></button>
+    <button data-press="DESCEND" aria-label="${tr('Descend','Sinken')}"><i></i><kbd>C</kbd></button>
+  </div>
   <div class="weapon">
     <button class="switch-gun" data-press="SWAP" aria-label="${tr("Switch weapons","Waffe wechseln")}"><strong id="rifle"></strong>${icon('switch')}</button>
     <button class="reload" data-press="RELOAD" aria-label="${tr("Reload","Nachladen")}"><span id="ammo"></span>
@@ -60,6 +64,12 @@ export class Hud {
     this.localize();
     root.addEventListener('click',e=>{
       const key=e.target.closest('button')?.dataset.press;
+      if(key==='ASCEND'||key==='DESCEND'){
+        // Pointer holds are sampled directly. Keyboard and assistive
+        // clicks with no pointer still make one trim adjustment.
+        if(e.detail===0)input.hud(key);
+        return;
+      }
       if(key==='kit'){
         const open=this.el.drawer.hidden;
         this.el.drawer.hidden=!open;
@@ -243,6 +253,7 @@ export class Hud {
     text(e.echo,p.distractions);
     this.linkStatus(w);
     const o=w.ops, use=o.active?prompt(w):'';
+    if(this.root.dataset.optic!==String(o.lens))this.root.dataset.optic=String(o.lens);
     e.kit.hidden=!o.active;
     e.use.hidden=!use;
     if(use){

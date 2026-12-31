@@ -8,14 +8,15 @@ const invalid=()=>{throw Error(tr("Unable to restore this mission.","Dieser Zwis
 const require=condition=>{if(!condition)invalid();};
 const range=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
 
-// Preserve the two pre-T3 layouts without ever trusting an offset or
+// Preserve the earlier layouts without ever trusting an offset or
 // length from local storage. All offsets are in 32-bit words. Static
 // scenery, the itinerary table and the consumed event buffer are omitted.
-const preLink=31712,firstLink=32620;
+const preLink=31712,firstLink=32620,firstTide=98052;
+const modern=v=>v===bytes||v===firstTide;
 function ranges(w,version=bytes){
   const at=v=>v.offset-w.offset;
   const header=[[0,at(w.events[0])-1]];
-  if(version===bytes)return [header,[[at(w.actors[0])-2,at(w.props[0])-at(w.actors[0])+2]],[[at(w.path),at(w.site)-at(w.path)]]];
+  if(modern(version))return [header,[[at(w.actors[0])-2,at(w.props[0])-at(w.actors[0])+2]],[[at(w.path),at(version===firstTide?w.ops.air:w.site)-at(w.path)]]];
   const second=[[at(w.actors[0])-2,2+32*26],[at(w.rounds[0]),12*16],[at(w.pulses[0]),32*11],[at(w.props[0])-1,1]];
   const third=[[at(w.path),154]];
   if(version===firstLink)third.push([at(w.tactics),20+32*6],[at(w.ops)-15,15]);
@@ -56,10 +57,10 @@ function decode(state){
   require(Array.isArray(state?.blocks)&&state.blocks.length===3);
   const buffer=new ArrayBuffer(bytes);
   const w=new World(new Uint32Array(buffer),new Float32Array(buffer),0);
-  require([bytes,preLink,firstLink].includes(state.version));
+  require(modern(state.version)||[preLink,firstLink].includes(state.version));
   for(const [i,parts] of ranges(w,state.version).entries()){
     const n=parts.reduce((sum,[,count])=>sum+count,0);
-    const raw=unpack(state.blocks[i],n*4,state.version===bytes);
+    const raw=unpack(state.blocks[i],n*4,modern(state.version));
     let at=0;
     for(const [index,count] of parts){
       new Uint8Array(buffer,index*4,count*4).set(raw.subarray(at,at+count*4));
@@ -89,8 +90,15 @@ function decode(state){
   require(f.cover_start<=w.prop_count&&w.prop_count<=w.props.length);
   require(w.mission<=5||t.linked===1);
   require(f.mind.every(x=>x.reported<=1&&x.detour>=0&&x.detour<=2&&x.scan<=1));
-  if(state.version===bytes){
+  if(modern(state.version)){
     const o=w.ops;
+    if(state.version===bytes){
+      const a=o.air;
+      require(a.height>=1.5&&a.height<=36&&a.strength>=0&&a.strength<=1&&a.elapsed>=0);
+      require(a.target_zoom>=1&&a.target_zoom<=6&&Math.abs(a.roll)<.2&&a.contact>=0&&a.contact<=1);
+      const safe=v=>v.x*v.x+v.z*v.z<=225&&Math.abs(v.y)<=12;
+      require(safe(a.velocity)&&o.motors.every(safe));
+    }
     require(o.active<=1&&o.lens<=3&&o.camera<=w.actor_count&&!!o.camera===(o.lens===3));
     require(o.zoom>=1&&o.zoom<=14&&o.perks<=63&&o.tools<=63&&o.ammo<3);
     require(o.type_a>=1&&o.type_b>=1&&o.type_a<=K.GUIDED&&o.type_b<=K.GUIDED&&o.type_a!==o.type_b);
@@ -141,7 +149,7 @@ export class Interruption{
   }
   restore(game,entry){
     const w=entry.world;
-    const fresh=game.begin(w.mission,w.player.kit,w.difficulty,!!w.tactics.linked,entry.version===bytes?w.ops:null);
+    const fresh=game.begin(w.mission,w.player.kit,w.difficulty,!!w.tactics.linked,modern(entry.version)?w.ops:null);
     const count=fresh.prop_count;
     require(fresh.actor_count===w.actor_count&&(entry.legacy?fresh.field.cover_start===w.prop_count:count===w.prop_count&&fresh.field.cover_start===w.field.cover_start)&&fresh.total===w.total);
     if(w.mission>=K.T3){

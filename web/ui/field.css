@@ -113,3 +113,13 @@ body.in-match:not([data-screen="play"]) #readouts{display:none}
   .field-kit{top:calc(var(--t) + 40px)}
   #readouts #drawer{grid-template-columns:repeat(3,1fr);top:calc(var(--t) + 84px);max-height:calc(100% - var(--t) - var(--b) - 84px);width:min(456px,100% - var(--r) - var(--l))}
 }
+/* Thumb-operated altitude trim replaces the weapon while piloting. */
+.altitude,#readouts[data-optic="2"] .weapon{display:none}
+#readouts[data-optic="2"] .altitude{display:grid;position:absolute;bottom:var(--b);right:var(--r);gap:4px}
+#readouts .altitude button{width:clamp(54px,7vw,80px);height:clamp(44px,6.6vh,66px);color:var(--mint);background:#071720c9;gap:12px;border-right:2px solid currentColor}
+#readouts .altitude button:after{inset:0}
+#readouts .altitude i{width:11px;height:11px;transform:translateY(3px) rotate(45deg);border:2px solid currentColor;border-width:2px 0 0 2px}
+#readouts .altitude button:last-child i{transform:translateY(-3px) rotate(225deg)}
+#readouts .altitude button:active{color:#fff;background:#1e6057de}
+#readouts .altitude kbd{font:inherit}
+@media (pointer:coarse){#readouts .altitude kbd{display:none}}

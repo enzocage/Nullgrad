@@ -101,3 +101,30 @@ test('The first desktop click arms look silently on start and resume, even witho
     assert.equal(requests,supported?2:1);
   }
 });
+test('Scout trim holds across frames, leaves the stick and camera free and never carries into a stance',()=>{
+  const {c,pointer,read}=setup();
+  c.ops={lens:2};
+  const key=code=>({code,preventDefault(){}});
+  c.key(key('KeyE'),true);
+  assert.equal(read().buttons,K.ASCEND);
+  assert.equal(read().buttons,K.ASCEND);
+  c.key(key('KeyE'),false);
+  c.key(key('KeyC'),true);
+  assert.equal(read().buttons,K.DESCEND);
+  c.ops.lens=0;
+  assert.equal(read().buttons,0);
+  c.key(key('KeyC'),false);
+  c.ops.lens=2;
+  const tap=pointer(744,303,7);
+  tap.target.closest=()=>({dataset:{press:'ASCEND'},setPointerCapture(){}});
+  c.down(tap);c.down(pointer(123,218,2));c.move(pointer(123,182,2));
+  c.down(pointer(499,173,3));c.move(pointer(519,169,3));
+  const move=read();
+  assert.ok(move.dx>0&&move.forward>0&&move.zoom===0);
+  assert.equal(move.buttons,K.ASCEND);assert.equal(read().buttons,K.ASCEND);
+  c.up(tap,true);
+  assert.equal(read().buttons,0);
+  Object.defineProperty(c,'locked',{get(){return false;}});
+  c.down(tap);c.stop();
+  assert.equal(c.lift.size,0);
+});

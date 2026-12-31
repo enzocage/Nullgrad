@@ -149,6 +149,8 @@ export const K = Object.freeze({
   "EMITTER": 4194304,
   "BAIT": 8388608,
   "TRAVEL": 16777216,
+  "ASCEND": 33554432,
+  "DESCEND": 67108864,
   "CAMERA": 14,
   "TURRET": 15,
   "MORTAR": 16,
@@ -467,6 +469,27 @@ export class Charge {
   get through() { return this.u[this.offset+1]; }
   get sync() { return this.u[this.offset+2]; }
 }
+export class Aircraft {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.velocity = new Point(u, f, offset+0);
+  }
+  get height() { return this.f[this.offset+3]; }
+  get agl() { return this.f[this.offset+4]; }
+  get target_yaw() { return this.f[this.offset+5]; }
+  get target_pitch() { return this.f[this.offset+6]; }
+  get target_zoom() { return this.f[this.offset+7]; }
+  get mount() { return this.f[this.offset+8]; }
+  get pan() { return this.f[this.offset+9]; }
+  get tilt() { return this.f[this.offset+10]; }
+  get roll() { return this.f[this.offset+11]; }
+  get lift() { return this.f[this.offset+12]; }
+  get strength() { return this.f[this.offset+13]; }
+  get contact() { return this.f[this.offset+14]; }
+  get shadow() { return this.f[this.offset+15]; }
+  get probe() { return this.f[this.offset+16]; }
+  get elapsed() { return this.f[this.offset+17]; }
+}
 export class Operations {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
@@ -478,6 +501,8 @@ export class Operations {
     this.strike = new Point(u, f, offset+1906);
     this.landing = new Point(u, f, offset+1930);
     this.climb_from = new Point(u, f, offset+1933);
+    this.air = new Aircraft(u, f, offset+1940);
+    this.motors = Array.from({ length:96 }, (_, i) => new Point(u, f, offset+1958+i*3));
   }
   get active() { return this.u[this.offset+1860]; }
   get perks() { return this.u[this.offset+1861]; }
@@ -558,7 +583,7 @@ export class World {
     this.tactics = new Tactics(u, f, offset+21112);
     this.field = new Field(u, f, offset+21132);
     this.ops = new Operations(u, f, offset+21723);
-    this.site = new Site(u, f, offset+23663);
+    this.site = new Site(u, f, offset+23969);
   }
   get mission() { return this.u[this.offset+0]; }
   get difficulty() { return this.u[this.offset+1]; }
@@ -592,4 +617,4 @@ export class World {
   get actor_count() { return this.u[this.offset+572]; }
   get prop_count() { return this.u[this.offset+4317]; }
 }
-export const bytes = 98052;
+export const bytes = 99276;

@@ -18,6 +18,14 @@ Für *Low Tide* erzeugen `models/expeditions.blood` und `engine/low_tide.blood` 
 
 Das WebAssembly-Modul hält Start, Beschleunigung, Dauer und Kontaktpunkt einer Impulskapsel fest. Für die Zeitlupe speichert `web/view/flight.js` zusätzlich die Bewegungen der Maschinen während des Flugs. Der Renderer berechnet daraus eine eigene Kamerafahrt, einschließlich Drehung des Kapselmodells, Lichtbögen und Abschaltbewegung. Die Aufnahme bleibt im Arbeitsspeicher. Es wird kein Bildschirmvideo aufgezeichnet.
 
+## Fernglas und Drohnen
+
+Das Fernglas legt eine Doppelmaske mit umlaufenden Fassungen über die Szene. Die Peilung und die Entfernung folgen dem Strahl des Entfernungsmessers. Die D1-Drohne in `models/devices.blood` hat eigene Rotoren und einen beweglichen Sensorkopf. In der Ferne verwendet sie ein vereinfachtes Modell. Beim Heranzoomen wechselt der Renderer zur detaillierten Geometrie.
+
+![D1 mit vier geschützten Rotoren und schwenkbarer Kamera im Maschinenkatalog](images/d1.webp)
+
+Die Übertragung von Drohnen und Überwachungskameras verwendet einen zusätzlichen WebGL-Durchgang. Die Signalstärke beeinflusst Bildfehler und kurze Tonstörungen. Das HUD bleibt scharf. Bei *Reduce motion* entfallen Bildversatz und Kamerarollen. Die Drehzahl der eigenen Drohne folgt dem Flugzustand. Für die nächstgelegene hörbare Maschine berechnet das Spiel Lautstärke und Stereoposition sowie die Tonhöhenänderung beim Vorbeiflug.
+
 ## Animiertes Titelbild
 
 `web/ui/title.js` zeichnet drei Tiefenebenen Schnee und eine Frequenzkurve. Die Bewegung der Kurve kommt aus den Audiodaten des laufenden Stücks. Eine zweite, kleinere Anzeige sitzt direkt in der Wiedergabetaste. Licht am Sendemast, der Schnitt durch den Schriftzug und die Pfeile der Starttaste bewegen sich in unterschiedlichen Abständen. Bei *Reduce motion* bleiben die Flächen ruhig. Mit dem Wechsel ins Spiel wird der Effekt gestoppt.
@@ -47,6 +55,7 @@ Die fiktiven englischen Stimmen von Enzo Cage und Laura wurden synthetisch erzeu
 | `web/host/story.js` und `web/host/dialogue.js` | Ereignisse, Prioritäten, Zeitmarken, Sprecher und Übersetzungen |
 | `web/assets/audio/foley.mp3` | 20 in Bloodshot erzeugte Geräusche in festen Zeitfenstern |
 | `web/assets/audio/*.mp3` | Weitere Geräusche für Impulse, Schritte, Mechanik, elektrische Entladungen, Wind, Hafen und Rotoren |
+| `web/assets/audio/link.mp3` und `tools/encode-air.sh` | Vier mit Sound erzeugte und geschnittene Start- und Funkgeräusche. `fan.mp3` liefert den Rotor. |
 | `tools/reels.mjs` und `tools/mix.mjs` | Dialogschnitt, Funkrauschen, Pegel und Zeitmarken |
 | `tools/score.mjs` und `tools/encode-field.sh` | Lautstärke, Übergänge, Loops und Kompression |
 

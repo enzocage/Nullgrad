@@ -8,7 +8,9 @@
 
 ## Webfassung starten
 
-Die fertigen Dateien liegen in `web/`. Ab Node.js 20 genügt im Projektordner
+**STRATO und andere Webhoster** · Übertrage den Inhalt des [Ordners dist](dist/) samt Unterordnern und `.htaccess` per SFTP in das Zielverzeichnis deiner Domain. Die `index.html` liegt dort direkt neben `main.js` und `engine.wasm`. Öffne die HTTPS-Adresse im Browser. [Anleitung für STRATO](docs/build.md#upload-zu-strato)
+
+**Lokal** · Öffne die eigenständige `Nullgrad.html` per Doppelklick. Bei den Serverfassungen in `dist/` und `web/` sperrt der Browser das Nachladen von Modulen über `file://`. Für die Entwicklung mit Node.js ab 20 genügt im Projektordner
 
 ```sh
 npm start
@@ -25,6 +27,8 @@ npm start
 ## Der erste Einsatz
 
 **Touch** · Links ziehen bewegt Enzo, rechts ziehen dreht die Kamera. Tippe rechts einmal zum Anvisieren und ein zweites Mal für einen Impuls. Zwei Finger ändern die Vergrößerung. Halte links eine halbe Sekunde still, um dich hinzulegen. Ein Tipp auf den Missionsnamen öffnet die Karte.
+
+**Aufklärung** · Mit `B` öffnest du das Fernglas mit Peilung und Entfernungsmesser. `V` startet die Spähdrohne. Halte `E` zum Steigen oder `C` zum Sinken. Auf dem Handy stehen beide Geräte unter *Kit*. Die Drohne hat 45 Sekunden Flugzeit.
 
 **Maus** · Der erste Linksklick im Spielfeld nach Start oder Pause aktiviert den Blick ohne Schuss. Rechtsklick öffnet das Visier. Der nächste Linksklick feuert. Mit `Z` legst du dich hin, mit `M` öffnest du die Karte. Auf dem Übungsplatz *Firing range* kannst du beides ausprobieren.
 

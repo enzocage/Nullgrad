@@ -8,6 +8,19 @@
 
 Alle Pfade funktionieren relativ zur Startseite, auch unter einem Unterverzeichnis. Der Server muss `.js` als JavaScript, `.wasm` als `application/wasm` und `.webmanifest` als `application/manifest+json` ausliefern. Die beiden `.gz`-Dateien im Modellordner sind bereits komprimiert. Der Lader erkennt auch Dateien, die der Browser anhand eines Content-Encoding-Headers schon entpackt hat.
 
+## Upload zu STRATO
+
+Das Repository [enzocage/Nullgrad](https://github.com/enzocage/Nullgrad) enthält unter [dist](../dist/) den vollständigen Stand für statisches Webhosting. Auf dem Server sind weder Node.js noch ein Build erforderlich.
+
+1. Wähle im STRATO-Kundenbereich das Zielverzeichnis der Domain. Für eine vorhandene Website empfiehlt sich ein eigener leerer Unterordner wie `nullgrad/`. So bleiben deren Startseite und Weiterleitungen erhalten.
+2. Öffne mit einem [SFTP-Client](https://www.strato.de/faq/hosting/dateien-per-sftp-hochladen-welche-einstellungen-sind-noetig/) das gewählte Ziel. Übertrage den **Inhalt** von `dist/` vollständig und mit unveränderten Dateinamen. In der Upload-ZIP liegt die Startseite direkt oben. Entpacke sie vor der Übertragung. Aktiviere bei Bedarf die Anzeige versteckter Dateien für `.htaccess`. Verwende für die Übertragung den Binärmodus.
+3. Rufe die Domain per HTTPS auf, etwa `https://example.org/nullgrad/` bei einem Unterordner. Die Adresszeile muss das Verzeichnis mit der `index.html` treffen. Starte eine Mission und prüfe Musik, Funk und 3D-Darstellung.
+4. Übertrage bei Updates zuerst die Unterordner und Spieldaten, danach die Startdateien und zum Schluss `sw.js`. Schließe bei einer früheren Offline-Installation alle Spieltabs und öffne das Spiel erneut.
+
+Die optionale `.htaccess` enthält Typzuordnungen und Cache-Hinweise. Sichere eine vorhandene Serverkonfiguration, bevor du diese Angaben übernimmst. Meldet der Server HTTP 500 wegen gesperrter Direktiven, teste im eigenen Spielverzeichnis ohne die mitgelieferte `.htaccess`. Für JavaScript-Module muss der Server einen JavaScript-Medientyp liefern. Wenn eine bestehende Website unbekannte Pfade auf ihre eigene Startseite umleitet, prüfe, ob etwa `main.js` tatsächlich JavaScript liefert. [STRATO-Hilfe zur Startdatei](https://www.strato.de/faq/domains/warum-erhalte-ich-bei-der-eingabe-meines-domainnamens-eine-fehlermeldung-oder-die-strato-defaultseite/)
+
+**Erneut erstellen** · `npm run dist` aktualisiert die Offline-Liste, kopiert die Spieldateien und ergänzt `tools/strato.htaccess`. `node tools/dist.mjs --check` prüft die Kopie byteweise. Unbekannte Dateien führen zu einem Hinweis, damit sie vor dem Upload geprüft werden. Keine Zugangsdaten ins Spielverzeichnis legen.
+
 ## Portable Version
 
 `npm run portable` fasst das Spiel unter `target/Nullgrad.html` in einer einzelnen Datei zusammen. Öffne sie mit einem aktuellen Desktopbrowser mit WebGL 2 und Unterstützung für Import Maps. Die Datei enthält die Daten aus `web/`, die Schriften, deren Lizenztexte und die Hinweise zu Blood und Bloodshot. Ein lokaler Server ist für diese Ausgabe entbehrlich. Der Spielstand ist an den Browser und den jeweiligen Speicherort gebunden. Bei deaktiviertem Dateispeicher funktioniert er für die aktuelle Sitzung.
@@ -34,6 +47,7 @@ blood check
 blood test
 npm run assets
 npm run build
+npm run dist
 npm test
 ```
 
@@ -41,7 +55,7 @@ Bei unversionierten Programmnamen entsprechend `clang` und `wasm-ld` einsetzen. 
 
 - `npm run assets` kompiliert `bloodshot.arctic.main` aus [Bloodshot](https://github.com/anomalyco/bloodshot/tree/a252171c624867c5071230551127cd12f63331c1) und `models/*.blood`. `tools/studio.mjs` legt eine isolierte Kopie der Blood-Quellen unter `target/studio/` an. Nur in dieser Kopie ersetzt es die Beispiel- und Kommandozeilenmodule durch den Generator und lässt die nativen Film-Backends aus. Das Original bleibt unverändert.
 - `npm run build` übersetzt `engine/` zu `wasm32-unknown-unknown`. Anschließend generiert `tools/layout.mjs` aus den 32-Bit-Datenstrukturen der Simulation die schreibgeschützten Sichten für JavaScript. Der Lader prüft die Strukturgröße beim Start.
-- `npm run cache` aktualisiert das versionierte Offline-Verzeichnis `web/sw.js`. Beide Builds erledigen dies am Ende. Nach direkten Änderungen unter `web/` und vor dem Paketieren erneut ausführen. Alte Tabs können bis zum Schließen noch den vorherigen Stand halten.
+- `npm run cache` und `npm run dist` aktualisieren das versionierte Offline-Verzeichnis `web/sw.js` und den Upload-Ordner `dist/`. Beide Builds erledigen dies am Ende. Nach direkten Änderungen unter `web/` und vor dem Paketieren erneut ausführen. Alte Tabs können bis zum Schließen noch den vorherigen Stand halten.
 - `npm test` verwendet das ausgelieferte WebAssembly-Modul. Die Routen in `tests/pilot.mjs` und `tests/expedition.mjs` leiten normale Steuerbefehle an das Spiel weiter. Die ersten fünf Missionen und der Übungsplatz werden mit drei verschiedenen Kombinationen aus Waffe und Schwierigkeitsstufe durchgespielt. Weitere Routen prüfen die Einsätze 06–11 und alle vier T3-Gebiete bis zur Abholung. Weitere Tests prüfen Fehlschläge, Dateiformate, Gesten, Speicher und Wiedergabe.
 
 ### Was wo berechnet wird
@@ -52,7 +66,7 @@ Bei unversionierten Programmnamen entsprechend `clang` und `wasm-ld` einsetzen. 
 | Wegpunkte, begehbare Routen und nächste Kurve | `engine/navigation.blood` |
 | Flugbahn, Kollisionsprüfung, Systeme und Abschaltung | `engine/armory.blood`, `engine/combat.blood`, `engine/collision.blood` |
 | Sicht, Schall, Verfolgung und Gegenfeuer | `engine/patrol.blood`, `engine/network.blood`, `engine/formations.blood` |
-| Ausrüstung, Munition und Aufklärung | `engine/gear.blood`, `engine/payloads.blood`, `engine/optical.blood` |
+| Ausrüstung, Munition und Aufklärung | `engine/gear.blood`, `engine/payloads.blood`, `engine/optical.blood`, `engine/aviation.blood` |
 | Hafen, Dächer, Sicherung und Verstärkung | `engine/low_tide.blood`, `engine/vertical.blood`, `engine/dispatch.blood`, `engine/response.blood` |
 | Funk und Zustände | `engine/story.blood`, `engine/types.blood`, `engine/bridge.blood` |
 | Geometrie, Material und Geräuschbank | `models/` |
@@ -82,6 +96,7 @@ node tools/title-test.mjs 1366x768 844x390 390x844
 node tools/title-test.mjs 844x390 320x568 controls
 node tools/mouse.mjs
 node tools/sights.mjs 320x568 844x390
+node tools/aircheck.mjs 844x390 320x568 detail cameras
 node tools/tidecheck.mjs 844x390 320x568 eco
 node tools/tidecheck.mjs 844x390 320x568 eco finale
 node tools/flight.mjs 1:0.5:3.14:3.75
@@ -98,6 +113,7 @@ node tools/apk-test.mjs
 - `title-test.mjs` prüft Musikwechsel, Pausieren, Fortsetzen und die Reaktion des Frequenzbilds auf tatsächliche Audiodaten. `controls` prüft gezielt die beiden Steuerungsansichten und die Rückkehr aus den Einstellungen. `cancel` simuliert einen abgebrochenen ersten Tipp. `layouts` prüft alle 15 Namen mit gespeicherter Einsatzzeit in beiden Menüsprachen.
 - `mouse.mjs` prüft, dass beim Aktivieren der Maus kein Schuss ausgelöst wird.
 - `tidecheck.mjs` prüft die T3-Oberfläche, den Kartenzoom und die Wiederaufnahme des Einsatzes in Mission 12 oder mit `finale` in 15.
+- `aircheck.mjs` prüft den Flug mit Touch und Tasten, Kamerazoom, Höhenregelung, Ton, Pausen und die Fernglasmaske. Mit `detail` fliegt die Drohne hinter die Geländekante und prüft das schwächere Signal. Mit `cameras` lädt der Test einen regulär erspielten Stand am Wartungspult und schwenkt zwei übernommene Kameras.
 - `sights.mjs` prüft Entfernung, Wind, Visier und Zweibein bei laufenden Funksprüchen auf Englisch und Deutsch.
 - `maps.mjs` prüft auf zwölf Bildschirmgrößen, ob die Karte, die Legende und die Tasten in der Pause genug Platz haben.
 - `browser.mjs` lädt das Offline-Paket, schaltet die Netzwerkverbindung im Testbrowser ab, dekodiert die MP3-Dateien und öffnet einen Einsatz.

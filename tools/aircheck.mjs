@@ -12,6 +12,23 @@ const browser=process.env.WEBKIT?await webkit.launch({headless:true,executablePa
 const modes=process.argv.slice(2);
 const sizes=modes.filter(s=>/^\d+x\d+$/.test(s)).map(s=>s.split('x').map(Number));
 const errors=[];
+async function serviceSave(){
+  const {Expedition}=await import('../tests/expedition.mjs');
+  const {K}=await import('../web/host/layout.js');
+  const {Interruption}=await import('../web/host/interruption.js');
+  // Reach the panel through the public controller, then load the resulting
+  // pause slot in the browser so the physical camera mount is authentic.
+  const a=new Expedition(12);
+  a.stance(2);a.scope(true);a.shoot(a.kind(K.JAMMER));
+  a.clear(150);a.stance(0);a.wait(1.9);a.bank(a.kind(K.PAD));
+  a.to(a.kind(K.SERVICE),{guard:true});a.step(K.USE);
+  assert.equal(a.o.feed,1);
+  let snapshot;
+  const slot=new Interruption({setItem(key,data){snapshot=data;}});
+  assert.ok(slot.save(a.w,{interrupted:()=>[]}));
+  return snapshot;
+}
+const service=modes.includes('cameras')?await serviceSave():null;
 try {
   for(const [width,height] of sizes.length?sizes:[[844,390],[320,568],[568,320],[390,844],[1280,720]]){
     const touch=width<1000;
@@ -162,6 +179,37 @@ try {
       assert.equal((await tick(14)).roll,0);
       await page.keyboard.up('a');
       await capture('reduced');
+    }
+    if(service){
+      const initial=await page.evaluate(async data=>{
+        const {Interruption}=await import('./host/interruption.js');
+        const entry=new Interruption({getItem(){return data;}}).read();
+        await lab.start(entry.world.mission,entry);
+        lab.audio.radio.clear();
+        return lab.w.shots;
+      },service);
+      const mount=async()=>{
+        const result=await page.evaluate(()=>{
+          const screen=fly(12),o=lab.w.ops;
+          return {...screen,id:o.camera,battery:o.drone,at:[o.optic.x,o.optic.y,o.optic.z],angle:o.bearing};
+        });
+        assert.equal(result.gl,0);assert.equal(result.shots,initial);
+        assert.equal(result.battery,45);
+        return result;
+      };
+      await page.keyboard.press('j');
+      const first=await mount();assert.ok(first.id>0&&first.lens===3&&first.frame);
+      await page.keyboard.down('w');await page.keyboard.down('ArrowLeft');
+      const pan=await mount();
+      await page.keyboard.up('w');await page.keyboard.up('ArrowLeft');
+      assert.deepEqual(pan.at,first.at);assert.notEqual(first.angle,pan.angle);
+      await capture('camera');
+      await page.keyboard.press('j');
+      const next=await mount();assert.ok(next.id>first.id&&next.lens===3);
+      assert.notDeepEqual(next.at,first.at);
+      await page.keyboard.press('f');
+      const clear=await mount();assert.ok(clear.lens===0&&!clear.frame);
+      console.log('Restored service panel, panned and cycled cameras without a shot');
     }
     await page.close();
     console.log(width,height,'Flight, radio, zoom, brakes and binoculars OK');

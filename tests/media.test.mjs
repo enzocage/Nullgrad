@@ -124,6 +124,17 @@ test('Offline manifest exactly matches the current static build',()=>{
   assert.ok(bundle.files.every(f=>!f.includes('..')&&!f.startsWith('/')));
   assert.ok(data('sw.js').toString()===generate(bundle),'Run npm run cache to refresh sw.js');
 });
+test('The STRATO directory contains the exact web runtime, worker and MIME configuration',async()=>{
+  const {distribution}=await import('../tools/dist.mjs');
+  const current=inventory(),dist=distribution(true);
+  assert.equal(dist.version,current.version);
+  assert.equal(dist.count,current.files.length+2);
+  assert.ok(!current.files.some(name=>name.startsWith('.')||name.endsWith('.map')));
+  const start=data('index.html').toString('utf8');
+  assert.match(start,/location.protocol==='file:'/);
+  assert.match(start,/import\('\.\/main\.js'\)/);
+});
+
 test('The safe house lamps follow two short tones, one long and the door',async()=>{
   const {Homecoming,lightCode}=await import('../web/view/village.js');
   const start=dialogue.homecoming.lines.at(-1).at;
@@ -177,6 +188,7 @@ test('Portable export includes every runtime model, shader, voice and score',asy
     }
   }
   assert.ok(!html.includes('<link rel="manifest"'));
+  assert.ok(!html.includes('id="web-start"'));
   assert.ok(!html.includes('url(../assets/'));
 });
 test('At 90 degrees, yaw preserves the point above the player for both the scope and the camera',()=>{

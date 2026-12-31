@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "start": "node tools/server.mjs",
-    "build": "blood build nullgrad.size --target wasm32-unknown-unknown --emit cdylib -o web/engine.wasm && node tools/layout.mjs && node tools/cache.mjs",
-    "assets": "node tools/studio.mjs && node tools/cache.mjs",
-    "cache": "node tools/cache.mjs",
+    "build": "blood build nullgrad.size --target wasm32-unknown-unknown --emit cdylib -o web/engine.wasm && node tools/layout.mjs && node tools/dist.mjs",
+    "assets": "node tools/studio.mjs && node tools/dist.mjs",
+    "cache": "node tools/dist.mjs",
     "dist": "node tools/dist.mjs",
     "android": "bash android/build.sh",
     "portable": "node tools/portable.mjs",

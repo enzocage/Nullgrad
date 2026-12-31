@@ -28,6 +28,8 @@ Zwischen den Anzeigen am Bildrand liegen zwei unsichtbare Berührungsflächen. J
 | Geräusch zur Ablenkung | Echo | G |
 | Gegnerischen Funk stören | Jam | X |
 | Fernglas oder Scanmaske | Kit → Binoculars oder Scan mask | B oder H |
+| Spähdrohne starten und einholen | Kit → Scout drone, dann Recall | V |
+| Steigen oder sinken im Flug | Pfeil oben oder unten halten | E oder C |
 | Visier auf Entfernung einstellen | Kit → Zero | Y |
 | Spezialladung A oder B wechseln | Kit → Ladung antippen | 3 oder 4 |
 | Aktion am Objekt, z. B. Leiter benutzen | Aktion neben Kit | E |
@@ -53,6 +55,18 @@ Du kannst drei der sechs Werkzeuge mitnehmen. Tippe dafür im Feldset zuerst ein
 | Trip sensor | 7 | Näherungsladung für die Sicherung eines Weges ablegen. |
 | Arc grenade | 8 | Überlastimpuls werfen. Achte auf den Abstand zu roten Energiespeichern. |
 | Pocket lure | 9 | Eine einzelne Einheit von ihrer Patrouille weglocken. |
+
+### Fernaufklärung
+
+Das Fernglas startet mit vierfacher Vergrößerung. Im Doppelokular steht oben die Peilung in Grad und unten der Zoom neben der Zielentfernung. Mit zwei Fingern oder dem Mausrad vergrößerst du bis 14×. Der helle Ring im Zentrum zeigt, wie weit die Markierung fortgeschritten ist. Tippe auf *Lower* oder drücke erneut `B`, um das Fernglas abzusetzen.
+
+![Zwei markierte Patrouillen und ein Funkmast im Fernglas](images/binoculars.webp)
+
+Starte die Drohne aus der Deckung. Steuerung und Kamerablick bleiben getrennt. Links ziehen oder WASD bewegt die Drohne, rechts ziehen oder die Maus schwenkt den Blick. Eine kurze Höhenkorrektur geht mit einem Tipp, für längeres Steigen oder Sinken halte den Pfeil gedrückt. Die Drohne gleitet nach dem Loslassen noch etwas weiter. Sie hält die gewählte Höhe über dem Gelände zwischen 1,5 und 36 Metern, soweit Hindernisse und Steigrate es zulassen. Die Kamera zoomt bis 6×.
+
+![Drohnenflug über der Küstenstation mit Peilung, Flughöhe und Geschwindigkeit](images/scout.webp)
+
+*ALT* zeigt die Höhe über Grund, *m/s* die horizontale Geschwindigkeit. Auf der Karte verbindet eine gestrichelte Linie Enzos Standort mit dem Fluggerät. Empfang und Restzeit stehen oben. Gelände, Gebäude, Distanz, ein fast leerer Akku und Abwehranlagen verschlechtern den Empfang. Bei AEGIS fällt die Verbindung unter 33 Metern Abstand aus und die Drohne verliert sechs Sekunden Flugzeit. Steige bei Funkschatten auf oder kehre frühzeitig um. Eine übernommene Kamera lässt sich mit `J` wechseln. Sie sitzt an einer festen, schwenkbaren Halterung und braucht keinen Drohnenakku.
 
 Fernglas und Scanmaske sind immer im Feldset. Es steht auf dem Übungsplatz und in Missionen mit *CROWN Link* zur Verfügung. Beim Laden eines Spielstands behältst du die dort gespeicherte Ausrüstung.
 

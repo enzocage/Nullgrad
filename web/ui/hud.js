@@ -254,7 +254,10 @@ export class Hud {
     text(e.echo,p.distractions);
     this.linkStatus(w);
     const o=w.ops, use=o.active?prompt(w):'';
-    if(this.root.dataset.optic!==String(o.lens))this.root.dataset.optic=String(o.lens);
+    if(this.root.dataset.optic!==String(o.lens)){
+      this.root.dataset.optic=String(o.lens);
+      if(this.caption)this.measureCaption(document.getElementById('caption'),true);
+    }
     e.kit.hidden=!o.active;
     e.use.hidden=!use;
     if(use){

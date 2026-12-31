@@ -10,15 +10,16 @@
   <title>NULLGRAD · Northern Command</title>
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/touch.png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="assets/title.webp" as="image" fetchpriority="high">
-  <link rel="preload" href="assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <template id="online-links">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="preload" href="assets/title.webp" as="image" fetchpriority="high">
+    <link rel="preload" href="assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  </template>
   <link rel="stylesheet" href="ui/shell.css">
   <link rel="stylesheet" href="ui/panels.css">
   <link rel="stylesheet" href="ui/field.css">
   <link rel="stylesheet" href="ui/radio.css">
   <link rel="stylesheet" href="ui/title.css">
-  <script type="module" src="main.js"></script>
 </head>
 <body data-screen="home">
   <div id="cover" aria-hidden="true"></div>
@@ -33,5 +34,28 @@
     <noscript>Enable JavaScript to play Nullgrad.</noscript>
   </main>
   <div id="notice" role="status" aria-live="polite"></div>
+  <script id="web-start">
+    // A file URL has no HTTP origin for module and WASM requests. Keep
+    // this diagnostic independent of the files that could be missing.
+    function launchHelp(local){
+      const de=navigator.language.startsWith('de');
+      const heading=local
+        ?(de?'Lokale Datei':'Local file')
+        :(de?'Start fehlgeschlagen':'Unable to start');
+      const help=local
+        ?(de?'Öffne die Einzeldatei Nullgrad.html per Doppelklick. Für STRATO lade den Inhalt von dist hoch und öffne die Spieladresse über HTTPS.':'Double-click the standalone Nullgrad.html to play locally. For hosting, upload the contents of dist and open the game over HTTPS.')
+        :(de?'Prüfe, ob alle Dateien aus dist samt Unterordnern hochgeladen sind. Der Server muss .js als JavaScript ausliefern. Lade die Seite anschließend neu.':'Check that all files and folders from dist are uploaded and the server sends .js files as JavaScript. Then reload this page.');
+      const root=document.getElementById('screen');
+      root.innerHTML='<section role="alert" style="position:absolute;inset:0;display:grid;align-content:center;overflow:auto;background:#06131dda;color:#eef8fc;font:16px/1.48 system-ui,sans-serif;padding:6vw"><div style="font:600 13px monospace;letter-spacing:3px;color:#ff945e">NULLGRAD</div><h1 style="font:700 clamp(22px,5vw,46px)/1.1 system-ui;margin:12px 0"></h1><p style="max-width:38em"></p></section>';
+      root.lang=de?'de':'en';
+      root.querySelector('h1').textContent=heading;
+      root.querySelector('p').textContent=help;
+    }
+    if(location.protocol==='file:')launchHelp(true);
+    else{
+      document.head.append(document.getElementById('online-links').content);
+      import('./main.js').catch(error=>{console.error(error);launchHelp(false);});
+    }
+  </script>
 </body>
 </html>

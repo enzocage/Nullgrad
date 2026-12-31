@@ -44,7 +44,8 @@ export function portable(){
     .replace('href="assets/icons/icon.svg"','href="'+uri('assets/icons/icon.svg')+'"')
     .replace('src="assets/icons/mark.svg"','src="'+uri('assets/icons/mark.svg')+'"')
     .replace(/<link rel="stylesheet" href="(.+?\.css)">/g,(_,file)=>'<style>\n'+css(file)+'</style>')
-    .replace('<script type="module" src="main.js"></script>','')
+    .replace(/<template id="online-links">[\s\S]*?<\/template>/,'')
+    .replace(/<script id="web-start">[\s\S]*?<\/script>/,'')
     .replace('</body>',()=>[
       '<script id="ng-licenses" type="application/json">'+json(notices)+'</script>',
       '<script id="ng-media" type="application/json">'+json(media)+'</script>',

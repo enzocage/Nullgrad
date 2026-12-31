@@ -3,6 +3,8 @@ import {strict as assert} from 'node:assert';
 import {fresh,Pilot} from './pilot.mjs';
 import {Interruption} from '../web/host/interruption.js';
 import {K} from '../web/host/layout.js';
+import {downlink} from '../web/host/downlink.js';
+import {Mixer} from '../web/host/audio.js';
 import {xyz,camera,transform} from '../web/view/math.js';
 
 test('Powered flight accelerates, brakes and trims altitude without moving the observer',()=>{
@@ -96,4 +98,36 @@ test('The gimbal, projected labels and clip matrix agree through bank and vertic
       assert.equal(c.visible(...p,0),Math.max(Math.abs(x),Math.abs(y))<1);
     }
   }
+});
+test('Signal loss, collision noise and rotor pitch share the flight state, with one click per damaged packet',()=>{
+  const p=new Pilot(6),o=p.w.ops,v=o.air.velocity;
+  const sound=new Mixer({muted:false});
+  sound.ctx={currentTime:0};
+  const param=()=>({value:0,setTargetAtTime(v){this.value=v;}});
+  const rpm=param(),gain=param();
+  sound.layers.scout={name:'fan',src:{playbackRate:rpm},fader:{gain}};
+  const clips=[];
+  sound.play=(name,volume,rate,pan,offset,length)=>clips.push({name,volume,rate,offset,length});
+  p.step(K.FLY,.38,-.05);
+  assert.ok(downlink(o.air).acquire>.8);
+  p.wait(2.4);
+  const hover=downlink(o.air);
+  assert.equal(hover.burst,0);assert.ok(hover.power<.01);
+  sound.flightAudio(p.w);
+  const idle=rpm.value,quiet=gain.value;
+  for(let i=0;i<32;i++)p.step(K.ASCEND,0,0,1);
+  sound.flightAudio(p.w);
+  assert.ok(rpm.value>idle+.18&&gain.value>quiet&&v.y>3);
+  const weak=new Pilot(6);
+  weak.step(K.FLY,.38,-.05);sound.layers.scout.next=0;
+  let last=-1,bursts=0;
+  for(let i=0;i<340;i++){
+    weak.step(i<64?K.DESCEND:0,0,0,1);
+    const packet=downlink(weak.w.ops.air);
+    if(packet.burst>.06&&last!==packet.age){bursts++;last=packet.age;}
+    sound.flightAudio(weak.w);sound.flightAudio(weak.w);
+  }
+  assert.ok(bursts>0);
+  assert.equal(clips.length,bursts);
+  assert.ok(clips.every(c=>c.name==='link'&&c.offset>=2.1&&c.offset+c.length<=3.69));
 });

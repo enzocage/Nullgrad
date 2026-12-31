@@ -42,6 +42,7 @@ class Game {
     panel.addEventListener('input',e=>this.configure(e.target));
     window.addEventListener('keydown',e=>{
       if(this.screen==='play'||e.defaultPrevented||e.repeat)return;
+      if(e.code==='Space'&&this.screen==='film'){e.preventDefault();this.freezeFilm();return;}
       if(e.code==='Escape'&&this.screen!=='home'&&this.screen!=='loading') {
         e.preventDefault();this.back();
       }
@@ -52,7 +53,10 @@ class Game {
     // The first user gesture unlocks sound, including on iOS.
     window.addEventListener('pointerdown',()=>this.audio.unlock(),{passive:true,capture:true});
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden)this.pause();
+      if(document.hidden){
+        this.pause();
+        if(this.screen==='film'&&!this.filmPaused)this.freezeFilm();
+      }
       this.audio.visibility(document.hidden);
     });
     window.addEventListener('blur',()=>this.pause());
@@ -68,6 +72,7 @@ class Game {
     scene.addEventListener('webglcontextlost',e=>{
       e.preventDefault();
       this.pause();
+      if(this.screen==='film')this.finishFilm();
       this.lost=true;
       this.notify('Grafik wird wiederhergestellt …');
     });
@@ -104,9 +109,9 @@ class Game {
     document.body.classList.toggle('reduced',this.o.reduced);
     document.body.classList.toggle('in-match',!!this.inMatch);
     panel.hidden=playing;
-    field.hidden=!this.inMatch;
+    field.hidden=!this.inMatch&&name!=='film';
     field.inert=!playing;
-    const mode=['play','result','archive','loading'].includes(name)?name:this.inMatch?'pause':'home';
+    const mode=['play','result','archive','loading','film'].includes(name)?name:this.inMatch?'pause':'home';
     this.audio.show(mode);
     const p=this.profile;
     let html='';
@@ -119,6 +124,7 @@ class Game {
       case 'robots': html=screens.machines(p,this.unit,this.magnification);break;
       case 'help': html=screens.guide(p,this.touchHelp);break;
       case 'pause': html=screens.pause(p,this.w);break;
+      case 'film': html=screens.epilogue(this.o);break;
       case 'result': html=screens.result(p,this.w,this.record);break;
       case 'loading': html=screens.loading(this.chapter);break;
     }
@@ -140,7 +146,7 @@ class Game {
     }
     const show=this.o.captions&&line;
     if(this.hud)this.hud.caption=!!show;
-    screens.caption(byId('caption'),this.screen==='play'?show:null);
+    screens.caption(byId('caption'),this.screen==='play'||this.screen==='film'?show:null);
     if(this.screen==='result')screens.caption(byId('result-caption'),show);
   }
   playTape(time=0){
@@ -152,6 +158,7 @@ class Game {
   open(name){this.trail.push(this.screen);this.show(name);}
   back(){
     if(this.confirming){this.closeDialog();return;}
+    if(this.screen==='film'){this.finishFilm(true);return;}
     if(this.screen==='pause'){this.resume();return;}
     if(this.screen==='result'||this.screen==='error'){this.home();return;}
     this.show(this.trail.pop()||'home');
@@ -197,6 +204,9 @@ class Game {
     switch(id){
       case 'offline':this.offline.install();break;
       case 'fullscreen':this.fullscreen();break;
+      case 'film':this.movie('archive');break;
+      case 'freeze':this.freezeFilm();break;
+      case 'skip':this.finishFilm(true);break;
       case 'archive':
         this.tape='';
         this.audio.archiveNo=this.group=this.o.mission;
@@ -337,6 +347,10 @@ class Game {
   }
   resize(){
     if(this.screen==='armory'||this.screen==='robots'){this.redrawTable?.();return;}
+    if(this.screen==='film'&&this.renderer&&!this.lost){
+      this.renderer.resize(field.clientWidth,field.clientHeight);
+      this.renderer.endFrame(this.filmTime);return;
+    }
     if(!this.inMatch||!this.renderer||this.lost)return;
     const width=field.clientWidth,height=field.clientHeight;
     if(!width||!height)return;
@@ -444,11 +458,75 @@ class Game {
       if(w.state!==K.PLAY){
         this.input.stop();
         this.record=this.profile.record(w);
-        this.show('result');
+        if(w.state===K.WON&&w.mission===5)this.movie('result');
+        else this.show('result');
         return;
       }
       this.raf=requestAnimationFrame(this.run);
     } catch(error){this.fail(error);}
+  }
+  async movie(from){
+    // The radio clock drives the three camera angles and the signal.
+    // The match is already scored. Skipping cannot change its outcome.
+    this.filmReturn=from;
+    this.filmTime=0;
+    this.filmPaused=false;
+    const radio=this.audio.radio;
+    if(from==='archive'){
+      this.chapter=5;
+      this.show('loading');
+      byId('status').textContent='Heimkehr wird vorbereitet';
+    }else radio.pause(true);
+    try {
+      await this.init();
+      if(this.lost)throw Error('Grafik ist unterbrochen.');
+      const r=this.renderer;
+      r.reduced=this.o.reduced;
+      r.level=this.level();
+      r.scale=Math.min(1,r.scale);
+      r.resize(window.innerWidth,window.innerHeight);
+      r.village();
+      this.show('film');
+      r.endFrame(0);
+      if(from==='archive')radio.archive('homecoming');
+      else radio.pause(false);
+      this.last=0;this.samples=0;this.elapsed=0;this.warmup=2;
+      if(document.hidden)this.freezeFilm();
+      this.raf=requestAnimationFrame(now=>this.playFilm(now));
+    }catch(error){
+      if(from==='result'){
+        radio.pause(false);this.show('result');
+      }else this.fail(error);
+    }
+  }
+  playFilm(now){
+    if(this.screen!=='film')return;
+    const radio=this.audio.radio;
+    const elapsed=this.last?Math.max(0,(now-this.last)*.001):0;
+    this.last=now;
+    if(!this.filmPaused&&!document.hidden){
+      if(radio.current)this.filmTime=radio.position();
+      else this.filmTime=Math.max(this.filmTime,dialogue.homecoming.duration)+Math.min(.2,elapsed);
+      if(this.filmTime>=15.3){this.finishFilm();return;}
+      if(!this.o.reduced) {
+        this.adapt(elapsed);
+        this.renderer.endFrame(this.filmTime);
+      }
+    }
+    screens.filmProgress(this.filmTime,this.filmPaused);
+    this.raf=requestAnimationFrame(t=>this.playFilm(t));
+  }
+  freezeFilm(){
+    this.filmPaused=!this.filmPaused;
+    this.audio.radio.pause(this.filmPaused);
+    screens.filmProgress(this.filmTime,this.filmPaused);
+  }
+  finishFilm(skipped=false){
+    cancelAnimationFrame(this.raf);
+    const radio=this.audio.radio;
+    if(skipped||radio.paused)radio.clear();
+    if(this.filmReturn==='archive')this.show('archive');
+    else this.show('result');
   }
   fail(error){
     console.error(error);

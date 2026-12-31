@@ -2,7 +2,7 @@
 #caption{position:absolute;bottom:max(4.4%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
   display:block;background:#07121ded;pointer-events:none;width:max-content;max-width:min(53vw,38em);text-align:center;
   padding:.55em .95em .62em;text-shadow:0 1px 2px #07152170;border-left:2px solid var(--tint)}
-#caption:empty,body:not([data-screen="play"]) #caption{display:none}
+#caption:empty,body:not([data-screen="play"]):not([data-screen="film"]) #caption{display:none}
 #caption b,#result-caption b,.script b{margin-right:1em;font:500 .76em/1.26 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--tint)}
 [data-role="Mara"]{--tint:#ff9761}
 [data-role="Jonas"]{--tint:#87dcff}
@@ -110,4 +110,23 @@
   .script button{padding:.43em .14em}
   .listen-key{height:35px}
   .operator h2{font-size:24px}
+}
+body.in-match[data-screen="film"] #screen,body[data-screen="film"] #screen{background:transparent}
+body[data-screen="film"] #optics,body[data-screen="film"] #readouts{display:none}
+body[data-screen="film"] #caption{bottom:max(10vh,calc(env(safe-area-inset-bottom) + 1.8em));max-width:85vw}
+.film{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:space-between;padding:var(--top) var(--right);
+  background:linear-gradient(to bottom,#06111c90,transparent 23%,transparent 68%,#030f17a6);}
+.film .from{display:flex;align-items:center;min-height:44px;gap:1em;font:500 var(--small) var(--mono);letter-spacing:.13em;
+  text-shadow:0 2px 6px #000a;text-transform:uppercase}
+.film .from b{color:var(--gold)}
+.film .utility{gap:.52em}
+.film .tool,.film .action{background:#0b1a26ad;height:44px;color:white}
+.film .action{min-height:44px;padding:0 1.06em;gap:.59em;font:700 clamp(15px,1.34vw,23px)/1 var(--display)}
+.film .tool:hover,.film .action:hover{background:#0b1a26de}
+.film .tool.held{background:var(--hot);color:var(--ink)}
+.film-clock{position:absolute;bottom:var(--bottom);height:2px;left:var(--left);right:var(--right);background:#fcfffe36}
+.film-clock i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(0);background:var(--hot)}
+@media(max-width:550px){
+  .film .from{display:none}
+  .film .utility{margin-left:auto}
 }

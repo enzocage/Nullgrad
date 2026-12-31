@@ -49,4 +49,6 @@ Am Pass Helle sendet Lumo sein Erkennungszeichen, wenn du nahe genug bist. Sobal
 
 Öffne das Funkarchiv über die Funkwellen oben im Hauptmenü oder im Auftragsbild. Jede Einweisung ist sofort verfügbar. Im Spiel werden weitere Aufnahmen freigeschaltet. Unter *Unterwegs* findest du kurze Meldungen für Alarm und Notfälle. Im Einsatz haben akute Warnungen Vorrang vor Erinnerungen. Text und Ton lassen sich getrennt einschalten.
 
+Wenn du Auftrag 05 geschafft hast, folgt die Szene *Heimkehr*. Du kannst sie pausieren oder überspringen, sobald der Einsatz gewertet ist. Im Funkarchiv unter *05 → Unser Fenster → Szene ansehen* kannst du sie erneut starten. Bei reduzierter Bewegung hörst du den Dialog mit einer ruhigen Ansicht des Hauses.
+
 Mit *Einstieg* reagiert die K-Serie langsamer und ihre Impulse schaden weniger. *Veteran* erhöht Sichtweite und Trefferwirkung und gibt 50 Prozent mehr Punkte. Ein Wechsel der Schwierigkeit gilt ab dem nächsten Einsatz. Bewegungsreduktion dämpft Lichtblitze. Die automatische Grafikstufe passt die Auflösung laufend an.

@@ -6,7 +6,7 @@
 
 Die 3D-Bibliothek entsteht aus den Blood-Quellen unter `models/`. Der Generator verwendet die Mesh-, Transformations-, Rausch- und Audiofunktionen von [Bloodshot](https://github.com/anomalyco/bloodshot). Die mobilen Daten enthalten indizierte Dreiecke, normalisierte 16-Bit-Positionen, Normalen, Oberflächenfarben und Materialkennungen. Das Höhenfeld wird zur Laufzeit aus derselben Blood-Funktion erstellt, die Bewegung und Flugbahnen prüfen.
 
-K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die sechs Ansichten der Einsatzgebiete stammen aus dem Spielrenderer. Die beiden statischen Illustrationen für das Hauptmenü und Maras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie.
+K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die sechs Ansichten der Einsatzgebiete stammen aus dem Spielrenderer. Die beiden statischen Illustrationen für das Hauptmenü und Maras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz und im Epilog berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie. Das Haus, die Tassen und die Lampen stammen aus `models/cottage.blood`. Die Laternen antworten im Rhythmus des Erkennungszeichens.
 
 ## Aufnahmen und Musik
 

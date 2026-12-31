@@ -8,6 +8,7 @@ const scenarios=[
   [[-0.51,0.61,0.68],0xf3f9ff,0x295a7e,0xdbeafa,0x9ab8cd,.0030,0],
   [[0.41,0.34,-0.7],0x7696bf,0x091328,0x47858e,0x345169,.0029,1],
   [[0.37,0.44,-0.88],0xffc486,0x394358,0xffd293,0x989d9e,.0042,.09],
+  [[.67,.43,-.44],0x8aabd7,0x081735,0x506fa0,0x345169,.0043,.98],
 ];
 export function weather(mission) {
   const [sun,light,sky,horizon,air,fog,night]=scenarios[mission];

@@ -69,9 +69,9 @@ export function camera(eye,yaw,pitch,tan,aspect) {
   };
 }
 
-export function sunlight(sun) {
+export function sunlight(sun,extent=147) {
   const R=norm(cross([0,1,0],sun)), U=cross(sun,R);
-  const k=1/147, z=-1/310;
+  const k=1/extent, z=-1/310;
   return [R[0]*k,U[0]*k,sun[0]*z,0, R[1]*k,U[1]*k,sun[1]*z,0,
     R[2]*k,U[2]*k,sun[2]*z,0, 0,-9*k,0,1];
 }

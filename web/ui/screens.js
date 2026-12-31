@@ -326,6 +326,7 @@ export function archive(profile,chapter,id) {
       <section class="radio-desk" data-id="${track||''}">
         <div class="art operator">
           <img src="assets/mara.webp" alt="Mara in der Funkstation" draggable="false">
+          ${track==='homecoming'?'<button class="listen" data-act="film">'+i('play')+' Szene ansehen</button>':''}
           <div class="plate"><div class="kicker">Mara · Jonas</div><h2>${selected?.title||title}</h2></div>
         </div>
         <div class="scroll script" tabindex="0">
@@ -369,6 +370,30 @@ export function tapeProgress(radio,t,role) {
       next.classList.add('current-line');
       next.scrollIntoView({block:'nearest'});
     }
+  }
+}
+
+export function epilogue(o){
+  return `<section class="film" aria-label="Heimkehr">
+    <div class="from"><b>Heimkehr</b> Svaløy</div>
+    <div class="utility">${audioTool(o)}
+      ${tool('freeze','pause','Pause')}
+      ${action('skip','Überspringen','go','ghost')}
+    </div>
+    <div class="film-clock"><i></i></div>
+  </section>`;
+}
+export function filmProgress(t,paused){
+  const progress=document.querySelector('.film-clock i');
+  if(!progress)return;
+  progress.style.transform='scaleX('+Math.min(1,t/15.3)+')';
+  const key=document.querySelector('[data-act="freeze"]');
+  if(paused!==key.classList.contains('held')){
+    key.classList.toggle('held',paused);
+    const label=paused?'Abspielen':'Pause';
+    key.innerHTML=i(paused?'play':'pause');
+    key.setAttribute('aria-label',label);
+    key.title=label;
   }
 }
 

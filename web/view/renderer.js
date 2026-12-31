@@ -3,6 +3,7 @@ import { fetchAssets, makeGround } from './assets.js';
 import { Mesh, Program, ShadowMap, Sprites, fetchShaders, texture } from './gpu.js';
 import { K } from '../host/layout.js';
 import { Stage, weaponPieces, actorPieces } from './stage.js';
+import { Homecoming } from './village.js';
 import { weather } from './weather.js';
 
 export function loadResources() {
@@ -63,14 +64,30 @@ export class Renderer {
     this.mesh.terrain=new Mesh(this.gl,this.ground);
     this.stage=new Stage(game,this.mesh,level);
     this.zoomFraction=0;
+    this.shadows([1024,2048,3072][level]);
+  }
+  shadows(size){
     this.lightMap?.dispose();
-    this.lightMap=new ShadowMap(this.gl,[1024,2048,3072][level]);
+    this.lightMap=new ShadowMap(this.gl,size);
     this.lightMap.begin();
     const depth=this.depth.use();
     depth.mat('clip',this.light); depth.f('time',0);
     this.stage.scene(this.view(),true);
     this.flush(depth);
     this.lightMap.end();
+  }
+  village(){
+    this.atmo=weather(6);
+    this.light=sunlight(this.atmo.sun,37);
+    this.sprites.program.use().v('sun',this.atmo.sun);
+    this.stage=new Homecoming(this.mesh,this.level,this.reduced);
+    this.w=this.stage.w;
+    this.zoomFraction=0;
+    this.shadows([768,1024,1536][this.level]);
+  }
+  endFrame(seconds){
+    this.stage.seek(seconds);
+    return this.draw(0,this.stage.view(this.aspect));
   }
   studio() {
     const gl=this.gl, main=this.program;
@@ -115,6 +132,7 @@ export class Renderer {
     this.flush(main);
   }
   view() {
+    if(this.stage instanceof Homecoming)return this.stage.view(this.aspect);
     const p=this.w.player;
     const base=0.522*Math.max(1,Math.min(1.54,1.06/this.aspect));
     const zoom=mix(1,p.zoom,this.zoomFraction*this.zoomFraction);
@@ -140,12 +158,12 @@ export class Renderer {
     program.f('thermal',this.w.player.visor);
   }
   event(e){ this.stage.event(e); }
-  draw(dt) {
+  draw(dt,lens=null) {
     const gl=this.gl;
     const w=this.w, p=w.player, main=this.program;
     this.stats.calls=0; this.stats.triangles=0;
     this.zoomFraction=lerpExp(this.zoomFraction,p.scoped,21,dt);
-    const cam=this.view();
+    const cam=lens||this.view();
     this.cam=cam;
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     this.common(this.sky,cam);
@@ -164,7 +182,7 @@ export class Renderer {
     this.stage.scene(cam);
     this.flush(main,cam);
     this.stage.particles(this.sprites,cam,dt,this.reduced);
-    if(this.zoomFraction<.39 && !this.hideWeapon){
+    if(!lens&&this.zoomFraction<.39 && !this.hideWeapon){
       gl.clear(gl.DEPTH_BUFFER_BIT);
       main.use();
       main.int('weaponView',1);

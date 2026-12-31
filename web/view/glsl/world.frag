@@ -127,6 +127,17 @@ void main(){
         reflection+=vec3(.09,.13,.27)*pow(s(rad),3.);
         albedo=reflection*(1.-smoothstep(.59,1.08,rad)*.86);
         emissive=1.0;
+    } else if(surface==21){
+        float rings=texture(fields,local.xy*vec2(.132,1.34)).r;
+        albedo*=.77+.3*rings+.21*rough;
+        n=perturb(position,n,fine.g+.25*rings,.008);
+        gloss=.115;
+    } else if(surface==22){
+        vec3 lamp=vec3(1.13,2.38,-1.15);
+        float warmth=.95+.26*dot(n,normalize(lamp-position));
+        emissive=(.79+.41*ao)*warmth+.18;
+        if(color.g>.78)emissive=1.36;
+        albedo*=.86+fine.g*.29;
     } else if(surface==10){
         vec2 weave=vec2(local.x+.6*local.y,local.z+.51*local.y);
         vec3 fabric=texture(fields,weave*1.52).rgb;
@@ -191,6 +202,20 @@ void main(){
         float arrival=.19+length(position.xz-vec2(0.,-34.))*.045;
         float charge=1.-smoothstep(.0,.13,abs(arrival-gridTime));
         lit+=charge*vec3(.04,.31,.26)*(.24+.76*mid);
+    }
+    if(sector==6. && !hand && surface!=11 && surface!=22 && surface!=8) {
+        vec3 win=position-vec3(1.11,1.84,.39);
+        vec3 light=position-vec3(-2.44,2.35,.86);
+        vec3 fence=position-vec3(position.x>-.95?.185:-3.445,1.29,5.2);
+        // Amber pools on the snow with the shadows of the window muntins.
+        float glass=2.2/(1.+dot(win*vec3(.69,1.,.51),win));
+        float lantern=1.58/(1.+dot(light,light));
+        float shade=smoothstep(.03,.20,abs(abs(win.x)-.934-.14*win.z));
+        glass*=.58+.42*shade;
+        float garden=1.03/(1.+dot(fence,fence));
+        vec3 bounce=vec3(1.,.555,.231);
+        lit+=bounce*albedo*(glass+lantern+garden)*(.41+.59*ao);
+        if(surface==21)lit+=albedo*(.113+.14*max(0.,n.z));
     }
     if(!hand) {
         lit=mist(ray,range,position,lit);

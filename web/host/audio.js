@@ -120,7 +120,7 @@ export class Mixer {
       fader.disconnect();
       if(this.layers[slot]===layer){
         this.layers[slot]=null;
-        if(name==='music/homecoming'&&this.ending===K.WON)this.layer('score','music/nord');
+        if(name==='music/homecoming'&&(this.ending===K.WON||this.screen==='film'))this.layer('score','music/nord');
       }
     };
     const elapsed=name==='music/deadline'?this.countdown||0:0;
@@ -136,6 +136,7 @@ export class Mixer {
     } else if(this.screen==='result'){
       track=this.ending===K.WON?this.mission===5?'music/homecoming':'music/nord':'theme';
     } else if(this.screen==='archive')track=missionTrack(this.archiveNo);
+    if(this.screen==='film')track='music/homecoming';
     if(this.options.music===0||this.screen==='loading'||this.urgent&&this.screen==='pause')track=null;
     this.layer('score',track,!['music/homecoming','music/deadline'].includes(track));
   }
@@ -157,11 +158,11 @@ export class Mixer {
     if(!playing)mix(this.layers.rotor?.fader,0,.06);
   }
   show(screen){
-    if(screen!=='play'&&this.screen==='play'&&screen!=='result'){
+    if(screen!=='play'&&this.screen==='play'&&!['result','film'].includes(screen)){
       for(const src of this.sources)src.stop();
     }
     if(screen==='pause'||screen==='play')this.radio.pause(screen==='pause');
-    else if(screen!=='result'){
+    else if(screen!=='result'&&screen!=='film'){
       this.radio.clear();this.release();
     }
     if(!['play','pause'].includes(screen)){
@@ -176,7 +177,7 @@ export class Mixer {
     if(hidden===this.hidden)return;
     this.hidden=hidden;
     if(hidden){
-      this.restoreTape=this.radio.active&&['archive','result'].includes(this.screen);
+      this.restoreTape=this.radio.active&&['archive','result','film'].includes(this.screen);
       if(this.restoreTape)this.radio.pause(true);
     }else if(this.restoreTape){
       this.restoreTape=false;
@@ -264,6 +265,8 @@ export class Mixer {
     if(e.kind===K.RADIO){
       if(e.arg===K.CALL_EXIT&&w.mission===5){
         this.urgent=true;this.selectScore();
+        if(this.options.music)this.prefetch('music/homecoming');
+        if(this.options.speech)this.prefetch('radio/homecoming');
       }
       return;
     }

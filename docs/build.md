@@ -67,6 +67,8 @@ Die Testwerkzeuge verwenden Playwright mit Chromium. Der normale Build importier
 npm install --no-save --no-package-lock playwright
 node tools/audit.mjs 1366x768 844x390 390x844 568x320 320x568 allrobots
 node tools/browser.mjs
+node tools/endings.mjs 844x390 390x844
+node tools/endings.mjs 568x320 motion finish
 node tools/fieldcheck.mjs 844x390 390x844 1280x720
 node tools/apk-test.mjs
 ```
@@ -74,5 +76,6 @@ node tools/apk-test.mjs
 - `audit.mjs` prüft die sichtbaren Bedienelemente und legt Screenshots unter `target/qa/` ab.
 - `browser.mjs` lädt das Offline-Paket, schaltet die Netzwerkverbindung im Testbrowser ab, dekodiert die MP3-Dateien und öffnet einen Einsatz.
 - `fieldcheck.mjs` löst echte Zeigerereignisse, Multitouch oder Tastatureingaben im Testbrowser aus. `eco` wählt die niedrigste Grafikstufe. `short` lässt den zweiten Teil aus.
+- `endings.mjs` erzeugt einen lokalen Testspielstand durch fünf erfolgreiche Einsätze. Es prüft die Abschlussseiten und die Wiedergabe der Heimkehr im Funkarchiv. `motion finish` spielt die bewegte Szene bis zum Ende.
 - `apk-test.mjs` lädt die Dateien aus der zuvor gebauten APK in eine isolierte mobile Chromium-Ansicht und prüft das Pfadmuster der Android-App. Dies ersetzt keinen Installations- oder WebView-Test auf realer Hardware.
 - `node tools/stills.mjs --chapters` rendert alle sechs Briefingbilder aus der 3D-Welt neu. Danach `npm run cache` ausführen. Dieser Schritt benötigt FFmpeg mit libwebp.

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const briefs=process.argv.includes('--chapters');
+const village=process.argv.includes('--home');
 const {chromium} = createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/chromium',headless:true,
   args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
@@ -25,11 +26,24 @@ try {
     const {camera}=await import(host+'view/math.js');
     globalThis.preview={sim,r,camera};
   },{host,width,height});
-  const scenes=briefs?['1','2','3','4','5','0']:process.argv.slice(2);
+  const scenes=briefs?['1','2','3','4','5','0']:village?process.argv.slice(3):process.argv.slice(2);
   if(!scenes.length)scenes.push('1','1:0','2','3','4','5','0');
   for(const s of scenes) {
     const start=Date.now();
     const [mission,target=-1,weapon=0,zoom=8,seconds=1,yaw=0,distance=0,discharge=-1]=s.split(':').map(Number);
+    if(village){
+      const shot=await page.evaluate(t=>{
+        const {r}=globalThis.preview;
+        if(!r.stage)r.village();
+        r.endFrame(t);
+        const err=r.gl.getError();
+        if(err)throw Error('WebGL '+err);
+        return r.canvas.toDataURL('image/png').split(',')[1];
+      },Number(s));
+      fs.writeFileSync('target/qa/window-'+s+'.png',Buffer.from(shot,'base64'));
+      console.log('Homecoming',s,Date.now()-start+'ms');
+      continue;
+    }
     const frame=await page.evaluate(({mission,target,weapon,zoom,seconds,yaw,briefs,distance,discharge})=>{
       const {r,sim}=globalThis.preview;
       const w=sim.begin(mission,weapon);

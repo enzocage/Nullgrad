@@ -17,9 +17,9 @@ const unpack=name=>gunzipSync(data('assets/models/'+name+'.gz'));
 test('Every Bloodshot model has usable bounds, vertices and indexed triangles',()=>{
   const archive=unpack('arctic.ice');
   const models=readLibrary(archive.buffer.slice(archive.byteOffset,archive.byteOffset+archive.length));
-  assert.ok(models.size>=61);
+  assert.ok(models.size>=65);
   let triangles=0;
-  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','bolt','hand','ship','sled','vane']){
+  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door']){
     assert.ok(models.has(name),name);
   }
   for(const [name,m] of models){
@@ -93,4 +93,28 @@ test('Offline manifest exactly matches the current static build',()=>{
   assert.ok(bundle.size<22000000,'Review the mobile download size');
   assert.ok(bundle.files.every(f=>!f.includes('..')&&!f.startsWith('/')));
   assert.ok(data('sw.js').toString()===generate(bundle),'Run npm run cache to refresh sw.js');
+});
+test('The village lanterns follow two short tones, one long and the door',async()=>{
+  const {Homecoming,lightCode}=await import('../web/view/village.js');
+  const start=dialogue.homecoming.lines.at(-1).at;
+  const stage=new Homecoming({},1,false);
+  assert.equal(lightCode(start-.01),0);
+  for(const [offset,len] of [[0,.11],[.248,.11],[.496,.37]]){
+    assert.equal(lightCode(start+offset+.055),1);
+    assert.equal(lightCode(start+offset+len-.01),1);
+    assert.equal(lightCode(start+offset+len+.131),0);
+  }
+  for(const t of [0,4,5.6,7.8,9,12.58,15.2]){
+    stage.seek(t);
+    for(const aspect of [844/390,390/844,1,1.77]){
+      const cam=stage.view(aspect);
+      assert.ok(cam.matrix.every(Number.isFinite));
+    }
+    assert.equal(stage.door,t>14.1?1:0);
+  }
+  const quiet=new Homecoming({},0,true);
+  const still=quiet.view(1).matrix;
+  quiet.seek(12.568);
+  assert.deepEqual(quiet.view(1).matrix,still);
+  assert.equal(quiet.flash,0);
 });

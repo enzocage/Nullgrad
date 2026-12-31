@@ -88,7 +88,7 @@ export function home(profile,paused){
     </div>
     <footer class="homefoot">
       <button class="current" data-act="missions">
-        <span class="diamond"></span><span class="id">${tr("Mission","Auftrag")} ${pad(m)}</span>
+        <span class="diamond"></span><span class="id"><span>${tr("Mission","Auftrag")} </span>${pad(m)}</span>
         <span class="separator"></span><strong>${mission.name}</strong>${paused?clock(paused.time):''}${i('right')}
       </button>
       ${player(songs.home)}

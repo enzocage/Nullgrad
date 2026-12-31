@@ -94,7 +94,7 @@ node tools/apk-test.mjs
 ```
 
 - `audit.mjs` prüft die sichtbaren Bedienelemente und legt Screenshots unter `target/qa/` ab.
-- `title-test.mjs` prüft Musikwechsel, Pausieren, Fortsetzen und die Reaktion des Frequenzbilds auf tatsächliche Audiodaten. `controls` prüft gezielt die beiden Steuerungsansichten und die Rückkehr aus den Einstellungen.
+- `title-test.mjs` prüft Musikwechsel, Pausieren, Fortsetzen und die Reaktion des Frequenzbilds auf tatsächliche Audiodaten. `controls` prüft gezielt die beiden Steuerungsansichten und die Rückkehr aus den Einstellungen. `cancel` simuliert einen abgebrochenen ersten Tipp. `layouts` prüft alle 15 Namen mit gespeicherter Einsatzzeit in beiden Menüsprachen.
 - `mouse.mjs` prüft, dass beim Aktivieren der Maus kein Schuss ausgelöst wird.
 - `tidecheck.mjs` prüft die T3-Oberfläche, den Kartenzoom und die Wiederaufnahme des Einsatzes in Mission 12 oder mit `finale` in 15.
 - `maps.mjs` prüft auf zwölf Bildschirmgrößen, ob die Karte, die Legende und die Tasten in der Pause genug Platz haben.

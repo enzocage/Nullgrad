@@ -97,6 +97,12 @@ class Game {
       // Do not download the full song on a direct jump to a mission.
       this.audio.unlock(stayOnScore(action));
     },{passive:true,capture:true});
+    // A non-mouse pointer can gain user activation only on release. Menu
+    // buttons do this via click, but a tap on the artwork has no action.
+    panel.addEventListener('pointerup',event=>{
+      if(this.screen==='home'&&event.pointerType!=='mouse'&&!event.target.closest?.('[data-act]')&&
+          this.audio.ctx?.state==='suspended')this.audio.unlock();
+    },{passive:true});
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){
         this.pause();

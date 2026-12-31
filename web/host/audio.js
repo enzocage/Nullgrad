@@ -53,9 +53,12 @@ export class Mixer {
         if(!this.hidden)this.radio.sync();
         this.menuChanged?.();
       };
-      if(menu||!songs[this.screen])this.selectScore();
+      if(!songs[this.screen])this.selectScore();
       this.update();
     }
+    // A cancelled direct navigation may have created the graph with no
+    // menu source. Recover on the next gesture, respecting explicit pause.
+    if(menu&&songs[this.screen]&&!this.layers.score?.name&&!this.menuPaused)this.selectScore();
     this.radio.sync();
     if(this.ctx.state!=='running'&&!this.hidden)this.ctx.resume().catch(()=>{});
   }

@@ -36,10 +36,25 @@
   .title-track{gap:6px;letter-spacing:.075em}
   .title-track .meter{width:38px}
 }
+/* A saved deployment adds a time to the mission name. Allow for
+   longer localized names while keeping the music control reachable. */
+.homefoot .current{white-space:nowrap}
+@media(min-width:621px) and (max-aspect-ratio:11/10){
+  .homefoot{display:grid;grid-template-columns:1fr auto;row-gap:2px;column-gap:12px}
+  .homefoot .current{justify-self:start;min-height:40px;font-size:clamp(11px,1.58vw,15px)}
+  .homefoot .title-track{grid-column:2;grid-row:1/3;height:48px}
+  .homefoot .where{grid-column:1;grid-row:2}
+  .homefoot .station{font-size:clamp(10px,1.3vw,14px)}
+}
+@media(max-width:745px) and (orientation:landscape){
+  .homefoot .current,.homefoot .station{gap:.62em}
+  .homefoot .current{letter-spacing:.045em;font-size:10px}
+}
+@media(max-width:665px) and (orientation:landscape),(max-width:365px){
+  .homefoot .current .id span{display:none}
+}
 @media(max-width:609px) and (orientation:landscape){
   .title-track .meter{display:none}
-  .station{gap:.65em}
-  .current{gap:.75em}
 }
 @media(max-width:526px) and (orientation:landscape){
   .home .where{display:none}

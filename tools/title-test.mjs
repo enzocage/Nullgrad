@@ -58,6 +58,64 @@ try {
     };
     const track=page.locator('[data-act="soundtrack"]');
     await track.waitFor();
+    if(modes.includes('layouts')){
+      // Stress the footer with long localized names and a running save.
+      // Rendering the markup alone avoids starting thirty new games.
+      const bad=await page.evaluate(async()=>{
+        const {localize}=await import('./ui/content.js');
+        const {home}=await import('./ui/screens.js');
+        const root=document.getElementById('screen'),issues=[];
+        lab.title.stop();
+        document.body.classList.add('reduced');
+        await document.fonts.ready;
+        for(const lang of [0,1]){
+          localize(lang);
+          for(let mission=1;mission<lab.profile.best.length;mission++){
+            root.innerHTML=home(lab.profile,{mission,time:1293});
+            const boxes=[];
+            for(const a of root.querySelectorAll('.home button,.station,.wordmark,.brand,.eyebrow')){
+              const b=a.getBoundingClientRect();
+              if(!b.width||!b.height)continue;
+              const name=a.dataset.act||a.className;
+              if(b.x<-.5||b.right>innerWidth+.5||b.y<-.5||b.bottom>innerHeight+.5||
+                a.scrollWidth>a.clientWidth+4)issues.push([lang,mission,name,'overflow']);
+              for(const [prev,r] of boxes)if(Math.min(r.right,b.right)-Math.max(r.left,b.left)>.9&&
+                Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>.9)issues.push([lang,mission,name,prev]);
+              boxes.push([name,b]);
+            }
+          }
+        }
+        return issues;
+      });
+      assert.deepEqual(bad,[],width+'x'+height+' '+JSON.stringify(bad.slice(0,4)));
+      await visible();await snap('resume-title');await page.close();
+      console.log(width,height,'15 localized mission labels, both languages OK');
+      continue;
+    }
+    if(modes.includes('cancel')){
+      // A touch on a menu button can turn into a scroll or be cancelled by
+      // the OS. A subsequent real tap on the cover should still start audio.
+      const button=page.locator('.actions [data-act="armory"]');
+      const pointer={pointerType:'touch',pointerId:42,isPrimary:true,bubbles:true};
+      await button.dispatchEvent('pointerdown',pointer);
+      await button.dispatchEvent('pointercancel',pointer);
+      await check('home');
+      assert.deepEqual(fetches,[]);
+      await press(page.locator('.wordmark'));
+      await page.waitForFunction(()=>lab.audio.layers.score?.src?.loop&&lab.audio.menuTime()>.2,null,{timeout:6500});
+      assert.deepEqual(fetches,['contracts.mp3']);
+      assert.equal(await track.getAttribute('aria-label'),'Pause Contracts');
+      await click('soundtrack');
+      await press(page.locator('.wordmark'));
+      assert.ok(await page.evaluate(()=>lab.audio.menuPaused&&!lab.audio.layers.score?.name));
+      await click('help');await check('help');
+      assert.deepEqual(fetches,['contracts.mp3']);
+      await click('soundtrack');await file('frigid-scope-2');
+      assert.deepEqual(fetches,['contracts.mp3','frigid-scope-2.mp3']);
+      await page.close();
+      console.log(width,height,'Cancelled first gesture, play, explicit pause and restart in Controls OK');
+      continue;
+    }
     if(modes.includes('controls')){
       await click('help');
       assert.ok(Math.abs(await file('frigid-scope-2')-149.6)<.25);

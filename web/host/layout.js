@@ -116,7 +116,7 @@ export class Actor {
     this.u=u; this.f=f; this.offset=offset;
     this.pos = new Point(u, f, offset+2);
     this.home = new Point(u, f, offset+5);
-    this.noise = new Point(u, f, offset+19);
+    this.noise = new Point(u, f, offset+20);
   }
   get kind() { return this.u[this.offset+0]; }
   get goal() { return this.u[this.offset+1]; }
@@ -126,25 +126,28 @@ export class Actor {
   get phase() { return this.f[this.offset+11]; }
   get hp() { return this.f[this.offset+12]; }
   get down() { return this.f[this.offset+13]; }
-  get marked() { return this.f[this.offset+14]; }
-  get visible() { return this.u[this.offset+15]; }
-  get suspicion() { return this.f[this.offset+16]; }
-  get firing() { return this.f[this.offset+17]; }
-  get investigate() { return this.f[this.offset+18]; }
-  get draw() { return this.f[this.offset+22]; }
-  get last_seen() { return this.f[this.offset+23]; }
-  get progress() { return this.f[this.offset+24]; }
+  get drop() { return this.f[this.offset+14]; }
+  get marked() { return this.f[this.offset+15]; }
+  get visible() { return this.u[this.offset+16]; }
+  get suspicion() { return this.f[this.offset+17]; }
+  get firing() { return this.f[this.offset+18]; }
+  get investigate() { return this.f[this.offset+19]; }
+  get draw() { return this.f[this.offset+23]; }
+  get last_seen() { return this.f[this.offset+24]; }
+  get progress() { return this.f[this.offset+25]; }
 }
 export class Ball {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
     this.pos = new Point(u, f, offset+0);
-    this.velocity = new Point(u, f, offset+3);
-    this.acceleration = new Point(u, f, offset+6);
+    this.origin = new Point(u, f, offset+3);
+    this.velocity = new Point(u, f, offset+7);
+    this.acceleration = new Point(u, f, offset+10);
   }
-  get life() { return this.f[this.offset+9]; }
-  get weapon() { return this.u[this.offset+10]; }
-  get distance() { return this.f[this.offset+11]; }
+  get age() { return this.f[this.offset+6]; }
+  get life() { return this.f[this.offset+13]; }
+  get weapon() { return this.u[this.offset+14]; }
+  get distance() { return this.f[this.offset+15]; }
 }
 export class Pulse {
   constructor(u, f, offset) {
@@ -212,17 +215,31 @@ export class Player {
   get distractions() { return this.u[this.offset+41]; }
   get decoy_time() { return this.f[this.offset+42]; }
 }
+export class Highlight {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.launch = new Point(u, f, offset+0);
+    this.impact = new Point(u, f, offset+3);
+    this.curve = new Point(u, f, offset+6);
+  }
+  get seconds() { return this.f[this.offset+9]; }
+  get distance() { return this.f[this.offset+10]; }
+  get index() { return this.u[this.offset+11]; }
+  get weapon() { return this.u[this.offset+12]; }
+  get sensor() { return this.u[this.offset+13]; }
+}
 export class World {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
     this.player = new Player(u, f, offset+6);
-    this.trail = Array.from({ length:64 }, (_, i) => new Point(u, f, offset+71+i*3));
-    this.extract = new Point(u, f, offset+265);
-    this.events = Array.from({ length:48 }, (_, i) => new Event(u, f, offset+269+i*6));
-    this.actors = Array.from({ length:32 }, (_, i) => new Actor(u, f, offset+559+i*25));
-    this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+1359+i*12));
-    this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1503+i*11));
-    this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1856+i*13));
+    this.highlight = new Highlight(u, f, offset+60);
+    this.trail = Array.from({ length:64 }, (_, i) => new Point(u, f, offset+85+i*3));
+    this.extract = new Point(u, f, offset+279);
+    this.events = Array.from({ length:48 }, (_, i) => new Event(u, f, offset+283+i*6));
+    this.actors = Array.from({ length:32 }, (_, i) => new Actor(u, f, offset+573+i*26));
+    this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+1405+i*16));
+    this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1597+i*11));
+    this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1950+i*13));
   }
   get mission() { return this.u[this.offset+0]; }
   get difficulty() { return this.u[this.offset+1]; }
@@ -238,22 +255,22 @@ export class World {
   get sensor_hits() { return this.u[this.offset+57]; }
   get disabled() { return this.u[this.offset+58]; }
   get best_range() { return this.f[this.offset+59]; }
-  get extracted() { return this.f[this.offset+60]; }
-  get picked() { return this.u[this.offset+61]; }
-  get total() { return this.u[this.offset+62]; }
-  get done() { return this.u[this.offset+63]; }
-  get deadline() { return this.f[this.offset+64]; }
-  get departure() { return this.f[this.offset+65]; }
-  get drift() { return this.f[this.offset+66]; }
-  get restored() { return this.f[this.offset+67]; }
-  get trail_head() { return this.u[this.offset+68]; }
-  get trail_count() { return this.u[this.offset+69]; }
-  get trail_length() { return this.f[this.offset+70]; }
-  get stars() { return this.u[this.offset+263]; }
-  get score() { return this.u[this.offset+264]; }
-  get event_count() { return this.u[this.offset+268]; }
-  get messages() { return this.u[this.offset+557]; }
-  get actor_count() { return this.u[this.offset+558]; }
-  get prop_count() { return this.u[this.offset+1855]; }
+  get extracted() { return this.f[this.offset+74]; }
+  get picked() { return this.u[this.offset+75]; }
+  get total() { return this.u[this.offset+76]; }
+  get done() { return this.u[this.offset+77]; }
+  get deadline() { return this.f[this.offset+78]; }
+  get departure() { return this.f[this.offset+79]; }
+  get drift() { return this.f[this.offset+80]; }
+  get restored() { return this.f[this.offset+81]; }
+  get trail_head() { return this.u[this.offset+82]; }
+  get trail_count() { return this.u[this.offset+83]; }
+  get trail_length() { return this.f[this.offset+84]; }
+  get stars() { return this.u[this.offset+277]; }
+  get score() { return this.u[this.offset+278]; }
+  get event_count() { return this.u[this.offset+282]; }
+  get messages() { return this.u[this.offset+571]; }
+  get actor_count() { return this.u[this.offset+572]; }
+  get prop_count() { return this.u[this.offset+1949]; }
 }
-export const bytes = 30720;
+export const bytes = 31096;

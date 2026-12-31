@@ -90,6 +90,12 @@ priv fn plate() -> Model {
         beam(mut b,IRON,v(s*0.58,-0.18,0.0),v(0.0,1.42,0.0),0.088)
         block(mut b,BASE,v(s*0.58,0.036,0.0),v(0.33,0.11,0.74))
     }
+    rod(mut b,STEEL,v(-0.57,0.07,0.0),v(0.57,0.07,0.0),0.065)
+    b
+}
+
+priv fn rings() -> Model {
+    let b = Model {}
     let colors = [IRON,ORANGE,SILVER,ORANGE,SILVER,RED]
     for i in 0..6 {
         let r = 0.665-0.107*i.to_f32()
@@ -163,6 +169,7 @@ priv fn devices(mut lib: Library) {
     append(mut lib,"jammer",uplink(true),true)
     append(mut lib,"capacitor",capacitor(),true)
     append(mut lib,"plate",plate(),false)
+    append(mut lib,"rings",rings(),false)
     append(mut lib,"drone",drone(),true)
     append(mut lib,"vane",rotor_vane(),false)
     append(mut lib,"terminal",terminal(),true)

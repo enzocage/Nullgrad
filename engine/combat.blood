@@ -45,6 +45,14 @@ priv fn power_down(mut w: World, i: u64, sensor: u32, distance: f32) {
     w.actors[i].marked = 0.0
     w.actors[i].down = 0.001
     if a.kind == GUIDE_BOT { finish(mut w,LINK_LOST); return }
+    if a.kind == DRONE {
+        // A disabled drone settles on the upper surface below its cage.
+        let ray = point(0.0,-52.0,0.0)
+        let roof = architecture(w,a.pos,ray)
+        let terrain = std.f32.max(-0.45,land(w.mission,a.pos.x,a.pos.z))
+        let floor = std.f32.max(a.pos.y-52.0*roof,terrain)
+        w.actors[i].drop = std.f32.max(0.0,a.pos.y-floor-0.51)
+    }
     if enemy(a.kind) { w.disabled += 1 }
     w.sensor_hits += sensor
     w.best_range = std.f32.max(distance,w.best_range)
@@ -95,6 +103,11 @@ priv fn impact(mut w: World, shot: Ball, hit: Strike, p: Point) {
     w.actors[i].hp = cool(a.hp,power)
     emit(mut w,HIT,p,a.kind,hit.sensor.to_f32())
     if w.actors[i].hp <= 0.0 {
+        if (enemy(a.kind) || a.kind == DISK) && shot.distance > std.f32.max(6.0,w.highlight.distance) {
+            let bow = times(shot.acceleration,0.5*shot.age*shot.age)
+            w.highlight = Highlight { launch: shot.origin, impact: p, curve: bow, seconds: shot.age,
+                distance: shot.distance, index: i.to_u32(), weapon: shot.weapon, sensor: hit.sensor }
+        }
         power_down(mut w,i,hit.sensor,shot.distance)
         if a.kind == CELL { overload(mut w,a.pos) }
         else if a.kind == RELAY || a.kind == JAMMER || a.kind == DRONE { emit(mut w,IMPACT,p,a.kind,0.0) }
@@ -112,7 +125,7 @@ priv fn fire(mut w: World) {
     let kind = w.player.weapon
     let spec = profile(kind)
     let dir = turn(w.player.look_yaw,w.player.look_pitch)
-    let ball = Ball { pos: p, velocity: times(dir,spec.speed), acceleration: acceleration(w), life: 2.45, weapon: kind }
+    let ball = Ball { pos: p, origin: p, velocity: times(dir,spec.speed), acceleration: acceleration(w), life: 2.45, weapon: kind }
     w.rounds[(w.shots%12).to_u64()] = ball
     w.shots += 1
     w.player.rounds -= 1
@@ -133,6 +146,7 @@ priv fn flight(mut w: World, dt: f32) {
         ball.pos = plus(ball.pos,times(delta,hit.t))
         ball.velocity = plus(ball.velocity,times(ball.acceleration,dt))
         ball.distance += length(delta)*hit.t
+        ball.age += dt*hit.t
         ball.life = cool(ball.life,dt)
         if hit.t < 1.0 {
             ball.life = 0.0

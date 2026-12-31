@@ -19,6 +19,10 @@ export function randomStream(seed) {
 
 export class Stage {
   constructor(game,meshes,level){
+    if(game instanceof Stage){
+      for(const k of ['mesh','objects','loose','lamps','level','weather'])this[k]=game[k];
+      return;
+    }
     this.game=game;
     this.w=game.world;
     this.mesh=meshes;
@@ -132,10 +136,10 @@ export class Stage {
       this.flashTime=0;
     }
     if(k===K.RACK)this.boltTime=0;
-    const machine=k===K.POWER_DOWN&&walker(e.arg);
+    const machine=k===K.POWER_DOWN&&(walker(e.arg)||e.arg===K.DRONE);
     if(k===K.INCOMING||machine||[K.HIT,K.SURGE,K.IMPACT,K.DISCHARGE,K.RICOCHET].includes(k)){
       const radius=k===K.SURGE?3.46:machine?1.26:k===K.HIT?.86:k===K.IMPACT?1.53:.43;
-      const at={x:p.x,y:p.y+(machine?1.39:0),z:p.z};
+      const at={x:p.x,y:p.y+(machine&&walker(e.arg)?1.39:0),z:p.z};
       const color=k===K.INCOMING||k===K.DISCHARGE?violet:k===K.RICOCHET?cold:blue;
       const time=machine||k===K.SURGE?1.57:k===K.INCOMING?.19:.54;
       this.fields.push({at,size:radius,color,age:0,time});
@@ -204,9 +208,15 @@ export class Stage {
     const w=this.w;
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i],p=a.pos,k=a.kind;
-      if(k===K.DRONE || !cam.visible(p.x,p.y,p.z,3.8)) continue;
+      if(k===K.DRONE){
+        if(a.hp<=0&&a.drop-4.8*a.down*a.down<1.6){
+          s.add(p.x,p.y-a.drop-.449,p.z,1.48,[.018,.046,.069],.6,5,.31);
+        }
+        continue;
+      }
+      if(!cam.visible(p.x,p.y,p.z,3.8))continue;
       const robot=walker(k);
-      if(a.hp<=0&&!robot&&![K.RELAY,K.JAMMER,K.TERMINAL,K.CELL].includes(k)) continue;
+      if(a.hp<=0&&!robot&&![K.RELAY,K.JAMMER,K.TERMINAL,K.CELL,K.DISK].includes(k)) continue;
       const folded=a.down>0, small=k===K.INTEL||k===K.SUPPLY;
       const length=folded?.64:small?.25:robot?2.16:1.04;
       const radius=folded?1.04:robot?.83:small?.73:1.02;
@@ -311,21 +321,32 @@ export class Stage {
 export function actorPieces(m,a,cam,level,time){
   const p=a.pos, k=a.kind;
   const walking=walker(k);
-  if(!cam.visible(p.x,p.y+1.23,p.z,2.52))return;
+  const drop=k===K.DRONE&&a.down?Math.min(a.drop||0,4.8*a.down*a.down):0;
+  if(!cam.visible(p.x,p.y+1.23-drop,p.z,2.52))return;
   const linked=k===K.GUIDE_BOT&&a.progress>=1;
-  const dark=a.hp<=0&&(k===K.RELAY||k===K.CELL||k===K.JAMMER);
+  const dark=a.hp<=0&&(k===K.RELAY||k===K.CELL||k===K.JAMMER||k===K.DISK||k===K.DRONE);
   if(a.hp<=0&&!walking&&!linked&&!dark&&k!==K.TERMINAL)return;
   const heat=a.hp<=0?.17:k===K.GUIDE_BOT?.67:.99;
   if(!walking) {
     const t=time;
-    const yaw=linked?a.angle:k===K.DRONE?t*.87:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
+    const yaw=linked?a.angle:k===K.DRONE?(t-(a.down||0))*.87:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
     const power=k===K.DRONE?.94:k===K.GUIDE_BOT?.67:k===K.DISK||k===K.CELL?.51:0;
     const drift=k===K.GUIDE_BOT?.055*Math.sin(t*2.7):0;
-    const root=pose(p.x,p.y+drift,p.z,yaw);
+    let root=pose(p.x,p.y+drift-drop,p.z,yaw);
+    if(k===K.DISK){
+      const fold=clamp(((a.down||0)-.055)/.605);
+      const tilt=-1.24*fold*fold*(3-2*fold);
+      m.rings.add(compose(root,translate(0,1.31,0),rotateX(tilt),translate(0,-1.31,0)),0,dark?-1:power);
+    }
+    if(dark&&k===K.DRONE){
+      const bank=clamp((a.drop-drop)*.52);
+      root=compose(root,rotateZ(.47*Math.sin(a.down*4.8)*bank),rotateX(.18*bank));
+    }
     m[actorModels[k]].add(root,0,dark?-1:power);
     if(k===K.DRONE){
       for(const side of [-1,1])for(const end of [-1,1]){
-        m.vane.add(mul(root,pose(.71*side,.35,.58*end,side*end*(time*61+.45))));
+        const spin=dark?time-a.down+.31*(1-Math.exp(-a.down/.31)):time;
+        m.vane.add(mul(root,pose(.71*side,.35,.58*end,side*end*(spin*61+.45))));
       }
     } else if(k===K.GUIDE_BOT){
       for(const side of [-1,1])m.vane.add(mul(root,pose(.722*side,1.234,0,side*(time*72+.37),.42)));

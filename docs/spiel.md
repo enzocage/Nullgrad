@@ -39,6 +39,12 @@ Der erste Blick durch das Visier misst die Entfernung. Der orange Punkt berücks
 
 Ein Echo lockt Suchbots zur Geräuschquelle. Die gelbe Anzeige zeigt, wie nahe du an einer Entdeckung bist. Nutze feste Deckung. Auch nach dem Abschalten eines Roboters können bereits abgefeuerte Impulse noch ankommen. Bei schwacher Gesundheit helfen eine Pause in Deckung oder eine Nachschubkiste. Rot markierte Speicher können Strom auf benachbarte Geräte übertragen. Halte Abstand zu ihnen und zu Lumo.
 
+## Zeitlupe
+
+Nach einem direkten Treffer, der einen Roboter oder eine Übungsscheibe aus mehr als sechs Metern abschaltet, erscheint das orange Dreieck für *Zeitlupe*. Du findest es oben in der Pause und am Distanzwert in der Auswertung. Zu sehen ist die weiteste passende Abschaltung des aktuellen Einsatzes.
+
+Mit dem Schieberegler wählst du ein Einzelbild. Das Dreieck oder die Leertaste startet und pausiert die Wiedergabe. Der runde Pfeil beginnt von vorn. Unten rechts stehen die Strecke und die tatsächliche Flugzeit in Millisekunden. Mit *Bewegung reduzieren* beginnt die Ansicht als Standbild. Der Funk und die Uhr im Einsatz warten, bis du zurückkehrst. Beim Verlassen des Einsatzes wird die Aufnahme verworfen.
+
 ## Kampagne und Funk
 
 Die Handlung beginnt mit der Funkprobe auf dem Übungsplatz. Die fünf Aufträge erzählen die Geschichte in der Reihenfolge 01 bis 05. Du kannst jede Mission frei starten. Erfolgreicher Abschluss wählt den nächsten Auftrag im Hauptmenü vor. Unter *Aufträge* findest du Ziele und Bestzeiten.

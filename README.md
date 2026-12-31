@@ -49,6 +49,10 @@ Alle Aufträge sind frei anwählbar. Jede erfolgreiche Abholung gibt einen Stern
 
 Die vier humanoiden Maschinen und die Sensordrohne sind die einzigen Gegner. Lumo ist ein verbündeter Reparaturroboter. Elektrische Entladungen, Lichtbögen und einknickende Gelenke zeigen, wenn ein System ausfällt. Jonas kann durch Impulse und Überlastungen sterben. Es gibt keine Blutdarstellung, menschlichen Ziele oder grafischen Verletzungen. Das Spiel hat keine offizielle Altersfreigabe.
 
+Über *Zeitlupe* in der Pause oder der Auswertung kannst du die längste direkte Abschaltung des Einsatzes ansehen und selbst durch den Flug spulen.
+
+![Impulskapsel im Flug über Kaldvik](docs/images/replay.webp)
+
 ![Funkarchiv mit Maras Porträt und synchronem Text](docs/images/archive.webp)
 
 Im Funkarchiv lassen sich Maras und Jonas’ deutsche Dialoge erneut anhören. Ein Tipp auf eine Zeile springt direkt zu ihr. Suche die fünf Blackboxen, um die persönlichen Aufnahmen zu finden. Die Musik wechselt mit Einsatz, Alarm, Countdown und Heimkehr. Für Musik, Stimmen und Untertitel gibt es getrennte Einstellungen.

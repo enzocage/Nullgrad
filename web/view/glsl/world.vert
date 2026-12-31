@@ -38,6 +38,10 @@ void main(){
         }
         if(heat<.21) color=surface==17?vec3(.09,.18,.21):color*.59;
     }
+    if(surface==3 && heat>.15 && heat<.19){
+        color=vec3(.09,.18,.21);
+        surface=1;
+    }
     if(surface==18) {
         float reach=.19+length(model[3].xz-vec2(0.,-34.))*.045;
         surface=gridTime>reach?3:4;

@@ -235,3 +235,45 @@ test "the guide follows a tight corner around the warehouse" {
     }
     assert gap(w.actors[2].pos,w.player.pos) < 2.1
 }
+
+test "the flight record uses the launch point and a partial final tick" {
+    let w = World {}
+    begin(mut w,0,0,0)
+    w.actor_count = 1
+    let a = w.actors[0].pos
+    let eye = plus(a,point(0.0,1.66,11.0))
+    w.player.pos = eye
+    w.player.look_pitch = 0.0
+    w.player.look_yaw = 0.0
+    w.wind = 1.9
+    fire(mut w)
+    w.player.pos = plus(eye,point(0.9,0.0,0.0))
+    flight(mut w,0.025)
+    assert w.highlight.distance == 0.0
+    flight(mut w,0.025)
+    let mark = w.highlight
+    assert mark.distance > 10.0 && mark.distance < 11.0
+    assert mark.seconds > 0.025 && mark.seconds < 0.05
+    assert mark.launch.x == eye.x && mark.launch.z == eye.z
+    assert mark.curve.x > 0.0 && mark.curve.y < 0.0
+    assert std.f32.abs(mark.impact.z-(eye.z-318.0*mark.seconds)) < 0.002
+    begin(mut w,1,1,1)
+    assert w.highlight.distance == 0.0
+}
+test "a drone settles above a roof or ground after losing power" {
+    let w = World {}
+    w.mission = 3
+    w.actor_count = 1
+    anchor(mut w,WAREHOUSE,1.3,-32.0)
+    let p = w.props[0]
+    let roof = p.pos.y+p.half.y
+    let pos = point(p.pos.x,roof+6.51,p.pos.z)
+    w.actors[0] = Actor { kind: DRONE, pos, hp: 100.0 }
+    power_down(mut w,0,0,81.0)
+    assert std.f32.abs(w.actors[0].drop-6.0) < 0.0002
+    w.prop_count = 0
+    w.actors[0] = Actor { kind: DRONE, pos, hp: 100.0 }
+    power_down(mut w,0,0,81.0)
+    let terrain = std.f32.max(-0.45,land(3,pos.x,pos.z))
+    assert std.f32.abs(w.actors[0].drop-(pos.y-terrain-0.51)) < 0.0002
+}

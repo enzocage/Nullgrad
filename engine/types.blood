@@ -131,6 +131,7 @@ pub struct Actor {
     pub phase: f32 = 0.0
     pub hp: f32 = 100.0
     pub down: f32 = 0.0
+    pub drop: f32 = 0.0
     pub marked: f32 = 0.0
     pub visible: u32 = 0
     pub suspicion: f32 = 0.0
@@ -146,6 +147,8 @@ pub struct Actor {
 @derive(Copy)
 pub struct Ball {
     pub pos: Point = Point {}
+    pub origin: Point = Point {}
+    pub age: f32 = 0.0
     pub velocity: Point = Point {}
     pub acceleration: Point = Point {}
     pub life: f32 = 0.0
@@ -218,6 +221,21 @@ pub struct Player {
     pub decoy_point: Point = Point {}
 }
 
+/// The longest direct shutdown is recorded once at impact. These are
+/// the actual endpoints and acceleration, including the fractional last tick.
+@repr(C)
+@derive(Copy)
+pub struct Highlight {
+    pub launch: Point = Point {}
+    pub impact: Point = Point {}
+    pub curve: Point = Point {}
+    pub seconds: f32 = 0.0
+    pub distance: f32 = 0.0
+    pub index: u32 = 0
+    pub weapon: u32 = 0
+    pub sensor: u32 = 0
+}
+
 @repr(C)
 pub struct World {
     pub mission: u32 = 0
@@ -235,6 +253,7 @@ pub struct World {
     pub sensor_hits: u32 = 0
     pub disabled: u32 = 0
     pub best_range: f32 = 0.0
+    pub highlight: Highlight = Highlight {}
     pub extracted: f32 = 0.0
     pub picked: u32 = 0
     pub total: u32 = 0

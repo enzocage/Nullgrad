@@ -1,7 +1,7 @@
 import { dialogue } from '../host/dialogue.js';
 import { recordings, incidents, memories, titles } from '../host/story.js';
 import { K } from '../host/layout.js';
-import { chapters, guns, robots, keyNames, grades, pad, clock, points, decimal, helpPC, helpTouch } from './content.js';
+import { chapters, guns, robots, keyNames, grades, pad, clock, points, decimal, targetName, helpPC, helpTouch } from './content.js';
 import { icon as i } from './icons.js';
 
 export const action=(id,label,mark='',extra='')=>
@@ -208,10 +208,11 @@ export function guide(profile,touch){
   </section>`;
 }
 
-export function pause(profile,w){
+export function pause(profile,w,mark){
   const m=w.mission, chapter=chapters[m];
+  const replay=mark?'<button class="action models-open watch" data-act="replay" aria-label="Treffer in Zeitlupe ansehen" title="Treffer in Zeitlupe ansehen">'+i('play')+'<span>Zeitlupe</span></button>':'';
   return `<section class="page">
-    ${header('Einsatz pausiert',profile.options,optionTool())}
+    ${header('Einsatz pausiert',profile.options,replay+optionTool())}
     <div class="split paused">
       <div class="pauseside">
         <div class="kicker">${m?'Auftrag '+pad(m):'Training'} · ${keyNames[w.difficulty]}</div>
@@ -245,7 +246,7 @@ const failures=['','','Du bist im Einsatz gefallen.','Lumo ist ausgefallen. Sein
   'Der Frachter ist mit den Akkus ausgelaufen. Erkunde vor dem ersten Treffer die Position aller drei Ziele.'];
 const stat=(label,value)=>`<div class="stat"><strong>${value}</strong><span>${label}</span></div>`;
 
-export function result(profile,w,record){
+export function result(profile,w,record,mark){
   const win=w.state===K.WON,m=w.mission;
   const campaign=profile.best.slice(1).every(r=>r.wins);
   const title=win?m?'Auftrag erfüllt':'Training beendet':'Einsatz gescheitert';
@@ -260,7 +261,10 @@ export function result(profile,w,record){
       <div id="result-caption" role="status" aria-live="polite"></div>
       <div class="stats">
         ${stat('Zeit',clock(w.time))}${stat('Ziele',w.done+' / '+w.total)}
-        ${stat('Treffer',w.hits+' / '+w.shots)}${stat('Distanz',Math.round(w.best_range)+' m')}
+        ${stat('Treffer',w.hits+' / '+w.shots)}
+        ${mark?`<button class="stat film-stat" data-act="replay" title="Treffer in Zeitlupe ansehen">
+          <strong>${i('play')}${Math.round(mark.distance)} m</strong><span>Zeitlupe</span>
+        </button>`:stat('Distanz',Math.round(w.best_range)+' m')}
       </div>
       <p>${m?(w.picked?'Blackbox gesichert':'Blackbox verpasst')+' · '+(w.spotted_count?'Alarm ausgelöst':'Unentdeckt'):
         '5 Schüsse für drei Sterne · Bis 8 Schüsse für zwei Sterne'}</p>
@@ -440,4 +444,38 @@ export function machines(profile,index,zoom){
       </article>
     </div>
   </section>`;
+}
+export function replay(o,mark){
+  const name=targetName(mark.mission,mark.kind);
+  const label=mark.kind===K.DISK?'Trainingsziel':mark.sensor?'Sensortreffer':'Abschaltung';
+  return `<section class="film replay" aria-label="Treffer in Zeitlupe">
+    <div class="from"><b>Zeitlupe</b> ${guns[mark.weapon].name}</div>
+    <div class="utility">${audioTool(o)}${action('back','Zurück','back','ghost')}</div>
+    <div class="playback">
+      <div class="readback">
+        <b>${name}</b><span>${label}</span>
+        <span class="values">${Math.round(mark.distance)} m <i></i> ${Math.round(mark.seconds*1000)} ms</span>
+      </div>
+      <div class="transport">
+        ${tool('roll','pause','Pause')}
+        <input aria-label="Zeitlupe durchsuchen" type="range" min="0" max="1" step="0.001" value="0">
+        ${tool('restartClip','retry','Von vorne abspielen')}
+      </div>
+    </div>
+  </section>`;
+}
+export function replayProgress(t,held,ratio){
+  const key=document.querySelector('[data-act="roll"]');
+  if(!key)return;
+  if(held!==key.classList.contains('held')){
+    key.classList.toggle('held',held);
+    const label=held?'Abspielen':'Pause';
+    key.innerHTML=i(held?'play':'pause');
+    key.setAttribute('aria-label',label);
+    key.title=label;
+  }
+  const slider=document.querySelector('.transport input');
+  slider.value=ratio;
+  slider.style.setProperty('--pos',(ratio*100).toFixed(2)+'%');
+  slider.setAttribute('aria-valuetext',decimal(t)+' Sekunden');
 }

@@ -14,6 +14,7 @@ export class Mixer {
     this.layers={};
     this.pending=new Map();
     this.sources=new Set();
+    this.envelopes=new WeakMap();
     this.screen='home';
     this.step=0;
     this.pulse=0;
@@ -172,7 +173,7 @@ export class Mixer {
       this.filmPaused=false;this.filmOffset=0;
     }
     if(screen!=='play'&&this.screen==='play'&&!['result','film'].includes(screen)){
-      for(const src of this.sources)src.stop();
+      for(const src of this.sources)this.fadeOut(src);
     }
     if(screen==='pause'||screen==='play')this.radio.pause(screen==='pause');
     else if(screen!=='result'&&screen!=='film'){
@@ -210,6 +211,7 @@ export class Mixer {
     const dur=Math.min(length,buffer.duration-offset);
     if(dur<=0)return;
     const start=c.currentTime+delay,end=start+dur/rate;
+    amp.gain.value=0;
     amp.gain.setValueAtTime(0,start);
     amp.gain.linearRampToValueAtTime(gain,start+.003);
     amp.gain.setValueAtTime(gain,Math.max(start+.004,end-.032));
@@ -224,12 +226,45 @@ export class Mixer {
       node=node.connect(p);
     }
     node.connect(amp).connect(this.effects);
+    this.envelopes.set(src,amp.gain);
     this.sources.add(src);
     src.onended=()=>{this.sources.delete(src);amp.disconnect();};
     src.start(start,offset,dur);
   }
   cue(id,volume=.58,rate=1,pan=0,delay=0) {
     this.play('foley',volume*1.35,rate,pan,id*1.5,1.49,delay);
+  }
+  playFlight(t,kind,impact){
+    this.endFlight();
+    const before=new Set(this.sources);
+    const start=(name,at,gain,rate,pan,offset,length,low=0)=>{
+      const spent=Math.max(0,t-at)*rate;
+      if(spent<length)this.play(name,gain,rate,pan,offset+spent,length-spent,Math.max(0,at-t),low);
+    };
+    start('pulse',0,.57,.56,-.39,.015,1.66,4800);
+    start('servo',.45,.32,.72,.24,.14,1.74,3400);
+    start('arc',.25,.24,.81,-.19,.14,1.94);
+    start('arc',impact,.69,.66,.08,.063,1.6);
+    if(kind===K.DISK)start('foley',impact,.86,.83,0,7.5,1.49);
+    else{
+      start('surge',impact,.58,.82,0,0,2.14);
+      start('servo',impact+.48,.53,.6,-.12,.1,1.06);
+    }
+    this.filmSounds=[...this.sources].filter(s=>!before.has(s));
+  }
+  fadeOut(src){
+    if(!this.sources.delete(src))return;
+    const gain=this.envelopes.get(src),now=this.ctx.currentTime;
+    // A scheduled pulse may still be in the future when the user seeks.
+    const value=gain.value;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(value,now);
+    gain.linearRampToValueAtTime(0,now+.017);
+    src.stop(now+.018);
+  }
+  endFlight(){
+    for(const src of this.filmSounds||[])this.fadeOut(src);
+    this.filmSounds=null;
   }
   pulseAt(w){
     if(!this.ctx)return;

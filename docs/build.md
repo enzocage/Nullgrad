@@ -67,7 +67,8 @@ Die Testwerkzeuge verwenden Playwright mit Chromium und optional WebKit. Der nor
 npm install --no-save --no-package-lock playwright
 node tools/audit.mjs 1366x768 844x390 390x844 568x320 320x568 allrobots
 node tools/browser.mjs
-node tools/campaign.mjs 844x390 finish
+node tools/campaign.mjs 844x390 motion finish
+node tools/flight.mjs 1:0.5:3.14:3.75
 node tools/frames.mjs 0 8
 npx playwright install webkit
 node tools/webkit.mjs
@@ -81,7 +82,8 @@ node tools/apk-test.mjs
 - `browser.mjs` lädt das Offline-Paket, schaltet die Netzwerkverbindung im Testbrowser ab, dekodiert die MP3-Dateien und öffnet einen Einsatz.
 - `frames.mjs` vergleicht bei gleicher Auflösung Zeiten für Tageslicht, Visier, Nacht und Heimkehr. Die Argumente bestimmen Grafikstufe (0 bis 2) und Zahl der Messungen. `W` und `H` wählen die Bildgröße. Das Zurücklesen eines Pixels wartet auf die GPU. Die Messzeiten beschreiben nur die Testumgebung.
 - `webkit.mjs` prüft mit WebKit die mobile Darstellung, das Dekodieren der Stimme, Visier, Schuss und Pause. `WEBKIT` setzt bei Bedarf den Browserpfad. Unter Linux läuft die WPE-Portierung. Für die Abnahme auf iOS ist ein echtes Gerät erforderlich.
-- `campaign.mjs` leitet Steuereingaben aus den Testläufen durch die komplette Anwendung. Es zeichnet ausgewählte Bilder, prüft alle fünf Siegbildschirme und lädt den Spielstand nach der Heimkehr neu. `finish` spielt den Epilog bis zum Ende.
+- `campaign.mjs` leitet Steuereingaben aus den Testläufen durch die komplette Anwendung. Es prüft alle fünf Siegbildschirme, Zeitlupe und Ton und lädt den Spielstand nach der Heimkehr neu. `motion` startet mit bewegter Kamera und `finish` spielt den Epilog bis zum Ende.
+- `flight.mjs` rendert eine Aufnahme aus einem Testlauf. Auf die Auftragsnummer folgen Zeitpunkte in Sekunden, jeweils durch Doppelpunkt getrennt. `W`, `H`, `LEVEL` und `PREFIX` bestimmen Breite, Höhe, Grafikstufe und Dateinamen.
 - `fieldcheck.mjs` löst echte Zeigerereignisse, Multitouch oder Tastatureingaben im Testbrowser aus. `eco` wählt die niedrigste Grafikstufe. `short` lässt den zweiten Teil aus.
 - `endings.mjs` erzeugt einen lokalen Testspielstand durch fünf erfolgreiche Einsätze. Es prüft die Abschlussseiten und die Wiedergabe der Heimkehr im Funkarchiv. `motion finish` spielt die bewegte Szene bis zum Ende.
 - `apk-test.mjs` lädt die Dateien aus der zuvor gebauten APK in eine isolierte mobile Chromium-Ansicht und prüft das Pfadmuster der Android-App. Dies ersetzt keinen Installations- oder WebView-Test auf realer Hardware.

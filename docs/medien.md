@@ -8,6 +8,8 @@ Die 3D-Bibliothek entsteht aus den Blood-Quellen unter `models/`. Der Generator 
 
 K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die sechs Ansichten der Einsatzgebiete stammen aus dem Spielrenderer. Die beiden statischen Illustrationen für das Hauptmenü und Maras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz und im Epilog berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie. Das Haus, die Tassen und die Lampen stammen aus `models/cottage.blood`. Die Laternen antworten im Rhythmus des Erkennungszeichens.
 
+Das WebAssembly-Modul hält Start, Beschleunigung, Dauer und Kontaktpunkt einer Impulskapsel fest. Für die Zeitlupe speichert `web/view/flight.js` zusätzlich die Bewegungen der Maschinen während des Flugs. Der Renderer berechnet daraus eine eigene Kamerafahrt, einschließlich Drehung des Kapselmodells, Lichtbögen und Abschaltbewegung. Die Aufnahme bleibt im Arbeitsspeicher. Es wird kein Bildschirmvideo aufgezeichnet.
+
 ## Aufnahmen und Musik
 
 Die deutschen Stimmen von Mara und Jonas sind zwei fiktive, synthetisch erzeugte Rollen. Die Rollenprofile verbleiben in der privaten Sound-Bibliothek. Die 30 fertigen Aufnahmen im Spiel enthalten 62 gesprochene Einsätze und drei untertitelte Signale. `web/host/dialogue.js` ordnet jeder Zeile Sprecher, Anfang und Ende zu.

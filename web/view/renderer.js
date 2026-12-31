@@ -166,6 +166,16 @@ export class Renderer {
     program.f('thermal',this.w.player.visor);
   }
   event(e){ this.stage.event(e); }
+  replay(film,t){
+    const {w,stage,cam,zoomFraction}=this;
+    try{
+      this.stage=film;this.w=film.w;
+      film.seek(t);
+      this.draw(0,film.view(this.aspect));
+    }finally{
+      Object.assign(this,{stage,w,cam,zoomFraction});
+    }
+  }
   backdrop(cam){
     const gl=this.gl;
     const trees=this.foliage;

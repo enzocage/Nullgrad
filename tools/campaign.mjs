@@ -55,6 +55,41 @@ try {
     const w=app.w;
     return {m:w.mission,state:w.state,stars:w.stars,score:w.score,hits:w.hits,done:w.done,gl:app.renderer.gl.getError()};
   },frames);
+  const inspect=async name=>{
+    const snapshot=()=>page.evaluate(()=>{
+      const w=lab.w;
+      return [w.time,w.player.hp,w.deadline,w.departure,w.shots,w.done,w.random,lab.audio.radio.current?.id];
+    });
+    const data=await snapshot();
+    await tap('replay');await screen('replay');
+    const dial=page.locator('.transport input');
+    const seek=ratio=>dial.evaluate((el,v)=>{
+      el.value=v;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    },ratio);
+    await seek(.055);
+    await snap('capsule-'+name);
+    await seek(.59);
+    await snap('current-'+name);
+    await tap('roll');
+    await page.waitForFunction(()=>lab.clipTime>3.5);
+    await tap('roll');
+    await page.waitForFunction(()=>lab.held);
+    await tap('restartClip');
+    await page.waitForFunction(()=>!lab.held&&lab.clipTime>0);
+    if(name==='pause'){
+      await tap('audio');
+      assert.ok(await page.evaluate(()=>lab.o.muted&&!lab.audio.filmSounds));
+      await seek(.08);await tap('roll');
+      await tap('audio');
+      await page.waitForFunction(()=>lab.audio.filmSounds?.length>0);
+    }
+    await page.keyboard.press('Escape');
+    await screen(name);
+    assert.deepEqual(await snapshot(),data);
+    assert.equal(await page.evaluate(()=>lab.renderer.gl.getError()),0);
+    console.log('Replay and scrub preserved match and radio in',name);
+  };
   await page.goto(host);
   await screen('home');await tap('settings');
   await page.locator('[data-option="quality"]').selectOption('0');
@@ -70,6 +105,7 @@ try {
     await snap('impact-'+m);
     if(m===1){
       await page.locator('[data-press="map"]').tap();await screen('pause');
+      await snap('pause');await inspect('pause');
       await tap('resume');await screen('play');
     }
     const result=await play(frames.slice(cut));
@@ -93,6 +129,7 @@ try {
     assert.equal(await page.evaluate(()=>lab.profile.stars),stars);
     assert.ok(await page.evaluate(id=>lab.profile.heard.has(id),memories[m]));
     await snap('result-'+m);
+    if(m===5)await inspect('result');
     console.log('Completed',m,score,'points',n,'stars · total',stars);
     if(m<5)await tap('next');
   }

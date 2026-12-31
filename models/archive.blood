@@ -97,4 +97,5 @@ priv fn forges(mut lib: Library) {
     machines(mut lib)
     arsenal(mut lib)
     append(mut lib,"case",supply_box(),true)
+    append(mut lib,"sled",snowmobile(),true)
 }

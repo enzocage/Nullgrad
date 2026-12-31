@@ -8,6 +8,7 @@ priv fn complete(mut w: World, i: u64) {
     let remaining = w.total-w.done
     emit(mut w,OBJECTIVE,pos,k,remaining.to_f32())
     radio_progress(mut w)
+    objective_change(mut w,pos)
     if w.mission == 5 && remaining == 0 { w.deadline = 90.0 }
 }
 

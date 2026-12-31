@@ -7,7 +7,7 @@ layout(location=3) in vec4 pigment;
 layout(location=4) in mat4 model;
 uniform mat4 clip;
 uniform vec3 origin, span;
-uniform float time;
+uniform float time, gridTime;
 out vec3 position, normal, color, local;
 out vec2 extra;
 flat out int surface;
@@ -37,6 +37,22 @@ void main(){
                 role<4.?vec3(.94,.15,.082):vec3(.77,.37,1.);
         }
         if(heat<.21) color=surface==17?vec3(.09,.18,.21):color*.59;
+    }
+    if(surface==18) {
+        float reach=.19+length(model[3].xz-vec2(0.,-34.))*.045;
+        surface=gridTime>reach?3:4;
+        if(surface==4) color=vec3(.113,.172,.208);
+    }
+    if(heat<-.5){
+        if(surface==3 || surface==13){
+            color=vec3(.061,.108,.13);
+            surface=1;
+        } else color*=.62;
+        heat=0.;
+    }
+    if(surface==13 && model[2].w==2.) {
+        surface=3;
+        color=vec3(.09,.96,.72);
     }
     if(surface==8) p.x+=sin(time*1.35+p.z*0.39+p.x*0.26)*min(0.067,local.y*0.006)*auxiliary.y;
     if(model[2].w==1.) p.z+=local.x*0.12*sin(time*4.2+local.x*3.1);

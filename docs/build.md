@@ -42,7 +42,7 @@ Bei unversionierten Programmnamen entsprechend `clang` und `wasm-ld` einsetzen. 
 
 | Bereich | Quelle |
 | --- | --- |
-| Gelände, Objekte und Missionen | `engine/island.blood`, `engine/sectors.blood` |
+| Gelände, Objekte und Missionen | `engine/island.blood`, `engine/sectors.blood`, `engine/installations.blood` |
 | Flugbahn, Kollisionsprüfung, Systeme und Abschaltung | `engine/armory.blood`, `engine/combat.blood`, `engine/collision.blood` |
 | Sicht, Schall, Verfolgung und Gegenfeuer | `engine/patrol.blood` |
 | Funk und Zustände | `engine/story.blood`, `engine/types.blood`, `engine/bridge.blood` |

@@ -74,7 +74,7 @@ export class Mixer {
   prepare(m){
     this.release();
     this.mission=m;this.countdown=0;
-    this.ending=0;this.urgent=false;this.alarm=false;
+    this.ending=0;this.urgent=false;this.alarm=false;this.unmooring=false;
     this.step=0;this.strides.fill(-1);
     if(this.options.speech)this.prefetch('radio/'+openings[m]);
     if(this.options.music)this.prefetch(missionTrack(m));
@@ -132,7 +132,7 @@ export class Mixer {
     if(!this.ctx)return;
     let track='music/nord';
     if(this.screen==='play'||this.screen==='pause'){
-      track=this.urgent?'music/deadline':this.alarm?'music/chase':missionTrack(this.mission);
+      track=this.urgent?'music/deadline':(this.alarm||this.unmooring)?'music/chase':missionTrack(this.mission);
     } else if(this.screen==='result'){
       track=this.ending===K.WON?this.mission===5?'music/homecoming':'music/nord':'theme';
     } else if(this.screen==='archive')track=missionTrack(this.archiveNo);
@@ -228,11 +228,13 @@ export class Mixer {
       }
     }
     if(w.deadline>0)this.countdown=90-w.deadline;
+    const rush=w.departure>0&&w.departure<=27;
+    if(rush!==this.unmooring){this.unmooring=rush;this.selectScore();}
     const rotor=this.layers.rotor;
     let hum=0,stereo=0;
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i];
-      if(a.hp<=0)continue;
+      if(a.hp<=0&&!(a.kind===K.GUIDE_BOT&&a.progress>=1))continue;
       const drone=a.kind===K.DRONE||a.kind===K.GUIDE_BOT;
       if(!drone&&a.draw<=.42)continue;
       const stride=a.stride<Math.PI?0:1;
@@ -326,6 +328,16 @@ export class Mixer {
         this.play('arc',.56,1.4*variation,pan*.65,.12,.63);
         break;
       case K.CONTACT_START:if(k===K.GUIDE_BOT)this.cue(18,.47,.88);else this.cue(0,.35);break;
+      case K.UNMOOR:this.cue(8,.46,.58,-.16,.54);break;
+      case K.SYSTEM_ON:
+        if(k===5){
+          this.play('surge',.42,.78,0,0,2.3,.28);
+          this.cue(2,.29,.88,-.35,.96);
+          this.cue(2,.29,1.08,.35,1.4);
+        } else if(k===3){
+          this.play('servo',.47,.65,0,1.76,1.35,.3);
+        } else if(k===2)this.cue(1,.45,.82,.16,.51);
+        break;
       case K.SPOTTED:this.cue(8,.72);break;
       case K.CLEAR:this.cue(2,.46,.74);break;
       case K.MARKED:this.cue(2,.33,1.18);break;

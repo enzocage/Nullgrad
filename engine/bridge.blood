@@ -55,6 +55,7 @@ priv fn tick(mut w: World, controls: Input) {
     if (buttons & FIRE) != 0 { fire(mut w) }
     flight(mut w,dt)
     if w.state == PLAY { use_equipment(mut w,dt) }
+    if w.state == PLAY { installations(mut w,dt) }
     if w.state == PLAY { radio_clock(mut w) }
 }
 

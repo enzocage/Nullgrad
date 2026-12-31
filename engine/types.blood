@@ -7,6 +7,7 @@ pub const WON: u32 = 1
 pub const DEAD: u32 = 2
 pub const LINK_LOST: u32 = 3
 pub const EXPIRED: u32 = 4
+pub const DEPARTED: u32 = 5
 
 pub const FIRE: u32 = 1
 pub const ADS: u32 = 2
@@ -57,7 +58,7 @@ pub const FLAG: u32 = 22
 pub const PIPE: u32 = 23
 pub const FLOE: u32 = 24
 pub const STUMP: u32 = 25
-pub const BEACON: u32 = 26
+pub const SLED: u32 = 26
 
 pub const SHOT: u32 = 1
 pub const RICOCHET: u32 = 2
@@ -84,6 +85,8 @@ pub const CONTACT_START: u32 = 22
 pub const RACK: u32 = 23
 pub const DISCHARGE: u32 = 24
 pub const RADIO: u32 = 25
+pub const SYSTEM_ON: u32 = 26
+pub const UNMOOR: u32 = 27
 
 pub const CALL_EXIT: u32 = 1
 pub const CALL_OPEN: u32 = 2
@@ -237,6 +240,13 @@ pub struct World {
     pub total: u32 = 0
     pub done: u32 = 0
     pub deadline: f32 = 0.0
+    pub departure: f32 = 0.0
+    pub drift: f32 = 0.0
+    pub restored: f32 = 0.0
+    pub trail_head: u32 = 0
+    pub trail_count: u32 = 0
+    pub trail_length: f32 = 0.0
+    pub trail: [Point; 64] = [Point {}; 64]
     pub stars: u32 = 0
     pub score: u32 = 0
     pub extract: Point = Point {}

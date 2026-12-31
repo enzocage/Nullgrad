@@ -192,3 +192,46 @@ test "direct and secondary surges never count a cell twice" {
     overload(mut w,point(0.0,3.0,-30.0))
     assert w.done == w.total
 }
+test "the freighter casts off on the first goal and stops on the last" {
+    for mode in 0u32..3u32 {
+        let w = World {}
+        begin(mut w,2,0,mode)
+        installations(mut w,1.0)
+        assert w.departure == 0.0 && w.drift == 0.0
+        power_down(mut w,4,0,10.0)
+        assert w.departure == 0.0
+        power_down(mut w,2,0,115.0)
+        let limit = casting_off(mode)
+        assert w.departure == limit
+        installations(mut w,limit*0.5)
+        assert w.drift == 14.0
+        power_down(mut w,1,0,116.0)
+        assert w.departure == limit*0.5
+        power_down(mut w,0,1,111.0)
+        installations(mut w,limit)
+        assert w.departure == 0.0 && w.drift == 14.0
+        assert w.restored > 0.0 && w.state == PLAY
+        begin(mut w,2,0,mode)
+        power_down(mut w,0,1,106.0)
+        installations(mut w,limit)
+        assert w.state == DEPARTED && w.drift == 56.0 && w.stars == 0
+    }
+}
+
+test "the guide follows a tight corner around the warehouse" {
+    let w = World {}
+    w.mission = 4
+    anchor(mut w,WAREHOUSE,0.0,-32.0)
+    let start = surface(w,-10.51,-34.0)
+    w.actors[2] = Actor { kind: GUIDE_BOT, pos: start, hp: 0.0, progress: 1.0 }
+    w.restored = 0.001
+    for i in 0..244 {
+        let dx = std.f32.clamp(i.to_f32()-50.0,0.0,118.0)*0.171
+        let dz = std.f32.min(i.to_f32(),50.0)*0.171
+        w.player.pos = plus(start,point(dx,1.64,dz))
+        installations(mut w,0.025)
+        let p = w.actors[2].pos
+        assert !blocked(w,p,0.30) && w.trail_count < 48
+    }
+    assert gap(w.actors[2].pos,w.player.pos) < 2.1
+}

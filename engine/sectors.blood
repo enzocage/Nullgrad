@@ -232,4 +232,5 @@ priv fn sector(mut w: World) {
     prop(mut w,FIR,x+8.9,71.0,0.38,1)
     prop(mut w,FIR,x+10.3,67.0,1.3,2)
     scatter(mut w)
+    if m > 0 { dock_sled(mut w) }
 }

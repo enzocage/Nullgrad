@@ -81,6 +81,7 @@ export class Renderer {
     main.use();
     main.int('weaponView',1);
     main.f('night',0);
+    main.f('gridTime',0);
     main.v('sunlight',[1,.95,.89]);
     main.v('eye',[0,0,0]);
     main.pair('viewport',this.width,this.height);
@@ -156,6 +157,8 @@ export class Renderer {
     this.common(main,cam);
     main.mat('clip',cam.matrix);
     main.mat('sunClip',this.light);
+    main.f('gridTime',w.mission===5?(this.reduced&&w.restored?9:w.restored):0);
+    main.int('economy',this.level===0?1:0);
     main.f('pixelStep',1/this.lightMap.size);
     main.int('weaponView',0);
     this.stage.scene(cam);

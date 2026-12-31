@@ -57,7 +57,7 @@ priv fn station(big: bool) -> Model {
             let center = px+x/cols.to_f32()
             let window = v(center,h-1.76,face+0.048*s)
             block(mut b,IRON,window,v(1.43,1.43,0.16))
-            let light = if (i%4 == 0 || !big && i%4 == 1) && i > 0 { GLOW+0xE9974D } else { GLASS }
+            let light = if (i%4 == 0 || !big && i%4 == 1) && i > 0 { GLOW+0xE9974D } else { NETWORK }
             block(mut b,light,window.add(v(0.0,0.0,0.085*s)),v(1.26,1.17,0.035))
             block(mut b,IRON,window.add(v(0.0,0.0,0.11*s)),v(0.055,1.24,0.058))
             block(mut b,SNOW,window.add(v(0.0,-0.65,0.14*s)),v(1.44,0.077,0.195))

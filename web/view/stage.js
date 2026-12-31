@@ -2,10 +2,10 @@ import { K } from '../host/layout.js';
 import { mul,compose,transform,translate,pose,rotateY,rotateX,rotateZ,clamp,TAU } from './math.js';
 
 const props=[null,'station','hangar','pallet','container','watch','mast','dish','wall','truck',
-  'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump'];
+  'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump','sled'];
 const actorModels=[null,'patrol','director','sentry','relay','capacitor','drone','plate','terminal','lumo','intel','case','warden','jammer'];
-const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2];
-const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1];
+const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2,3];
+const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1,1];
 const cold=[0.89,0.94,1.0], amber=[1,.52,.18], signal=[1,.18,.04], safe=[.16,.95,.77];
 const blue=[.14,.77,1.0], arcWhite=[.79,.98,1.0], violet=[.56,.31,1.0];
 const walker=k=>k===K.PATROL||k===K.DIRECTOR||k===K.SENTRY||k===K.WARDEN;
@@ -38,7 +38,7 @@ export class Stage {
     this.populate();
   }
 
-  light(p,r,c,strength,blink=0) { this.lamps.push([p,r,c,strength,blink]); }
+  light(p,r,c,strength,blink=0,kind=0) { this.lamps.push([p,r,c,strength,blink,kind]); }
 
   populate(){
     const w=this.w;
@@ -49,7 +49,8 @@ export class Stage {
       if(k===K.STONE && b.palette===1) name='shale';
       if(!name) continue;
       this.objects.push({name,k,m,tint:b.palette,cy:p.y+heights[k]*b.scale.y,r:reach[k]*Math.max(b.scale.x,b.scale.y)});
-      if(k===K.ANTENNA) this.light(transform(m,0,34.9,0),2.15,signal,.96,1);
+      if(k===K.ANTENNA) this.light(transform(m,0,34.9,0),2.15,signal,.96,1,k);
+      if(k===K.SLED) for(const side of [-1,1])this.light(transform(m,side*.241,.95,1.58),.84,amber,.68);
       if(k===K.CRANE) this.light(transform(m,0,24.45,1.5),1.9,signal,.84,1);
       if(k===K.WINDMILL) this.light(transform(m,0,27.47,-2.16),1.75,signal,.81,1);
       if(k===K.TOWER) {
@@ -79,7 +80,9 @@ export class Stage {
   }
 
   scene(cam,shadow=false) {
-    const mesh=this.mesh,t=this.w.time;
+    const mesh=this.mesh,w=this.w,t=w.time;
+    const link=w.restored;
+    this.freighter=null;
     mesh.terrain.add(pose(0,0,0));
     if(!shadow) {
       // A second distant ridge only costs fragments in gaps of the first.
@@ -87,7 +90,19 @@ export class Stage {
       if(this.level===2) mesh.mountains.add(pose(0,-12,0,2.74+this.w.mission*.36,2.12,1.08,2.12));
     }
     for(const obj of this.objects) {
-      const {k,m,tint,r,cy}=obj;
+      const {k,tint,r,cy}=obj;
+      let m=obj.m;
+      const active=link>0&&(k===K.ANTENNA||k===K.DISH||k===K.SHIP);
+      if(k===K.SHIP) {
+        const d=w.drift;
+        const roll=Math.sin(t*.48)*.008;
+        m=compose(translate(d*.52,.085*Math.sin(t*.61),-d),m,rotateY(1.09*(1-Math.exp(-d*.11))),rotateZ(roll));
+        if(!shadow)this.freighter=m;
+      }
+      if(active&&k===K.DISH&&!shadow){
+        const q=clamp(link*.285);
+        m=mul(m,rotateY(q*q*(3-2*q)*(.64-m[12]*.012)));
+      }
       const x=m[12],z=m[14];
       if(!shadow&&!cam.visible(x,cy,z,r)) continue;
       if(shadow&&(k===K.SHIP||k===K.FLOE)) continue;
@@ -96,7 +111,7 @@ export class Stage {
         const far=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
         if(shadow||far>(this.level===0?550:this.level===1?1500:3000)*Math.min(3.2,.53/cam.tan)) name='fir_far';
       }
-      mesh[name].add(m,tint,0,k===K.FLAG?1:0);
+      mesh[name].add(m,tint,0,k===K.FLAG?1:active?2:0);
       if(k===K.WINDMILL&&!shadow) mesh.blades.add(compose(m,translate(0,26,2),rotateZ(t*.34+x)));
     }
     if(shadow) return;
@@ -191,7 +206,7 @@ export class Stage {
       const a=w.actors[i],p=a.pos,k=a.kind;
       if(k===K.DRONE || !cam.visible(p.x,p.y,p.z,3.8)) continue;
       const robot=walker(k);
-      if(a.hp<=0&&!robot) continue;
+      if(a.hp<=0&&!robot&&![K.RELAY,K.JAMMER,K.TERMINAL,K.CELL].includes(k)) continue;
       const folded=a.down>0, small=k===K.INTEL||k===K.SUPPLY;
       const length=folded?.64:small?.25:robot?2.16:1.04;
       const radius=folded?1.04:robot?.83:small?.73:1.02;
@@ -223,12 +238,34 @@ export class Stage {
     }
     s.draw(cam);
     if(!w.player.visor) {
-      for(const [p,size,col,strength,blink] of this.lamps) {
-        const power=blink && Math.sin(time*4)<-.4?.18:1;
-        if(cam.visible(...p,size)) s.add(...p,size,col,strength*power*.55,1,.21,.012);
+      for(const [p,size,col,strength,blink,kind] of this.lamps) {
+        if(!cam.visible(...p,size))continue;
+        const linked=kind===K.ANTENNA&&w.restored>0;
+        const power=blink&&!linked&&Math.sin(time*4)<-.4?.18:1;
+        s.add(...p,size,linked?safe:col,strength*power*.55,1,.21,.012);
+        if(linked&&w.restored<4&&!reduced) {
+          const u=wrap(w.restored*.72,1);
+          s.add(...p,1+u*19,safe,.55*(1-u),7,.27,.005);
+        }
+      }
+      if(this.freighter){
+        const mast=transform(this.freighter,-14.21,17.44,0);
+        const running=w.departure>0;
+        s.add(...mast,2.4,w.restored?safe:signal,running?.71:.41,1,.22,.006);
+        if(running) {
+          for(let i=0;i<38;i++){
+            const t=wrap(time*.23+i/38,1),side=i%2?1:-1;
+            const [x,,z]=transform(this.freighter,-22-t*14,0,side*(3.25+3.1*t+Math.sin(i*2.7)));
+            s.add(x,-.37,z,1.5+t*2,cold,.22*(1-t)*clamp(w.drift*.34),3);
+          }
+        }
       }
       for(let i=0;i<w.actor_count;i++) {
         const a=w.actors[i],p=a.pos;
+        if(a.kind===K.GUIDE_BOT&&a.progress>=1){
+          s.add(p.x+.41*Math.sin(a.angle),p.y+1.12,p.z+.41*Math.cos(a.angle),.69,safe,.56,1,.18,.01);
+          continue;
+        }
         if(a.hp<=0 || !a.visible) continue;
         if(a.kind===K.RELAY||a.kind===K.JAMMER) s.add(p.x,p.y+1.35,p.z+.59,.94,signal,.3,1,.11,.015);
         if(a.kind===K.DRONE) s.add(p.x,p.y-.25,p.z,.8,signal,.32,1);
@@ -275,14 +312,24 @@ export function actorPieces(m,a,cam,level,time){
   const p=a.pos, k=a.kind;
   const walking=walker(k);
   if(!cam.visible(p.x,p.y+1.23,p.z,2.52))return;
-  if(a.hp<=0&&!walking)return;
+  const linked=k===K.GUIDE_BOT&&a.progress>=1;
+  const dark=a.hp<=0&&(k===K.RELAY||k===K.CELL||k===K.JAMMER);
+  if(a.hp<=0&&!walking&&!linked&&!dark&&k!==K.TERMINAL)return;
   const heat=a.hp<=0?.17:k===K.GUIDE_BOT?.67:.99;
   if(!walking) {
     const t=time;
-    const yaw=k===K.DRONE?t*.87:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
+    const yaw=linked?a.angle:k===K.DRONE?t*.87:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
     const power=k===K.DRONE?.94:k===K.GUIDE_BOT?.67:k===K.DISK||k===K.CELL?.51:0;
     const drift=k===K.GUIDE_BOT?.055*Math.sin(t*2.7):0;
-    m[actorModels[k]].add(pose(p.x,p.y+drift,p.z,yaw),0,power);
+    const root=pose(p.x,p.y+drift,p.z,yaw);
+    m[actorModels[k]].add(root,0,dark?-1:power);
+    if(k===K.DRONE){
+      for(const side of [-1,1])for(const end of [-1,1]){
+        m.vane.add(mul(root,pose(.71*side,.35,.58*end,side*end*(time*61+.45))));
+      }
+    } else if(k===K.GUIDE_BOT){
+      for(const side of [-1,1])m.vane.add(mul(root,pose(.722*side,1.234,0,side*(time*72+.37),.42)));
+    }
     return;
   }
   const distance=Math.hypot(p.x-cam.eye[0],p.z-cam.eye[2]);

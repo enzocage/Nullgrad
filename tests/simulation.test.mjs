@@ -50,6 +50,21 @@ for(let m=0;m<chapters.length;m++){
         equal(sceneFor(m,K.CALL_INTEL),memories[m]);
         ok(radio.includes(K.CALL_INTEL));
         ok(w.extracted>=1);
+        equal(w.props.slice(0,w.prop_count).filter(b=>b.kind===K.SLED).length,1);
+        equal(trace.filter(e=>e.kind===K.SYSTEM_ON).length,1);
+        ok(w.restored>1);
+        if(m===2){
+          equal(trace.filter(e=>e.kind===K.UNMOOR).length,1);
+          equal(w.departure,0);
+          ok(w.drift>0&&w.drift<56);
+        }
+        if(m===4){
+          const lumo=w.actors[2];
+          equal(lumo.progress,1);
+          const x=lumo.pos.x-w.player.pos.x,z=lumo.pos.z-w.player.pos.z;
+          ok(Math.hypot(x,z)<2.2);
+          ok(w.trail_count<16&&w.trail_length<2);
+        }
         equal(w.stars,2+Number(!w.spotted_count));
         if(m>=3){
           ok(radio.includes(K.CALL_OPEN));
@@ -118,4 +133,23 @@ test('Identical controls produce identical snapshots after restart',()=>{
     return w.u.slice(w.offset,w.offset+bytes/4);
   };
   deepEqual(take(),take());
+});
+test('The unattended ship leaves and its clock resets on a new deployment',()=>{
+  const p=new Pilot(2),w=p.w;
+  p.wait(2);
+  equal(w.departure,0);
+  p.shoot(w.actors[0]);
+  equal(w.done,1);
+  ok(w.departure>104&&w.departure<105);
+  p.wait(54);
+  ok(w.drift>13&&w.drift<18);
+  p.wait(52);
+  equal(w.state,K.DEPARTED);
+  equal(w.drift,56);
+  equal(w.stars,0);
+  equal(p.events.filter(e=>e.kind===K.END).length,1);
+  const retry=p.sim.begin(2);
+  equal(retry.drift,0);
+  equal(retry.departure,0);
+  equal(retry.restored,0);
 });

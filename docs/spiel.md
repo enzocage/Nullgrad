@@ -43,6 +43,10 @@ Ein Echo lockt Suchbots zur Geräuschquelle. Die gelbe Anzeige zeigt, wie nahe d
 
 Die Handlung beginnt mit der Funkprobe auf dem Übungsplatz. Die fünf Aufträge erzählen die Geschichte in der Reihenfolge 01 bis 05. Du kannst jede Mission frei starten. Erfolgreicher Abschluss wählt den nächsten Auftrag im Hauptmenü vor. Unter *Aufträge* findest du Ziele und Bestzeiten.
 
+Im Hafen legt der Frachter ab, sobald das erste der drei Ziele ausfällt. Du hast dann auf *Standard* 105 Sekunden, auf *Veteran* 70 und auf *Einstieg* 180. Wenn der Ladebot und beide Speicher abgeschaltet sind, stoppt das Schiff. Für den Rückweg und die Blackbox bleibt danach Zeit.
+
+Am Pass Helle sendet Lumo sein Erkennungszeichen, wenn du nahe genug bist. Sobald du den Code empfangen hast, begleitet er dich bis zum Schneemobil. Im Kraftwerk siehst du nach dem Neustart, wie die Fenster nach und nach aufleuchten. Bis die Schleusen schließen, bleiben dann 90 Sekunden.
+
 Öffne das Funkarchiv über die Funkwellen oben im Hauptmenü oder im Auftragsbild. Jede Einweisung ist sofort verfügbar. Im Spiel werden weitere Aufnahmen freigeschaltet. Unter *Unterwegs* findest du kurze Meldungen für Alarm und Notfälle. Im Einsatz haben akute Warnungen Vorrang vor Erinnerungen. Text und Ton lassen sich getrennt einschalten.
 
 Mit *Einstieg* reagiert die K-Serie langsamer und ihre Impulse schaden weniger. *Veteran* erhöht Sichtweite und Trefferwirkung und gibt 50 Prozent mehr Punkte. Ein Wechsel der Schwierigkeit gilt ab dem nächsten Einsatz. Bewegungsreduktion dämpft Lichtblitze. Die automatische Grafikstufe passt die Auflösung laufend an.

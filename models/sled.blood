@@ -1,0 +1,60 @@
+/// Two-seat electric snowmobile at the extraction corridor. Its treads
+/// sit behind the battery pack and the front struts carry separate skis.
+namespace bloodshot.arctic
+
+priv fn snowmobile() -> Model {
+    let b = Model {}
+    // Continuous track and exposed drive wheels.
+    soft(mut b,RUBBER,at(v(0.0,0.363,-0.683)),v(0.81,0.607,1.951),0.178)
+    for i in 0..15 {
+        let p = v(0.0,0.062,-1.483+i.to_f32()*0.122)
+        block(mut b,GRAPHITE,p,v(0.858,0.079,0.061))
+    }
+    for s in [-1.0f32,1.0f32] {
+        let inner = 0.39*s
+        let outer = 0.438*s
+        for z in [-1.31f32,-0.869f32,-0.43f32,-0.006f32] {
+            tube(mut b,IRON,v(inner,0.35,z),v(outer,0.35,z),0.221,0.221,12)
+            tube(mut b,TITANIUM,v(outer,0.35,z),v(outer+0.03*s,0.35,z),0.119,0.115,10)
+            tube(mut b,BLACK,v(outer+0.028*s,0.35,z),v(outer+0.044*s,0.35,z),0.061,0.061,8)
+        }
+        let x = 0.632*s
+        soft(mut b,IRON,at(v(x,0.082,1.027)),v(0.296,0.093,1.199),0.041)
+        cube(mut b,IRON,at(v(x,0.18,1.792)).pitch(-0.49),v(0.297,0.096,0.424))
+        beam(mut b,ORANGE,v(x,0.134,1.415),v(x,0.34,1.676),0.059)
+        beam(mut b,ORANGE,v(x,0.34,1.676),v(x,0.297,1.929),0.059)
+        for z in [0.7f32,1.184f32] {
+            rod(mut b,STEEL,v(x,0.146,0.962),v(0.29*s,0.709,z),0.049)
+        }
+        rod(mut b,TITANIUM,v(x,0.184,0.965),v(0.485*s,0.764,0.976),0.046)
+        for j in 0..6 {
+            let p = v((0.598-j.to_f32()*0.017)*s,0.321+0.066*j.to_f32(),0.974)
+            rod(mut b,ORANGE,p,p.add(v(0.0,0.026,0.0)),0.078)
+        }
+        block(mut b,STEEL,v(0.471*s,0.619,-0.38),v(0.247,0.095,1.942))
+        for j in 0..11 {
+            block(mut b,GRAPHITE,v(0.485*s,0.676,-1.21+0.16*j.to_f32()),v(0.19,0.023,0.072))
+        }
+    }
+    soft(mut b,GRAPHITE,at(v(0.0,0.737,0.464)),v(0.945,0.394,1.963),0.135)
+    soft(mut b,ORANGE,at(v(0.0,0.962,0.852)).pitch(0.162),v(1.061,0.46,1.362),0.153)
+    soft(mut b,IRON,at(v(0.0,1.101,0.87)).pitch(0.21),v(0.731,0.28,1.01),0.117)
+    soft(mut b,BLACK,at(v(0.0,0.834,-0.381)).pitch(0.082),v(0.71,0.371,1.321),0.125)
+    soft(mut b,GRAPHITE,at(v(0.0,0.999,-0.375)).pitch(0.071),v(0.68,0.148,1.13),0.061)
+    soft(mut b,STEEL,at(v(0.0,0.83,-1.31)),v(0.983,0.388,0.473),0.057)
+    block(mut b,SNOW,v(0.0,1.033,-1.31),v(0.98,0.044,0.49))
+    block(mut b,SIGNAL,v(0.0,0.914,-1.556),v(0.65,0.084,0.031))
+    rod(mut b,TITANIUM,v(0.0,1.01,0.212),v(0.0,1.404,0.16),0.045)
+    rod(mut b,STEEL,v(-0.49,1.408,0.162),v(0.49,1.408,0.162),0.032)
+    cube(mut b,GLASS,at(v(0.0,1.417,0.59)).pitch(-0.56),v(0.809,0.537,0.069))
+    for s in [-1.0f32,1.0f32] {
+        rod(mut b,BLACK,v(s*0.323,1.409,0.16),v(s*0.507,1.407,0.16),0.042)
+        block(mut b,BLACK,v(s*0.241,0.949,1.495),v(0.367,0.189,0.11))
+        block(mut b,BULB,v(s*0.241,0.949,1.556),v(0.29,0.104,0.033))
+        cube(mut b,BLACK,at(v(s*0.532,0.913,0.853)).pitch(0.164),v(0.046,0.172,0.71))
+        cube(mut b,GREEN,at(v(s*0.561,0.945,0.859)).pitch(0.164),v(0.012,0.047,0.47))
+        rod(mut b,STEEL,v(s*0.433,0.79,-1.59),v(s*0.433,1.14,-1.61),0.043)
+    }
+    rod(mut b,STEEL,v(-0.43,1.129,-1.61),v(0.43,1.129,-1.61),0.043)
+    b
+}

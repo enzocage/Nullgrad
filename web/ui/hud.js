@@ -100,6 +100,13 @@ export class Hud {
           this.notify(w,'Ziele erfüllt  ·  Zur Abholung',mint,3.8,4);
         } else this.notify(w,targetName(w.mission,arg)+'  /  '+w.done+' von '+w.total,amber,1.91,2);
         break;
+      case K.UNMOOR:this.notify(w,'Der Frachter legt ab',amber,2.4,4);break;
+      case K.SYSTEM_ON:{
+        const msg=['','Verbindung steht','Frachter gestoppt','Signal frei  ·  Zum Terminal','Lumo folgt dir','Stromnetz aktiv'];
+        const text=msg[arg]+(arg!==3?'  ·  Zur Abholung':'');
+        this.notify(w,text,mint,3.8,4);
+        break;
+      }
       case K.EMPTY:this.notify(w,'Keine Munition',amber);break;
       case K.SPOTTED:this.notify(w,'Position entdeckt',red,2.4,3);break;
       case K.CLEAR:this.notify(w,'Signal verloren',ice);break;
@@ -354,8 +361,11 @@ export class Hud {
     let status=this.intent,progress=this.progress;
     if(p.reload>0){progress=1-p.reload/p.reload_time;status='Nachladen';}
     else if(p.switch_time>0){progress=1-p.switch_time/.48;status='Waffenwechsel';}
-    if(w.deadline>0) {
-      this.label('ABHOLUNG  '+clock(Math.ceil(w.deadline)),cx,portrait?86:small?53:77,w.deadline<=20?red:mint,'center',font+2,true);
+    const remaining=w.deadline||w.departure;
+    if(remaining>0){
+      const what=w.departure?'FRACHTER':'ABHOLUNG';
+      this.label(what+'  '+clock(Math.ceil(remaining)),cx,portrait?86:small?53:77,
+        remaining<=20?red:w.departure?amber:mint,'center',font+2,true);
     }
     if(this.until>w.time) {
       c.save();c.globalAlpha=clamp((this.until-w.time)*4);

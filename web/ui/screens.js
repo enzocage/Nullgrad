@@ -241,7 +241,8 @@ export function pause(profile,w){
   </section>`;
 }
 
-const failures=['','','Du bist im Einsatz gefallen.','Lumo ist ausgefallen. Sein Startcode ist verloren.','Das Zeitfenster für die Abholung ist abgelaufen.'];
+const failures=['','','Du bist im Einsatz gefallen.','Lumo ist ausgefallen. Sein Startcode ist verloren.','Das Zeitfenster für die Abholung ist abgelaufen.',
+  'Der Frachter ist mit den Akkus ausgelaufen. Erkunde vor dem ersten Treffer die Position aller drei Ziele.'];
 const stat=(label,value)=>`<div class="stat"><strong>${value}</strong><span>${label}</span></div>`;
 
 export function result(profile,w,record){

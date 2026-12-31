@@ -18,6 +18,7 @@ priv const STRIPE: u32 = 0x0E000000
 priv const DIAL: u32 = 0x0F000000
 priv const CHASSIS: u32 = 0x10A3B4BB
 priv const CORE: u32 = 0x11FFE696
+priv const NETWORK: u32 = 0x12FFB253
 
 priv const SNOW: u32 = 0x02E3E9EF
 priv const BLACK: u32 = 0x01191F23

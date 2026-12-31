@@ -1,0 +1,93 @@
+/// Persistent consequences for the five sectors. All clocks share the
+/// simulation step, including after a pause or a change of graphics level.
+namespace nullgrad
+
+priv fn dock_sled(mut w: World) {
+    // The parking bay is on the outside of the approach. Try both ends
+    // of the extraction corridor in case the terrain spawned a rock.
+    let side = if w.extract.x < 0.0 { -1.0f32 } else { 1.0f32 }
+    for i in 0..9 {
+        let j = (i%2).to_f32()*2.0-1.0
+        let p = surface(w,w.extract.x+3.99*side,w.extract.z+j*(i/2).to_f32()*1.7)
+        if !blocked(w,p,2.1) {
+            anchor(mut w,SLED,p.x,p.z)
+            return
+        }
+    }
+}
+
+priv fn casting_off(difficulty: u32) -> f32 {
+    if difficulty == 1 { 70.0 } else if difficulty == 2 { 180.0 } else { 105.0 }
+}
+
+priv fn objective_change(mut w: World, pos: Point) {
+    if w.mission == 0 { return }
+    if w.mission == 2 && w.done == 1 {
+        w.departure = casting_off(w.difficulty)
+        let limit = w.departure
+        emit(mut w,UNMOOR,pos,0,limit)
+    }
+    let complete = w.done == w.total
+    if complete && w.mission == 2 { w.departure = 0.0 }
+    let connected = if w.mission == 3 { w.done+1 == w.total } else { complete }
+    if connected && w.restored == 0.0 {
+        w.restored = 0.001
+        let sector = w.mission
+        emit(mut w,SYSTEM_ON,pos,sector,0.0)
+    }
+}
+
+/// Store the player's actual route at close intervals. Flying along this
+/// polyline leaves Lumo on the correct side of even a narrow gate.
+priv fn escort(mut w: World, dt: f32) {
+    let a = w.actors[2]
+    if a.kind != GUIDE_BOT || a.progress < 1.0 { return }
+    let here = w.player.pos
+    let tail = (w.trail_head+w.trail_count)%64
+    let last = if w.trail_count == 0 { a.pos } else { w.trail[((tail+63)%64).to_u64()] }
+    let extension = gap(last,here)
+    if extension >= 0.19 && w.trail_count < 64 {
+        w.trail[tail.to_u64()] = here
+        w.trail_count += 1
+        w.trail_length += extension
+    }
+    let up = fade(0.0,1.08,w.restored)
+    let excess = std.f32.max(0.0,w.trail_length-1.77)
+    let speed = std.f32.min(9.2,excess*5.2)*up
+    let left = speed*dt
+    let p = a.pos
+    while left > 0.0001 && w.trail_count > 0 {
+        let q = w.trail[w.trail_head.to_u64()]
+        let d = gap(p,q)
+        let step = std.f32.min(left,d)
+        let ratio = step/std.f32.max(0.00001,d)
+        p.x += (q.x-p.x)*ratio
+        p.z += (q.z-p.z)*ratio
+        w.trail_length = cool(w.trail_length,step)
+        left -= step
+        if d <= step {
+            w.trail_head = (w.trail_head+1)%64
+            w.trail_count -= 1
+        }
+    }
+    let y = land(w.mission,p.x,p.z)
+    let hover = 0.71+std.f32.sin(w.time*3.2)*0.051
+    p.y = approach(a.pos.y,y+hover*up,dt*6.4)
+    w.actors[2].pos = p
+    if gap(here,p) > 0.1 {
+        let yaw = std.f32.atan2(here.x-p.x,here.z-p.z)
+        w.actors[2].angle = a.angle+std.f32.clamp(delta_angle(yaw,a.angle),-dt*6.0,dt*6.0)
+    }
+}
+
+priv fn installations(mut w: World, dt: f32) {
+    if w.departure > 0.0 {
+        w.departure = cool(w.departure,dt)
+        let progress = 1.0-w.departure/casting_off(w.difficulty)
+        w.drift = 56.0*progress*progress
+        if w.departure == 0.0 { finish(mut w,DEPARTED); return }
+    }
+    if w.restored <= 0.0 { return }
+    w.restored += dt
+    if w.mission == 4 { escort(mut w,dt) }
+}

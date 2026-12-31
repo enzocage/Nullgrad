@@ -2,7 +2,8 @@
 #include light
 uniform sampler2DShadow shadows;
 uniform mat4 sunClip;
-uniform float pixelStep;
+uniform float pixelStep, gridTime;
+uniform int economy;
 uniform int weaponView;
 uniform float sector;
 in vec3 position,normal,color,local;
@@ -15,6 +16,7 @@ float lightVisibility(vec3 n){
     vec3 coord=(sunClip*vec4(position+n*0.057,1.)).xyz*0.5+0.5;
     if(min(coord.x,coord.y)<0.001||max(coord.x,coord.y)>0.999) return 1.;
     coord.z-=0.00029+(1.-s(dot(n,sun)))*0.00034;
+    if(economy!=0) return texture(shadows,coord);
     vec2 d=vec2(0.64,0.26)*pixelStep;
     return 0.25*(texture(shadows,coord+vec3(d,0))+
                  texture(shadows,coord+vec3(-d,0))+
@@ -185,6 +187,11 @@ void main(){
         if(surface==3 || surface==13) lit+=color*0.35;
     }
     if(emissive>0.) lit=mix(lit,albedo*emissive,0.96);
+    if(surface==20 && gridTime>0. && gridTime<8.) {
+        float arrival=.19+length(position.xz-vec2(0.,-34.))*.045;
+        float charge=1.-smoothstep(.0,.13,abs(arrival-gridTime));
+        lit+=charge*vec3(.04,.31,.26)*(.24+.76*mid);
+    }
     if(!hand) {
         lit=mist(ray,range,position,lit);
         if(surface==11) lit=mix(lit,mix(air,horizon,.27),.37*exp(-max(0.,position.y)*.021));

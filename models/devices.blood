@@ -110,8 +110,18 @@ priv fn drone() -> Model {
             beam(mut b,BLACK,v(0.0,0.0,0.0),p,0.103)
             tube(mut b,ORANGE,p,p.add(v(0.0,0.17,0.0)),0.111,0.10,7)
             ring(mut b,IRON,at(p.add(v(0.0,0.17,0.0))),0.41,0.031,0.071,13)
-            block(mut b,BLACK,p.add(v(0.0,0.18,0.0)),v(0.76,0.018,0.066))
+            rod(mut b,IRON,p,p.add(v(0.0,0.178,0.0)),0.056)
         }
+    }
+    b
+}
+
+priv fn rotor_vane() -> Model {
+    let b = Model {}
+    tube(mut b,STEEL,v(0.0,-0.058,0.0),v(0.0,0.034,0.0),0.075,0.049,7)
+    for s in [-1.0f32,1.0f32] {
+        cube(mut b,BLACK,at(v(0.186*s,0.0,0.0)).pitch(0.18*s),v(0.338,0.018,0.062))
+        block(mut b,SILVER,v(0.346*s,0.0,0.0),v(0.035,0.014,0.053))
     }
     b
 }
@@ -154,6 +164,7 @@ priv fn devices(mut lib: Library) {
     append(mut lib,"capacitor",capacitor(),true)
     append(mut lib,"plate",plate(),false)
     append(mut lib,"drone",drone(),true)
+    append(mut lib,"vane",rotor_vane(),false)
     append(mut lib,"terminal",terminal(),true)
     append(mut lib,"intel",dispatch(),true)
 }

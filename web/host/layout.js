@@ -5,6 +5,7 @@ export const K = Object.freeze({
   "DEAD": 2,
   "LINK_LOST": 3,
   "EXPIRED": 4,
+  "DEPARTED": 5,
   "FIRE": 1,
   "ADS": 2,
   "RELOAD": 4,
@@ -52,7 +53,7 @@ export const K = Object.freeze({
   "PIPE": 23,
   "FLOE": 24,
   "STUMP": 25,
-  "BEACON": 26,
+  "SLED": 26,
   "SHOT": 1,
   "RICOCHET": 2,
   "HIT": 3,
@@ -78,6 +79,8 @@ export const K = Object.freeze({
   "RACK": 23,
   "DISCHARGE": 24,
   "RADIO": 25,
+  "SYSTEM_ON": 26,
+  "UNMOOR": 27,
   "CALL_EXIT": 1,
   "CALL_OPEN": 2,
   "CALL_NEAR": 3,
@@ -213,12 +216,13 @@ export class World {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
     this.player = new Player(u, f, offset+6);
-    this.extract = new Point(u, f, offset+67);
-    this.events = Array.from({ length:48 }, (_, i) => new Event(u, f, offset+71+i*6));
-    this.actors = Array.from({ length:32 }, (_, i) => new Actor(u, f, offset+361+i*25));
-    this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+1161+i*12));
-    this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1305+i*11));
-    this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1658+i*13));
+    this.trail = Array.from({ length:64 }, (_, i) => new Point(u, f, offset+71+i*3));
+    this.extract = new Point(u, f, offset+265);
+    this.events = Array.from({ length:48 }, (_, i) => new Event(u, f, offset+269+i*6));
+    this.actors = Array.from({ length:32 }, (_, i) => new Actor(u, f, offset+559+i*25));
+    this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+1359+i*12));
+    this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1503+i*11));
+    this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1856+i*13));
   }
   get mission() { return this.u[this.offset+0]; }
   get difficulty() { return this.u[this.offset+1]; }
@@ -239,11 +243,17 @@ export class World {
   get total() { return this.u[this.offset+62]; }
   get done() { return this.u[this.offset+63]; }
   get deadline() { return this.f[this.offset+64]; }
-  get stars() { return this.u[this.offset+65]; }
-  get score() { return this.u[this.offset+66]; }
-  get event_count() { return this.u[this.offset+70]; }
-  get messages() { return this.u[this.offset+359]; }
-  get actor_count() { return this.u[this.offset+360]; }
-  get prop_count() { return this.u[this.offset+1657]; }
+  get departure() { return this.f[this.offset+65]; }
+  get drift() { return this.f[this.offset+66]; }
+  get restored() { return this.f[this.offset+67]; }
+  get trail_head() { return this.u[this.offset+68]; }
+  get trail_count() { return this.u[this.offset+69]; }
+  get trail_length() { return this.f[this.offset+70]; }
+  get stars() { return this.u[this.offset+263]; }
+  get score() { return this.u[this.offset+264]; }
+  get event_count() { return this.u[this.offset+268]; }
+  get messages() { return this.u[this.offset+557]; }
+  get actor_count() { return this.u[this.offset+558]; }
+  get prop_count() { return this.u[this.offset+1855]; }
 }
-export const bytes = 29928;
+export const bytes = 30720;

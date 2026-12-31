@@ -159,3 +159,13 @@ test('Portable export includes every runtime model, shader, voice and score',asy
   assert.ok(!html.includes('<link rel="manifest"'));
   assert.ok(!html.includes('url(../assets/'));
 });
+test('At 90 degrees, yaw preserves the point above the player for both the scope and the camera',()=>{
+  const eye=[11.5,4.62,-46];
+  for(const aspect of [844/390,390/844,1,1.77])for(let i=0;i<24;i++){
+    const cam=camera(eye,i*Math.PI/12,Math.fround(Math.PI/2),.522/12,aspect);
+    const overhead=[eye[0],eye[1]+13,eye[2]];
+    const [x,y,z]=cam.project(...overhead);
+    assert.ok(cam.visible(...overhead,.84)&&Number.isFinite(z)&&Math.hypot(x,y)<.00001);
+    assert.ok([...cam.matrix].every(Number.isFinite));
+  }
+});

@@ -159,14 +159,18 @@ priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
 priv fn gaze(mut w: World, dx: f32, dy: f32, assist: f32) {
     let damping = if w.player.aiming_at > 0 { 1.0-assist*0.52 } else { 1.0f32 }
     w.player.yaw = delta_angle(w.player.yaw + dx*damping,0.0)
-    w.player.pitch = std.f32.clamp(w.player.pitch + dy*damping,-1.47,1.45)
+    w.player.pitch = std.f32.clamp(w.player.pitch + dy*damping,-1.47,std.f32.HALF_PI)
     let t = w.time
     let rest = if w.player.steady != 0 { 0.09f32 } else { 1.0f32 }
     let amplitude = (0.00155+0.0016*w.player.speed)*(1.0-0.53*sat(w.player.stance)-0.25*sat(w.player.stance-1.0))*rest
     let sway = std.f32.sin(t*1.41)*0.83+0.4*std.f32.cos(t*2.85)
     let bob = std.f32.sin(w.player.walk*2.0)*w.player.speed*0.00052
     w.player.look_yaw = w.player.yaw + sway*amplitude + w.player.kick*0.19
-    w.player.look_pitch = w.player.pitch + amplitude*std.f32.sin(t*1.95)+w.player.kick+bob
+    // At the zenith, yaw must not pull the reticle into a small orbit.
+    // Fade vertical bob and recoil in the last two degrees, then clamp.
+    let room = sat((std.f32.HALF_PI-w.player.pitch)*28.0)
+    let offset = amplitude*std.f32.sin(t*1.95)+w.player.kick+bob
+    w.player.look_pitch = std.f32.min(std.f32.HALF_PI,w.player.pitch+offset*room)
 }
 
 priv fn acceleration(w: World) -> Point {

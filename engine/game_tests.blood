@@ -333,3 +333,25 @@ test "the silhouettes belong to different missions and never block the play area
         assert count == 1
     }
 }
+test "vertical aim remains stable and holds a directly overhead drone in scope" {
+    let w = World {}
+    equip(mut w.player,0)
+    w.player.pos = plus(surface(w,0.0,66.0),point(0.0,1.64,0.0))
+    spawn_actor(mut w,DRONE,1,0.0,66.0,14.0,0.0)
+    w.player.scoped = 1
+    for i in 0..21 {
+        w.time += 0.025
+        gaze(mut w,0.37,2.4,0.0)
+        rangefinder(mut w,0.025)
+        assert w.player.look_pitch == std.f32.HALF_PI
+        assert w.player.aiming_at == 1
+        assert w.player.range > 11.8 && w.player.range < 12.1
+    }
+    assert w.actors[0].marked > 0.0
+    fire(mut w)
+    for i in 0..4 { flight(mut w,0.025) }
+    assert w.actors[0].hp <= 0.0
+    assert w.done == 1 && w.shots == 1 && w.hits == 1
+    gaze(mut w,0.0,-0.25,0.0)
+    assert w.player.look_pitch < 1.4
+}

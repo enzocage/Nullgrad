@@ -2,6 +2,35 @@
 /// distant installations. Never substitute a painted billboard for a roof.
 namespace bloodshot.arctic
 
+// The physical walls and roof use separate meshes. Keep the high windows,
+// door frames, stripes and lamp positions, skip the wiring inside.
+priv fn distant_trim(style: u32) -> Model {
+    let b = Model {}
+    let x = if style == 0 { 10.0f32 } else if style == 1 { 13.0f32 } else { 11.5f32 }
+    let h = if style == 0 { 4.85f32 } else if style == 1 { 7.8f32 } else { 6.25f32 }
+    let z = if style == 1 { 10.0f32 } else { 8.0f32 }
+    let band = if style == 0 { ORANGE } else if style == 1 { 0x014A99A9u32 } else { OCHRE }
+    let light = if style == 1 { 0x03ACEAF2u32 } else { BULB }
+    block(mut b,BASE,v(0.0,-0.005,0.0),v(x*1.986,0.04,z*2.013))
+    for d in [-1.0f32,1.0f32] {
+        block(mut b,band,v(0.0,3.7,d*z),v(8.64,0.52,1.09))
+        block(mut b,SNOW,v(0.0,4.004,d*z),v(8.79,0.09,1.23))
+        for q in [-1.0f32,1.0f32] {
+            block(mut b,IRON,v(3.97*q,1.8,z*d),v(0.23,3.6,0.95))
+            block(mut b,light,v(2.99*q,3.55,(z+0.56)*d),v(1.12,0.11,0.17))
+            block(mut b,IRON,v(q*x,h*0.5,d*z),v(0.89,h,0.99))
+            block(mut b,band,v(q*(x-1.6),h*0.57,z*d),v(1.54,h*0.51,1.032))
+        }
+        block(mut b,SNOW,v((x+0.39)*d,1.18,0.0),v(0.37,0.09,6.42))
+        block(mut b,band,v(x*d,2.57,0.0),v(1.01,0.22,6.32))
+        if style == 1 {
+            block(mut b,GLASS,v(0.0,h-1.21,d*z),v(14.55,1.64,0.91))
+            block(mut b,light,v(0.0,h-1.89,d*z),v(14.55,0.082,0.95))
+        }
+    }
+    b
+}
+
 priv fn distant_panel(deck: bool) -> Model {
     let b = Model {}
     block(mut b,if deck { IRON } else { HULL },v(0.0,0.5,0.0),v(2.0,1.0,2.0))
@@ -147,6 +176,9 @@ priv fn horizon_models(mut lib: Library) {
     append(mut lib,"pallet_ridge",distant_cargo(1),false)
     append(mut lib,"barrier_ridge",distant_cargo(2),false)
     append(mut lib,"shelves_ridge",distant_cargo(3),false)
+    append(mut lib,"bunker_ridge",distant_trim(0),false)
+    append(mut lib,"laboratory_ridge",distant_trim(1),false)
+    append(mut lib,"maintenance_ridge",distant_trim(2),false)
     append(mut lib,"silo_ridge",distant_silo(),false)
     append(mut lib,"watch_ridge",distant_tower(),false)
     append(mut lib,"mast_ridge",distant_mast(),false)

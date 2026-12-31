@@ -96,6 +96,30 @@ function terrain(world,ground) {
   return tile;
 }
 
+function roads(c,world){
+  if(world.mission<K.T3)return;
+  c.save();
+  c.strokeStyle='#c8dfe931';c.lineCap='round';
+  c.lineWidth=scale*5.4;
+  c.beginPath();
+  const path=(steps,point)=>{
+    for(let i=0;i<=steps;i++){
+      const [u,v]=point(i/steps);
+      if(!i)c.moveTo(x(u),y(v));
+      else c.lineTo(x(u),y(v));
+    }
+  };
+  path(128,t=>{
+    const z=508*t-268;
+    return [-11*Math.sin(z*.041+world.mission*.72),z];
+  });
+  path(100,t=>{const u=t*432-216;return [u,180+Math.sin(.042*u)*4];});
+  for(const a of [world.site.west,world.site.east,world.site.north]){
+    path(40,t=>[a.x*t,a.z+64-32*t+5.65*Math.sin(2*Math.PI*t)]);
+  }
+  c.stroke();c.restore();
+}
+
 function structures(c,world) {
   for(let i=0;i<world.prop_count;i++){
     const p=world.props[i],k=p.kind,xx=x(p.pos.x),yy=y(p.pos.z);
@@ -131,7 +155,7 @@ function districts(c,w,zoom){
   for(let i=0;i<w.site.blocks;i++){
     const b=w.props[i];
     if(b.kind!==K.DECK)continue;
-    const name=labels[d++]||tr('SECTOR ','SEKTOR ')+d;
+    const name=String(d+1)+' · '+(labels[d++]||tr('SECTOR ','SEKTOR ')+d);
     const u=x(b.pos.x),v=y(b.pos.z-b.half.z)-29;
     const width=c.measureText(name).width+14;
     if(v<16||v>683||u<width*.5||u>700-width*.5)continue;
@@ -285,7 +309,7 @@ export function drawMap(canvas,w,ground,game) {
   const left=mid-(view?.x??.5)*700*zoom,top=mid-(view?.y??.5)*700*zoom;
   c.drawImage(base,left,top,700*zoom,700*zoom);
   scale*=zoom;originX=left+mid*zoom;originY=top+mid*zoom;
-  structures(c,w);
+  roads(c,w);structures(c,w);
   const fields=exposure(game,w);
   drawSight(c,fields);network(c,w);
   routes(c,w);districts(c,w,zoom);

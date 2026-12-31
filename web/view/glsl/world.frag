@@ -7,6 +7,8 @@ uniform float pixelStep, gridTime;
 uniform int economy;
 uniform int weaponView;
 uniform float sector;
+uniform vec3 hallPos, hallSize, coolant;
+uniform vec2 westRoad, eastRoad, northRoad;
 in vec3 position,normal,color,local;
 in vec2 extra;
 flat in int surface;
@@ -33,14 +35,27 @@ vec3 perturb(vec3 p,vec3 n,float field,float amount){
     return normalize(max(abs(det),0.0000000001)*n-r*amount);
 }
 
+// Endpoints come from the simulated halls. The same three branches
+// are plotted on the tactical map. Tracks end on the loading aprons.
+float accessTrack(vec2 p,vec2 to){
+    vec2 delta=vec2(to.x,-32.);
+    vec2 start=vec2(0.,to.y+32.);
+    float t=s(dot(p-start,delta)/dot(delta,delta));
+    vec2 v=p-start-delta*t;
+    v.y-=5.65*sin(6.283185*t);
+    return length(v);
+}
 float road(vec2 p,float random){
     if(sector>=12. && sector<=15.){
         float spine=abs(p.x+11.*sin(p.y*.041+sector*.72));
-        float spoke=abs(p.y-147.-sin(.042*p.x)*4.);
-        float d=min(spine,spoke+max(abs(p.x)-216.,0.));
+        float spoke=abs(p.y-180.-sin(.042*p.x)*4.);
+        float d=min(spine+max(0.,abs(p.y+14.)-254.),spoke+max(abs(p.x)-216.,0.));
+        d=min(d,min(accessTrack(p,westRoad),accessTrack(p,eastRoad)));
+        d=min(d,accessTrack(p,northRoad));
         float tire=abs(d-1.42);
-        return (1.-smoothstep(2.4,5.4,d+1.79*random))*.54+
-            (1.-smoothstep(.085,.44,tire))*.28;
+        float tread=smoothstep(.33,.86,sin(p.x*3.1+p.y*9.));
+        return (1.-smoothstep(2.4,5.4,d+1.79*random))*.454+
+            (1.-smoothstep(.085,.44,tire))*(.21+.116*tread);
     }
     float x=p.x-10.*sin(p.y*.066+sector);
     float nearBase=1.-smoothstep(-2.,30.,p.y);
@@ -89,6 +104,7 @@ void main(){
         vec3 fleck=texture(fields,xz*0.058+vec2(broad)*0.03).rgb;
         float trail=road(xz,fleck.g-0.56);
         float base=(1.-smoothstep(58.,77.,abs(xz.x)))*(1.-smoothstep(-4.,11.,xz.y));
+        if(sector>=12.)base=0.;
         float scree=smoothstep(.31,.56,0.55*(1.-n.y)+fleck.g*0.48+broad*0.19+fine.b*0.07);
         float low=1.-smoothstep(-0.30,1.42,position.y);
         float dirt=s(trail + base*(0.12+0.62*scree) + low);
@@ -233,6 +249,40 @@ void main(){
         float arrival=.19+length(position.xz-vec2(0.,-34.))*.045;
         float charge=1.-smoothstep(.0,.13,abs(arrival-gridTime));
         lit+=charge*vec3(.04,.31,.26)*(.24+.76*mid);
+    }
+    if(sector>=12. && sector<=15. && !hand && surface!=11){
+        // Warm work lights above both lanes and cyan light on the wall
+        // controls. The light mask follows the actual building footprint.
+        vec3 p=position-hallPos;
+        if(hallSize.x>0. && abs(p.x)<hallSize.x+1. && abs(p.z)<hallSize.z+1. &&
+            p.y<hallSize.y && p.y>-.45){
+            vec3 q=abs(p)-vec3(3.06,hallSize.y-.47,3.94);
+            q.y*=.63;
+            float pool=1.36/(1.+dot(q,q)*.147);
+            vec3 cabinet=abs(p)-vec3(hallSize.x-1.83,2.50,hallSize.z-.94);
+            float lamp=1.88/(1.+dot(cabinet,cabinet));
+            float edge=min(hallSize.x-abs(p.x),hallSize.z-abs(p.z));
+            vec3 work=hallSize.y>7.?vec3(.60,.88,1.):vec3(1.,.693,.37);
+            lit+=albedo*(work*pool+vec3(.14,.72,1.)*lamp)*(.55+.45*ao)*smoothstep(-.4,.74,edge);
+        }
+        // The hazard radius and the lethal cold shoreline match hazards()
+        // in Blood. Make both legible through the scope and on foot.
+        if(sector==13. && coolant.y>0. && position.y<coolant.y+1.35){
+            vec3 delta=position-coolant;
+            float d=length(delta.xz);
+            float wet=1.-smoothstep(42.32,43.,d);
+            float wave=.5+.5*sin(.41*d+mid*3.1-time*1.12);
+            float streak=1.-smoothstep(.0,.19,abs(sin(d*1.11-time*1.37+3.*mid)));
+            float flow=wet*(1.-smoothstep(.04,1.33,delta.y));
+            lit=mix(lit,vec3(.034,.32,.41)*(.68+.33*wave)+vec3(.07,.31,.4)*streak,flow*.77);
+            lit+=wet*vec3(.08,.69,.78)*smoothstep(41.8,42.59,d)*.51;
+        }
+        if(sector==14. && surface==20 && position.x< -235. && position.y<1.12){
+            float wet=smoothstep(235.,236.6,-position.x)*(1.-smoothstep(.87,1.12,position.y));
+            float water=.5+.5*sin(position.z*1.14-time*1.46+mid*6.);
+            vec3 brash=mix(vec3(.12,.38,.50),vec3(.57,.84,.91),.49*broad+water*.24);
+            lit=mix(lit,brash,wet*.86);
+        }
     }
     if(sector==16. && !hand && surface!=11 && surface!=22) {
         vec3 win=position-vec3(1.11,1.84,.39);

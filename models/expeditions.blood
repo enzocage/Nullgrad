@@ -63,6 +63,67 @@ priv fn roof_ladder() -> Model {
     b
 }
 
+// Work lights, service pipes and instruments all sit flush against the
+// walls or above the top of the player. Keep lanes and firing slits clear.
+priv fn services(mut b: Model, x: f32, h: f32, z: f32, style: u32, band: u32) {
+    for s in [-1.0f32,1.0f32] {
+        let u = (x-0.77)*s
+        let paint = if s > 0.0 { 0x011995ACu32 } else { ORANGE }
+        for j in 0..2 {
+            let y = h-0.78-j.to_f32()*0.43
+            let size = if style == 1 { 0.092f32 } else { 0.154f32 }
+            rod(mut b,if j == 0 { STEEL } else { paint },v(u,y,-z+0.21),v(u,y,z-0.21),size)
+            for k in -2i32..3i32 {
+                let w = k.to_f32()*3.43
+                block(mut b,IRON,v(u+s*0.136,y,w),v(0.65,size*2.37,0.12))
+            }
+        }
+        // A stepped power bus with alternating green and blue readouts.
+        let a = (x-1.83)*s
+        let w = (z-0.422)*s
+        block(mut b,BLACK,v(a,1.63,w),v(1.71,1.88,0.232))
+        block(mut b,ZINC,v(a,2.426,w),v(1.61,0.15,0.28))
+        block(mut b,band,v(a,0.83,w),v(1.56,0.13,0.28))
+        for j in 0..6 {
+            let y = 1.06+j.to_f32()*0.23
+            block(mut b,IRON,v(a,y,w),v(1.53,0.184,0.285))
+            block(mut b,if j%3 == 2 { GREEN } else { 0x0363BCF3u32 },v(a+s*0.45,y,w),v(0.37,0.048,0.303))
+            block(mut b,0x0395CBE0,v(a-s*0.54,y,w),v(0.08,0.071,0.304))
+        }
+        block(mut b,STEEL,v(a,2.74,w),v(1.91,0.11,0.56))
+        block(mut b,0x03CCF9FC,v(a,2.673,w-s*0.21),v(1.69,0.054,0.086))
+        for q in [-1.0f32,1.0f32] {
+            let d = q*(z-4.3)
+            block(mut b,BLACK,v(u,h-1.65,d),v(0.91,0.28,1.91))
+            block(mut b,band,v(u,h-1.51,d),v(0.916,0.114,1.94))
+            block(mut b,0x03BCE9FF,v(u,h-1.809,d),v(0.64,0.076,1.64))
+            if style == 2 {
+                // Workshop gantry and overhead travelling rails.
+                beam(mut b,band,v(u,h-1.76,d),v(0.46*u,h-0.08,d),0.15)
+            }
+        }
+    }
+}
+
+// Readable from either end. The same number precedes the map label.
+priv fn hall_number(n: u32) -> Model {
+    let b = Model {}
+    let bars = match n { 1 => 6u32, 2 => 91u32, 3 => 79u32, 4 => 102u32,
+        5 => 109u32, 6 => 125u32, 7 => 7u32, _ => 127u32 }
+    block(mut b,IRON,v(0.0,0.0,0.0),v(1.431,1.76,0.13))
+    block(mut b,BLACK,v(0.0,0.0,0.052),v(1.29,1.603,0.091))
+    for j in 0u32..7u32 {
+        if (bars & (1u32 << j)) == 0 { continue }
+        let x = if j == 1 || j == 2 { 0.39f32 } else if j == 4 || j == 5 { -0.39f32 } else { 0.0f32 }
+        let y = match j { 0 => 0.66f32, 1 => 0.33f32, 2 => -0.33f32, 3 => -0.66f32,
+             4 => -0.33f32, 5 => 0.33f32, _ => 0.0f32 }
+        let size = if x == 0.0 { v(0.671,0.135,0.052) } else { v(0.135,0.558,0.052) }
+        block(mut b,0x03FFCD8C,v(x,y,0.109),size)
+    }
+    block(mut b,SNOW,v(0.0,0.916,0.018),v(1.513,0.131,0.185))
+    b
+}
+
 priv fn hall_trim(style: u32) -> Model {
     let b = Model {}
     let x = if style == 0 { 10.0f32 } else if style == 1 { 13.0f32 } else { 11.5f32 }
@@ -70,6 +131,7 @@ priv fn hall_trim(style: u32) -> Model {
     let z = if style == 1 { 10.0f32 } else { 8.0f32 }
     let band = if style == 0 { ORANGE } else if style == 1 { 0x014A99A9u32 } else { OCHRE }
     let light = if style == 1 { 0x03ACEAF2u32 } else { BULB }
+    services(mut b,x,h,z,style,band)
     // A recessed, illuminated floor, with a guide strip across the doors.
     block(mut b,BASE,v(0.0,-0.005,0.0),v(x*1.986,0.04,z*2.013))
     for j in -4i32..5i32 {
@@ -298,6 +360,14 @@ priv fn field_emitter() -> Model {
 
 priv fn low_tide_models(mut lib: Library) {
     horizon_models(mut lib)
+    append(mut lib,"number_1",hall_number(1),false)
+    append(mut lib,"number_2",hall_number(2),false)
+    append(mut lib,"number_3",hall_number(3),false)
+    append(mut lib,"number_4",hall_number(4),false)
+    append(mut lib,"number_5",hall_number(5),false)
+    append(mut lib,"number_6",hall_number(6),false)
+    append(mut lib,"number_7",hall_number(7),false)
+    append(mut lib,"number_8",hall_number(8),false)
     append(mut lib,"cladding",bulkhead(false,false),false)
     append(mut lib,"ceiling",bulkhead(true,false),false)
     append(mut lib,"crawl",bulkhead(false,true),false)

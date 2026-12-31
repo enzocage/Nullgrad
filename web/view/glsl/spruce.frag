@@ -11,7 +11,7 @@ void main(){
     vec3 ray=position-eye;
     float distanceToEye=length(ray);
     if(heat < -1.5){
-        float open=smoothstep(.57,2.28,distanceToEye);
+        float open=smoothstep(1.34,2.38,distanceToEye);
         if(open<.01 || (open<1. && grain(floor(gl_FragCoord.xy*.5))+.5>open)) discard;
     }
     ray/=max(.001,distanceToEye);

@@ -233,6 +233,7 @@ export class Renderer {
     this.common(main,cam);
     main.mat('clip',cam.matrix);
     main.mat('sunClip',this.light);
+    if(w.mission>=K.T3&&w.mission<refuge)this.stage.lighting(main,cam.eye);
     main.f('gridTime',w.mission===5||w.mission===11?(this.reduced&&w.restored?9:w.restored):0);
     main.int('economy',this.level===0?1:0);
     main.f('pixelStep',1/this.lightMap.size);

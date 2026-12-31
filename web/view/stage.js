@@ -26,7 +26,7 @@ export function randomStream(seed) {
 export class Stage {
   constructor(game,meshes,level){
     if(game instanceof Stage){
-      for(const k of ['mesh','objects','loose','lamps','level','weather','forest'])this[k]=game[k];
+      for(const k of ['mesh','objects','loose','lamps','halls','level','weather','forest'])this[k]=game[k];
       return;
     }
     this.forest=0;
@@ -39,6 +39,7 @@ export class Stage {
     this.sparks=[];
     this.fields=[];
     this.lamps=[];
+    this.halls=[];
     this.weather=[];
     this.sway=0;
     this.recoilTime=2;
@@ -58,7 +59,16 @@ export class Stage {
       const trim=k===K.LAB||k===K.BUNKER||k===K.MAINTENANCE;
       const m=trim?pose(p.x,p.y,p.z):pose(p.x,p.y,p.z,b.angle,b.scale.x,b.scale.y,b.scale.z);
       if(trim){
+        const number=this.halls.length+1;
+        const tint=k===K.LAB?blue:amber;
+        this.halls.push({x:p.x,y:p.y,z:p.z,width:b.scale.x,height:b.scale.y,depth:b.scale.z});
         for(const side of [-1,1]){
+          const x=p.x-5.73*side,y=p.y+2.49,z=p.z+side*(b.scale.z+.418);
+          this.objects.push({name:'number_'+number,k:0,m:pose(x,y,z,side===1?0:Math.PI),tint:0,cy:y,r:1.24});
+          this.light([p.x+side*(b.scale.x-1.83),p.y+2.57,p.z+side*(b.scale.z-.92)],.92,blue,.58);
+          for(const d of [-1,1]){
+            this.light([p.x+3.06*d,p.y+b.scale.y-.47,p.z+3.94*side],1.54,tint,.88);
+          }
           this.light([p.x+side*2.99,p.y+3.55,p.z+b.scale.z+.57],1.2,k===K.LAB?blue:amber,.5);
         }
       }
@@ -106,6 +116,27 @@ export class Stage {
       this.loose.push({x,y,z,stone,m:pose(x,y,z,rand()*TAU,size,size*(stone?.56:.95),size)});
     }
     for(let i=0;i<1350;i++) this.weather.push([rand()*36,rand()*24,rand()*36,.38+rand()*.66]);
+  }
+
+  lighting(program,eye) {
+    // Limit expensive local lighting to the building near the viewer.
+    // No additional shadow pass, even in a yard with two open doors.
+    let nearest,dist=68**2;
+    for(const hall of this.halls){
+      const d=(hall.x-eye[0])**2+(hall.z-eye[2])**2;
+      if(d<dist){nearest=hall;dist=d;}
+    }
+    const a=nearest;
+    const west=this.halls[1],right=this.halls[2],north=this.halls[3];
+    if(west&&right&&north){
+      program.pair('westRoad',west.x,west.z+32);
+      program.pair('eastRoad',right.x,right.z+32);
+      program.pair('northRoad',north.x,north.z+32);
+    }
+    program.v('hallSize',a?[a.width,a.height,a.depth]:[0,0,0]);
+    if(a) program.v('hallPos',[a.x,a.y,a.z]);
+    const east=this.halls[2];
+    program.v('coolant',this.w.ops?.hazard&&east?[east.x,east.y,east.z]:[0,-100,0]);
   }
 
   scene(cam,shadow=false) {
@@ -303,6 +334,17 @@ export class Stage {
     }
     s.draw(cam);
     if(!w.player.visor) {
+      if(w.ops?.hazard&&this.halls[2]){
+        const b=this.halls[2];
+        for(let i=0;i<64;i++){
+          const a=i*2.39996,age=reduced?.42:wrap(time*.44+i*.289,1);
+          const range=i<12?1.43:Math.sqrt((i-12)/51)*40;
+          const x=b.x+(i<12?4:0)+Math.cos(a)*(range+age*.71);
+          const z=b.z+(i<12?-1.25:0)+Math.sin(a)*range;
+          const y=b.y+.05+age*.83;
+          if(cam.visible(x,y,z,2))s.add(x,y,z,1.76+age,blue,.23*Math.sin(age*Math.PI),3);
+        }
+      }
       for(const [p,size,col,strength,blink,kind] of this.lamps) {
         if(!cam.visible(...p,size))continue;
         if(kind===K.SPILLWAY&&w.restored<=.19+Math.hypot(p[0],p[2]+34)*.045)continue;

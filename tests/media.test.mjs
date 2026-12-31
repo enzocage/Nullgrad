@@ -39,10 +39,11 @@ test('Every Bloodshot model has usable bounds, vertices and indexed triangles',(
     assert.ok(m.indices.every(index=>index<count),name);
     triangles+=m.indices.length/3;
   }
-  for(const name of ['cladding','ceiling','silo','watch','mast','dish','crane','ladder','container','pallet','shelves','barrier','basalt','shale','floe','reedbed','juniper']){
+  for(const name of ['cladding','ceiling','bunker','laboratory','maintenance','silo','watch','mast','dish','crane','ladder','container','pallet','shelves','barrier','basalt','shale','floe','reedbed','juniper']){
     const full=models.get(name),ridge=models.get(name+'_ridge');
     assert.ok(full&&ridge&&ridge.indices.length<=full.indices.length/3,name);
   }
+  for(let n=1;n<=8;n++)assert.ok(models.has('number_'+n));
   assert.ok(triangles>=120000);
   const relief=models.get('mountains');
   partition(relief,480,64);

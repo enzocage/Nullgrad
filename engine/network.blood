@@ -16,6 +16,7 @@ pub fn link(mut w: World) { activate_link(mut w) }
 priv fn activate_link(mut w: World) {
     if w.time > 0.0 || w.mission == 0 || w.tactics.linked != 0 { return }
     w.tactics.linked = 1
+    w.ops.active = 1
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
         if a.hp > 0.0 && node(w.mission,a.kind) { w.tactics.nodes += 1 }
@@ -58,7 +59,7 @@ priv fn sweep(mut w: World, location: Point, from_shots: u32) {
     w.tactics.sweep = 11.0
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
-        if !enemy(a.kind) || a.hp <= 0.0 { continue }
+        if !enemy(a.kind) || a.hp <= 0.0 || sleeping(w,i) { continue }
         w.field.mind[i].detour = 0.0
         w.actors[i].noise = location
         w.actors[i].investigate = 11.0
@@ -111,7 +112,7 @@ priv fn report_loss(mut w: World, i: u64, origin: Point) {
     let closest = 42.0f32
     for j in 0..w.actor_count.to_u64() {
         let b = w.actors[j]
-        if b.hp <= 0.0 || !enemy(b.kind) { continue }
+        if b.hp <= 0.0 || !enemy(b.kind) || sleeping(w,j) { continue }
         if enemy(a.kind) && nearby(w,incident,b) {
             w.field.mind[i].reported = 1
             emit(mut w,CLOSE_ALARM,incident,j.to_u32()+1,0.0)

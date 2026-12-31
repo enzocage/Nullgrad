@@ -133,7 +133,91 @@ export const K = Object.freeze({
   "CALL_LEAD": 6,
   "CALL_INTEL": 7,
   "CALL_DANGER": 8,
-  "CALL_SAFE": 9
+  "CALL_SAFE": 9,
+  "SCAN": 2048,
+  "BINOCULARS": 4096,
+  "FLY": 8192,
+  "CAMERA_VIEW": 16384,
+  "USE": 32768,
+  "ZERO": 65536,
+  "LOAD_A": 131072,
+  "LOAD_B": 262144,
+  "PATCH": 524288,
+  "TRIP": 1048576,
+  "ARC": 2097152,
+  "EMITTER": 4194304,
+  "BAIT": 8388608,
+  "TRAVEL": 16777216,
+  "CAMERA": 14,
+  "TURRET": 15,
+  "MORTAR": 16,
+  "FUSE": 17,
+  "MINE": 18,
+  "AEGIS": 19,
+  "BATTERY": 20,
+  "PAD": 61,
+  "SERVICE": 62,
+  "LADDER": 63,
+  "CRAWL": 37,
+  "RAMP": 38,
+  "PIERCER": 1,
+  "EMP": 2,
+  "BURST": 3,
+  "PING": 4,
+  "BEACON": 5,
+  "GUIDED": 6,
+  "KIT_DRONE": 1,
+  "KIT_PATCH": 2,
+  "KIT_EMITTER": 4,
+  "KIT_TRIP": 8,
+  "KIT_ARC": 16,
+  "KIT_BAIT": 32,
+  "CAMO": 1,
+  "SOLES": 2,
+  "TRACKER": 4,
+  "PREDICT": 8,
+  "MAPPER": 16,
+  "STABILIZER": 32,
+  "PAYLOAD": 43,
+  "TOOL": 44,
+  "HACK": 45,
+  "ABORT_VIEW": 46,
+  "MASKED": 47,
+  "TARGET_LOCK": 48,
+  "REINFORCE": 49,
+  "BARRAGE": 50,
+  "BOUNTY": 51,
+  "BANK": 52,
+  "DECOY_HIT": 53,
+  "EXPOSED": 54,
+  "TIDE_ALERT": 55,
+  "WRONG_WAY": 56,
+  "POWER_CUT": 57,
+  "RELOCATED": 58,
+  "T3": 12,
+  "BORDER": 300,
+  "OUTER": 350,
+  "WALL_PANEL": 39,
+  "DECK": 40,
+  "RUNG": 41,
+  "RACK_UNIT": 42,
+  "LAB": 43,
+  "BUNKER": 44,
+  "LINTEL": 45,
+  "MAINTENANCE": 46,
+  "WINCH": 47,
+  "GANTRY": 48,
+  "CODE": 64,
+  "VALVE": 65,
+  "CHART": 66,
+  "LIFT": 59,
+  "CHECKPOINT": 60,
+  "AREA_CLEAR": 61,
+  "CALL_STAGE": 10,
+  "CALL_ESCAPE": 11,
+  "SEARCH_RADIUS": 159,
+  "MAX_ACTORS": 96,
+  "MAX_PROPS": 1280
 });
 export class Point {
   constructor(u, f, offset) {
@@ -296,21 +380,21 @@ export class Memory {
 export class Field {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
-    this.mind = Array.from({ length:32 }, (_, i) => new Memory(u, f, offset+0+i*6));
-    this.last_contact = new Point(u, f, offset+198);
+    this.mind = Array.from({ length:96 }, (_, i) => new Memory(u, f, offset+0+i*6));
+    this.last_contact = new Point(u, f, offset+582);
   }
-  get audible() { return this.f[this.offset+192]; }
-  get heard() { return this.f[this.offset+193]; }
-  get warning() { return this.f[this.offset+194]; }
-  get verified() { return this.u[this.offset+195]; }
-  get pair() { return this.f[this.offset+196]; }
-  get quiet() { return this.f[this.offset+197]; }
-  get search_delay() { return this.f[this.offset+201]; }
-  get report_age() { return this.f[this.offset+202]; }
-  get cover_start() { return this.u[this.offset+203]; }
-  get cover() { return this.f[this.offset+204]; }
-  get exposed() { return this.f[this.offset+205]; }
-  get visibility() { return this.f[this.offset+206]; }
+  get audible() { return this.f[this.offset+576]; }
+  get heard() { return this.f[this.offset+577]; }
+  get warning() { return this.f[this.offset+578]; }
+  get verified() { return this.u[this.offset+579]; }
+  get pair() { return this.f[this.offset+580]; }
+  get quiet() { return this.f[this.offset+581]; }
+  get search_delay() { return this.f[this.offset+585]; }
+  get report_age() { return this.f[this.offset+586]; }
+  get cover_start() { return this.u[this.offset+587]; }
+  get cover() { return this.f[this.offset+588]; }
+  get exposed() { return this.f[this.offset+589]; }
+  get visibility() { return this.f[this.offset+590]; }
 }
 export class Tactics {
   constructor(u, f, offset) {
@@ -331,6 +415,131 @@ export class Tactics {
   get order() { return this.u[this.offset+18]; }
   get window() { return this.f[this.offset+19]; }
 }
+export class Itinerary {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.stops = Array.from({ length:8 }, (_, i) => new Point(u, f, offset+0+i*3));
+  }
+  get count() { return this.u[this.offset+24]; }
+  get speed() { return this.f[this.offset+25]; }
+}
+export class Site {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.lanes = Array.from({ length:32 }, (_, i) => new Itinerary(u, f, offset+0+i*26));
+    this.west = new Point(u, f, offset+835);
+    this.east = new Point(u, f, offset+838);
+    this.north = new Point(u, f, offset+841);
+    this.spawn = new Point(u, f, offset+844);
+    this.dock = new Point(u, f, offset+847);
+  }
+  get count() { return this.u[this.offset+832]; }
+  get solids() { return this.u[this.offset+833]; }
+  get blocks() { return this.u[this.offset+834]; }
+}
+export class Systems {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.trail = new Point(u, f, offset+2);
+    this.shelter = new Point(u, f, offset+16);
+  }
+  get disrupted() { return this.f[this.offset+0]; }
+  get tagged() { return this.f[this.offset+1]; }
+  get age() { return this.f[this.offset+5]; }
+  get wait() { return this.f[this.offset+6]; }
+  get identified() { return this.u[this.offset+7]; }
+  get concealed() { return this.u[this.offset+8]; }
+  get dormant() { return this.u[this.offset+9]; }
+  get lane() { return this.u[this.offset+10]; }
+  get mate() { return this.u[this.offset+11]; }
+  get stop() { return this.u[this.offset+12]; }
+  get pause() { return this.f[this.offset+13]; }
+  get follower() { return this.u[this.offset+14]; }
+  get hunker() { return this.f[this.offset+15]; }
+}
+export class Charge {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+  }
+  get mode() { return this.u[this.offset+0]; }
+  get through() { return this.u[this.offset+1]; }
+  get sync() { return this.u[this.offset+2]; }
+}
+export class Operations {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.systems = Array.from({ length:96 }, (_, i) => new Systems(u, f, offset+0+i*19));
+    this.payloads = Array.from({ length:12 }, (_, i) => new Charge(u, f, offset+1824+i*3));
+    this.optic = new Point(u, f, offset+1873);
+    this.wire = new Point(u, f, offset+1888);
+    this.tripod = new Point(u, f, offset+1892);
+    this.strike = new Point(u, f, offset+1906);
+    this.landing = new Point(u, f, offset+1930);
+    this.climb_from = new Point(u, f, offset+1933);
+  }
+  get active() { return this.u[this.offset+1860]; }
+  get perks() { return this.u[this.offset+1861]; }
+  get tools() { return this.u[this.offset+1862]; }
+  get type_a() { return this.u[this.offset+1863]; }
+  get type_b() { return this.u[this.offset+1864]; }
+  get count_a() { return this.u[this.offset+1865]; }
+  get count_b() { return this.u[this.offset+1866]; }
+  get ammo() { return this.u[this.offset+1867]; }
+  get zeroing() { return this.u[this.offset+1868]; }
+  get bipod() { return this.u[this.offset+1869]; }
+  get lens() { return this.u[this.offset+1870]; }
+  get camera() { return this.u[this.offset+1871]; }
+  get feed() { return this.u[this.offset+1872]; }
+  get bearing() { return this.f[this.offset+1876]; }
+  get elevation() { return this.f[this.offset+1877]; }
+  get zoom() { return this.f[this.offset+1878]; }
+  get drone() { return this.f[this.offset+1879]; }
+  get scan() { return this.f[this.offset+1880]; }
+  get scan_delay() { return this.f[this.offset+1881]; }
+  get disrupted() { return this.u[this.offset+1882]; }
+  get grid_cut() { return this.u[this.offset+1883]; }
+  get drag() { return this.u[this.offset+1884]; }
+  get near() { return this.u[this.offset+1885]; }
+  get hacks() { return this.u[this.offset+1886]; }
+  get trap() { return this.u[this.offset+1887]; }
+  get emitter() { return this.u[this.offset+1891]; }
+  get lock() { return this.u[this.offset+1895]; }
+  get seed() { return this.u[this.offset+1896]; }
+  get primary() { return this.u[this.offset+1897]; }
+  get rogue() { return this.u[this.offset+1898]; }
+  get bounty() { return this.u[this.offset+1899]; }
+  get sortie() { return this.u[this.offset+1900]; }
+  get reserve() { return this.u[this.offset+1901]; }
+  get reinforcements() { return this.f[this.offset+1902]; }
+  get vigilant() { return this.f[this.offset+1903]; }
+  get shell() { return this.f[this.offset+1904]; }
+  get shell_wait() { return this.f[this.offset+1905]; }
+  get hazard() { return this.u[this.offset+1909]; }
+  get exposure() { return this.f[this.offset+1910]; }
+  get landed() { return this.f[this.offset+1911]; }
+  get safe() { return this.u[this.offset+1912]; }
+  get carried() { return this.u[this.offset+1913]; }
+  get banked() { return this.u[this.offset+1914]; }
+  get travel() { return this.u[this.offset+1915]; }
+  get combined() { return this.u[this.offset+1916]; }
+  get long_shot() { return this.u[this.offset+1917]; }
+  get hurt() { return this.u[this.offset+1918]; }
+  get stage() { return this.u[this.offset+1919]; }
+  get prompt() { return this.u[this.offset+1920]; }
+  get panel() { return this.u[this.offset+1921]; }
+  get checkpoint() { return this.u[this.offset+1922]; }
+  get required() { return this.u[this.offset+1923]; }
+  get revealed() { return this.u[this.offset+1924]; }
+  get diverted() { return this.u[this.offset+1925]; }
+  get rearguard() { return this.u[this.offset+1926]; }
+  get danger() { return this.u[this.offset+1927]; }
+  get ladder() { return this.u[this.offset+1928]; }
+  get ascent() { return this.f[this.offset+1929]; }
+  get perched() { return this.u[this.offset+1936]; }
+  get falling() { return this.f[this.offset+1937]; }
+  get drop_from() { return this.f[this.offset+1938]; }
+  get disabled_at() { return this.f[this.offset+1939]; }
+}
 export class World {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
@@ -339,13 +548,15 @@ export class World {
     this.trail = Array.from({ length:64 }, (_, i) => new Point(u, f, offset+85+i*3));
     this.extract = new Point(u, f, offset+279);
     this.events = Array.from({ length:48 }, (_, i) => new Event(u, f, offset+283+i*6));
-    this.actors = Array.from({ length:32 }, (_, i) => new Actor(u, f, offset+573+i*26));
-    this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+1405+i*16));
-    this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1597+i*11));
-    this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1950+i*13));
-    this.path = new Route(u, f, offset+7774);
-    this.tactics = new Tactics(u, f, offset+7928);
-    this.field = new Field(u, f, offset+7948);
+    this.actors = Array.from({ length:96 }, (_, i) => new Actor(u, f, offset+573+i*26));
+    this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+3069+i*16));
+    this.pulses = Array.from({ length:96 }, (_, i) => new Pulse(u, f, offset+3261+i*11));
+    this.props = Array.from({ length:1280 }, (_, i) => new Prop(u, f, offset+4318+i*13));
+    this.path = new Route(u, f, offset+20958);
+    this.tactics = new Tactics(u, f, offset+21112);
+    this.field = new Field(u, f, offset+21132);
+    this.ops = new Operations(u, f, offset+21723);
+    this.site = new Site(u, f, offset+23663);
   }
   get mission() { return this.u[this.offset+0]; }
   get difficulty() { return this.u[this.offset+1]; }
@@ -377,6 +588,6 @@ export class World {
   get event_count() { return this.u[this.offset+282]; }
   get messages() { return this.u[this.offset+571]; }
   get actor_count() { return this.u[this.offset+572]; }
-  get prop_count() { return this.u[this.offset+1949]; }
+  get prop_count() { return this.u[this.offset+4317]; }
 }
-export const bytes = 32620;
+export const bytes = 98052;

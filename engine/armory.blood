@@ -136,7 +136,8 @@ priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
     let max_speed = if run { 6.85f32 } else if scoped { 1.76f32 } else { 4.2f32 }
     let stance = approach(w.player.stance,w.player.crouching.to_f32(),dt*4.5)
     w.player.stance = stance
-    let distance = max_speed*(1.0-0.50*sat(stance)-0.29*sat(stance-1.0))*dt/std.f32.max(1.0,std.f32.sqrt(f*f+r*r))
+    let load = if w.ops.drag > 0 { 0.46f32 } else { 1.0f32 }
+    let distance = load*max_speed*(1.0-0.50*sat(stance)-0.29*sat(stance-1.0))*dt/std.f32.max(1.0,std.f32.sqrt(f*f+r*r))
     let c = std.f32.cos(w.player.yaw)
     let s = std.f32.sin(w.player.yaw)
     let a = w.player.pos
@@ -161,7 +162,9 @@ priv fn gaze(mut w: World, dx: f32, dy: f32, assist: f32) {
     w.player.yaw = delta_angle(w.player.yaw + dx*damping,0.0)
     w.player.pitch = std.f32.clamp(w.player.pitch + dy*damping,-1.47,std.f32.HALF_PI)
     let t = w.time
-    let rest = if w.player.steady != 0 { 0.09f32 } else { 1.0f32 }
+    w.ops.bipod = if w.ops.active != 0 && w.player.stance > 1.98 && w.player.speed < 0.03 &&
+        w.player.weapon != 3 && w.player.scoped != 0 { 1u32 } else { 0u32 }
+    let rest = if w.player.steady != 0 { 0.09f32 } else if w.ops.bipod != 0 { 0.18f32 } else { 1.0f32 }
     let amplitude = (0.00155+0.0016*w.player.speed)*(1.0-0.53*sat(w.player.stance)-0.25*sat(w.player.stance-1.0))*rest
     let sway = std.f32.sin(t*1.41)*0.83+0.4*std.f32.cos(t*2.85)
     let bob = std.f32.sin(w.player.walk*2.0)*w.player.speed*0.00052
@@ -179,20 +182,22 @@ priv fn acceleration(w: World) -> Point {
 }
 
 priv fn rangefinder(mut w: World, dt: f32) {
-    let pos = w.player.pos
-    let dir = turn(w.player.look_yaw,w.player.look_pitch)
-    let result = trace(w,pos,times(dir,330.0))
-    let dist = std.f32.max(0.5,result.t*330.0)
+    let remote = w.ops.lens != 0
+    let pos = if remote { w.ops.optic } else { w.player.pos }
+    let dir = if remote { turn(w.ops.bearing,w.ops.elevation) } else { turn(w.player.look_yaw,w.player.look_pitch) }
+    let maximum = if w.mission == 15 { 530.0f32 } else { 330.0f32 }
+    let result = trace_payload(w,pos,times(dir,maximum),Charge { through: w.ops.camera })
+    let dist = std.f32.max(0.5,result.t*maximum)
     let speed = profile(w.player.weapon).speed
-    let accel = acceleration(w)
+    let accel = windage(w)
     let right = turn(w.player.look_yaw+std.f32.HALF_PI,0.0)
     let up = turn(w.player.look_yaw,w.player.look_pitch+std.f32.HALF_PI)
     w.player.bias_x = dot(accel,right)*dist/(2.0*speed*speed)
-    w.player.bias_y = dot(accel,up)*dist/(2.0*speed*speed)
+    w.player.bias_y = dot(accel,up)*dist/(2.0*speed*speed)+dial(w)
     w.player.range = dist
-    if w.player.aiming_at != result.actor || w.player.scoped == 0 { w.player.tag_time = 0.0 }
+    if w.player.aiming_at != result.actor || (!remote && w.player.scoped == 0) { w.player.tag_time = 0.0 }
     w.player.aiming_at = result.actor
-    if result.actor != 0 && w.player.scoped != 0 {
+    if result.actor != 0 && (w.player.scoped != 0 || remote) && w.ops.disrupted == 0 {
         let i = (result.actor-1).to_u64()
         w.player.tag_time += dt
         if w.player.tag_time >= 0.31 {
@@ -200,7 +205,14 @@ priv fn rangefinder(mut w: World, dt: f32) {
                 let p = w.actors[i].pos
                 emit(mut w,MARKED,p,result.actor,0.0)
             }
-            w.actors[i].marked = 28.0
+            w.actors[i].marked = if (w.ops.perks & TRACKER) != 0 { 88.0f32 } else { 28.0f32 }
+            if w.player.tag_time >= 1.35 && w.ops.systems[i].identified == 0 {
+                w.ops.systems[i].identified = 1
+                if w.mission == 12 && w.actors[i].kind == DIRECTOR {
+                    let p = w.actors[i].pos
+                    emit(mut w,TARGET_LOCK,p,result.actor,0.0)
+                }
+            }
             verify_drone(mut w,i)
         }
     }

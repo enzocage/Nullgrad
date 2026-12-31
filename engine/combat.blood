@@ -47,6 +47,7 @@ priv fn finish(mut w: World, state: u32) {
 }
 
 priv fn wound(mut w: World, origin: Point, amount: f32) {
+    w.ops.hurt = 1
     let v = minus(origin,w.player.pos)
     w.player.damage_angle = std.f32.atan2(v.x,-v.z)
     w.player.damage_time = 5.0
@@ -86,7 +87,7 @@ priv fn shutdown(mut w: World, i: u64, sensor: u32, distance: f32, origin: Point
 /// An overload can discharge nearby cells. The queue visits every cell at
 /// most once. Cover interrupts the spreading electric field.
 priv fn overload(mut w: World, start: Point) {
-    let queue: [Point; 33] = [Point {}; 33]
+    let queue: [Point; 97] = [Point {}; 97]
     let count = 1u64
     let next = 0u64
     queue[0] = start
@@ -101,18 +102,19 @@ priv fn overload(mut w: World, start: Point) {
         }
         for i in 0..w.actor_count.to_u64() {
             let a = w.actors[i]
-            if a.hp <= 0.0 || (device(a.kind) && a.kind != GUIDE_BOT) { continue }
+            if a.hp <= 0.0 || w.ops.systems[i].dormant != 0 || (device(a.kind) && a.kind != GUIDE_BOT) { continue }
             if shielded(w,a.kind) { continue }
             let p = plus(a.pos,point(0.0,target_height(a.kind),0.0))
             if length(minus(p,center)) > 6.7 || !line(w,center,p) { continue }
             let distance = gap(w.player.pos,p)
             power_down(mut w,i,0,distance)
-            if a.kind == CELL && count < 33 { queue[count] = a.pos; count += 1 }
+            if a.kind == CELL && count < 97 { queue[count] = a.pos; count += 1 }
         }
     }
 }
 
-priv fn impact(mut w: World, shot: Ball, hit: Strike, p: Point) {
+priv fn impact(mut w: World, shot: Ball, hit: Strike, p: Point, charge: Charge) {
+    if detonate(mut w,charge.mode,p) { return }
     if hit.actor == 0 {
         emit(mut w,RICOCHET,p,hit.solid,shot.distance)
         attract(mut w,p,17.0,false)
@@ -126,8 +128,9 @@ priv fn impact(mut w: World, shot: Ball, hit: Strike, p: Point) {
         attract(mut w,p,25.0,true)
         return
     }
-    let power = profile(shot.weapon).power*(if hit.sensor == 1 { 3.40f32 } else { 1.0f32 })
-    w.hits += 1
+    let weak = if hit.sensor == 1 { 3.40f32 } else { 1.0f32 }
+    let power = if charge.mode == PIERCER { 267.0f32 } else { profile(shot.weapon).power*weak }
+    if charge.through == 0 && charge.sync == 0 { w.hits += 1 }
     w.player.sensor_flag = hit.sensor
     w.player.hit_flash = 0.32
     w.actors[i].hp = cool(a.hp,power)
@@ -155,9 +158,14 @@ priv fn fire(mut w: World) {
     if w.player.rounds == 0 { emit(mut w,EMPTY,p,0,0.0); return }
     let kind = w.player.weapon
     let spec = profile(kind)
-    let dir = turn(w.player.look_yaw,w.player.look_pitch)
-    let ball = Ball { pos: p, origin: p, velocity: times(dir,spec.speed), acceleration: acceleration(w), life: 2.45, weapon: kind }
-    w.rounds[(w.shots%12).to_u64()] = ball
+    let mode = current_round(w)
+    let dir = turn(w.player.look_yaw,w.player.look_pitch+dial(w))
+    let ball = Ball { pos: p, origin: p, velocity: times(dir,spec.speed), acceleration: windage(w), life: 2.45, weapon: kind }
+    let index = (w.shots%11).to_u64()
+    w.rounds[index] = ball
+    w.ops.payloads[index] = Charge { mode }
+    spend(mut w)
+    if w.ops.lock != 0 { sync_shot(mut w) }
     w.shots += 1
     if w.tactics.linked != 0 {
         if w.mission == 7 || w.mission == 9 && w.shots > 2 { resolve_order(mut w,false) }
@@ -167,27 +175,39 @@ priv fn fire(mut w: World) {
     w.player.rounds -= 1
     if w.mission == 0 { w.player.reserve = w.player.capacity*5 }
     w.player.cooldown = spec.cooldown
-    w.player.kick += spec.recoil
+    w.player.kick += spec.recoil*(if w.ops.bipod != 0 || (w.ops.perks & STABILIZER) != 0 { 0.56f32 } else { 1.0f32 })
     if kind <= 1 { w.player.rack = 0.36 }
     emit(mut w,SHOT,p,kind,spec.cooldown)
     trace_shot(mut w,kind)
-    muzzle_noise(mut w,p,spec.sound)
+    muzzle_noise(mut w,p,report_radius(mode,spec.sound))
 }
 
 priv fn flight(mut w: World, dt: f32) {
     for i in 0..12 {
         let ball = w.rounds[i]
         if ball.life <= 0.0 { continue }
-        let delta = plus(times(ball.velocity,dt),times(ball.acceleration,0.5*dt*dt))
-        let hit = trace(w,ball.pos,delta)
-        ball.pos = plus(ball.pos,times(delta,hit.t))
-        ball.velocity = plus(ball.velocity,times(ball.acceleration,dt))
-        ball.distance += length(delta)*hit.t
-        ball.age += dt*hit.t
-        ball.life = cool(ball.life,dt)
-        if hit.t < 1.0 {
-            ball.life = 0.0
-            impact(mut w,ball,hit,ball.pos)
+        let remaining = dt
+        // Finish the residual segment within this tick. A piercing pulse
+        // must not skip the second target, even on a slow phone.
+        for pass in 0..2 {
+            let payload = w.ops.payloads[i]
+            let delta = plus(times(ball.velocity,remaining),times(ball.acceleration,0.5*remaining*remaining))
+            let hit = trace_payload(w,ball.pos,delta,payload)
+            ball.pos = plus(ball.pos,times(delta,hit.t))
+            let used = remaining*hit.t
+            ball.velocity = plus(ball.velocity,times(ball.acceleration,used))
+            ball.distance += length(delta)*hit.t
+            ball.age += used
+            ball.life = cool(ball.life,used)
+            if hit.t >= 1.0 { break }
+            impact(mut w,ball,hit,ball.pos,payload)
+            if payload.mode != PIERCER || payload.through != 0 || hit.actor == 0 ||
+                w.actors[(hit.actor-1).to_u64()].hp > 0.0 || w.state != PLAY {
+                ball.life = 0.0
+                break
+            }
+            w.ops.payloads[i].through = hit.actor
+            remaining -= used
         }
         w.rounds[i] = ball
     }

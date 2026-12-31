@@ -1,3 +1,4 @@
+import { commands, prompt, payloadName } from './gear.js';
 import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
 import { clamp, TAU } from '../view/math.js';
@@ -30,6 +31,11 @@ const markup=()=>`
       <span>${tr('Jam','Stören')}</span><strong id="power"></strong>${icon('jam')}
     </button>
   </div>
+  <div class="field-kit">
+    <button id="kit" data-press="kit" aria-label="${tr('Field kit','Feldset')}" aria-expanded="false">${icon('briefcase')} Kit</button>
+    <button id="use" data-press="USE" hidden></button>
+  </div>
+  <div id="drawer" data-press="drawer" hidden></div>
   <div class="vitals">
     <div class="network" id="network" hidden>${icon('radio')}<span id="link"></span><i id="trace"></i></div>
     <div class="stealth">${icon('eye')}<span id="alert"></span><span id="visibility"></span><span id="steps"></span></div>
@@ -52,6 +58,15 @@ export class Hud {
     this.localize();
     root.addEventListener('click',e=>{
       const key=e.target.closest('button')?.dataset.press;
+      if(key==='kit'){
+        const open=this.el.drawer.hidden;
+        this.el.drawer.hidden=!open;
+        this.el.kit.setAttribute('aria-expanded',String(open));
+        this.commandID='';
+        return;
+      }
+      this.el.drawer.hidden=true;
+      this.el.kit.setAttribute('aria-expanded','false');
       if(key)input.hud(key);
     });
     this.canvas=document.getElementById('optics');
@@ -68,6 +83,8 @@ export class Hud {
     if(w)this.reset(w);
   }
   reset(w){
+    this.el.drawer.hidden=true;
+    this.el.kit.setAttribute('aria-expanded','false');
     this.message='';
     this.until=0;
     this.markers.length=0;
@@ -102,6 +119,22 @@ export class Hud {
   event(e,w) {
     const arg=e.arg;
     switch(e.kind){
+      case K.PAYLOAD:this.notify(w,payloadName(arg)+(arg?' ×'+e.value:''),mint);break;
+      case K.TOOL:{
+        const msg=arg===K.ZERO?tr('Zero · ','Visier · ')+e.value+'m':
+          arg===K.EMITTER?e.value===1?tr('Emitter set · link a tag','Sender aktiv · Ziel koppeln'):tr('Synchronized','Synchronisiert'):
+          arg===K.PATCH?tr('Health restored','Versorgt'):arg===K.MINE?tr('Mine disarmed','Mine entschärft'):
+          arg===K.CAMERA_VIEW?tr('Camera access · J','Kamerazugriff · J'):
+          arg===K.USE?e.value?tr('Moving wreck','Wrack ziehen'):tr('Wreck released','Wrack abgelegt'):
+          arg===K.SCAN?tr('Scan · ','Scan · ')+e.value+'m':tr('Trip sensor armed','Sensormine aktiv');
+        this.notify(w,msg,mint,1.56);break;
+      }
+      case K.HACK:this.notify(w,tr('Hack complete','Zugriff erfolgreich'),mint);break;
+      case K.MASKED:this.notify(w,tr('Tags offline · jam or cut power','Markierungen gestört · Funk oder Strom kappen'),amber,3,2);break;
+      case K.WRONG_WAY:this.notify(w,arg===K.EMITTER?tr('Emitter blocked','Sender blockiert'):tr('Crouch and approach from behind','Geduckt von hinten nähern'),amber);break;
+      case K.ABORT_VIEW:if(arg)this.notify(w,arg===K.SERVICE?tr('Use a service panel first','Erst Wartungskonsole nutzen'):
+        arg===K.AEGIS?tr('Drone denied · Aegis','Drohne abgewehrt · Aegis'):
+        arg===K.JAMMER?tr('Feed jammed','Funk gestört'):tr('Feed lost','Signal verloren'),red);break;
       case K.SHOT:this.flash=arg===1||arg===3?.025:.068;this.hideHint=true;break;
       case K.HIT:
         if(e.value)this.notify(w,tr("Sensor hit","Sensor getroffen"),amber,1.21);
@@ -183,9 +216,21 @@ export class Hud {
     text(e.hp,Math.ceil(p.hp));
     text(e.echo,p.distractions);
     this.linkStatus(w);
+    const o=w.ops, use=o.active?prompt(w):'';
+    e.kit.hidden=!o.active;
+    e.use.hidden=!use;
+    if(use){
+      e.use.dataset.press=o.lens?'ADS':'USE';
+      text(e.use,(o.lens||this.input.touch?'':'E · ')+use);
+    }
+    if(!e.drawer.hidden){
+      const id=[o.tools,o.lens,o.feed,o.ammo,o.count_a,o.count_b,o.zeroing,o.emitter,o.travel,
+        !!o.lock,p.hp===100,p.weapon,Math.ceil(o.drone),Math.ceil(o.scan_delay),o.scan>0].join('.');
+      if(id!==this.commandID){e.drawer.innerHTML=commands(w);this.commandID=id;}
+    }
     text(e.ammo,pad(p.rounds));
     text(e.reserve,pad(p.reserve));
-    text(e.rifle,gun.name);
+    text(e.rifle,o.ammo&&p.weapon!==3?payloadName(o.ammo===1?o.type_a:o.type_b)+' · '+(o.ammo===1?o.count_a:o.count_b):gun.name);
     text(e.alert,w.alarm>0?tr("Detected","Entdeckt"):w.detection>.08?tr("Searching","Verdacht"):stance(p));
     const f=w.field;
     text(e.visibility,w.mission?Math.round(f.visibility*100)+'%':'');
@@ -255,7 +300,19 @@ export class Hud {
     c.save();
     const shade=this.cache.shade??=this.shade();
     c.fillStyle=shade;c.fillRect(0,0,width,height);
-    if(lens)drawLens(this,w,cam,r,zoom);
+    const o=w.ops;
+    if(o.lens){
+      c.save();
+      const xx=Math.min(cx*.77,r*1.14), yy=Math.min(cy*.71,xx*.74);
+      c.translate(cx,cy);c.lineWidth=1.6;c.strokeStyle='#caf4ffab';
+      for(const x of [-xx,xx])for(const y of [-yy,yy]){
+        line(c,x,y,x*.83,y);line(c,x,y,x,y*.76);
+      }
+      c.lineWidth=1;line(c,-14,0,14,0);line(c,0,-14,0,14);c.restore();
+      const desc=o.lens===1?tr('OPTICAL','OPTIK'):o.lens===2?tr('DRONE ','DROHNE ')+Math.ceil(o.drone)+'s':'CAM '+pad(o.camera);
+      this.label(desc+'  /  '+o.zoom.toFixed(1)+'×',cx,cy-yy+6,mint,'center',this.font,true);
+      this.label(Math.round(p.range)+' m',cx,cy+yy-6,mint,'center',this.font,true);
+    }else if(lens)drawLens(this,w,cam,r,zoom);
     else {
       this.cross(w);
       drawCompass(this,w);
@@ -306,19 +363,20 @@ export class Hud {
     }
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i],k=a.kind;
-      if(a.hp<=0)continue;
+      if(a.hp<=0||w.ops.systems[i].dormant||w.ops.camera===i+1)continue;
       if(a.progress>this.progress){
         this.progress=a.progress;
         this.intent=k===K.TERMINAL?tr("Accessing terminal","Daten laden"):k===K.GUIDE_BOT?tr("Linking","Code empfangen"):tr("Collecting","Aufnehmen");
       }
       const tx=w.tactics.transmitter===i+1;
       const node=w.tactics.nodes&&isNode(w.mission,k);
-      if(!a.goal&&!a.marked&&!isUse(k)&&!tx&&!node)continue;
+      const marked=!!a.marked||w.ops.systems[i].tagged>0;
+      if(!a.goal&&!marked&&!isUse(k)&&!tx&&!node)continue;
       const d=distance(p.pos,a.pos);
-      if(!tx&&!node&&!a.goal&&!a.marked&&(k===K.SUPPLY?d>38:d>74))continue;
+      if(!tx&&!node&&!a.goal&&!marked&&(k===K.SUPPLY?d>38:d>74))continue;
       const color=tx?red:markerColor(k);
       const label=tx?tr('Uplink','Sender'):node&&!a.goal?tr('Optional node','Optionaler Knoten'):targetName(w.mission,k);
-      this.marker(cam,a.pos,k,sensor(k),a.visible,!!a.goal||tx,!!a.marked,scope,r,
+      this.marker(cam,a.pos,k,sensor(k),a.visible,!!a.goal||tx,marked,scope,r,
         label,color,(k===K.GUIDE_BOT||k===K.TERMINAL)&&w.mission!==7&&w.done+1<w.total,tx,node);
     }
   }

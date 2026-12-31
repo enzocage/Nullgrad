@@ -1,0 +1,144 @@
+/// Limited field loads. Each projectile carries its own payload so that
+/// switching sights or loading another round cannot change one in flight.
+namespace nullgrad
+
+priv fn quantity(mode: u32) -> u32 {
+    if mode == GUIDED || mode == BURST { 2 } else { 3 }
+}
+
+@export("ng_pack")
+pub fn pack(mut w: World, first: u32, second: u32, tools: u32, perks: u32, seed: u32) {
+    if w.time > 0.0 || w.ops.active == 0 { return }
+    if first > 0 && second > 0 && first <= GUIDED && second <= GUIDED && first != second {
+        w.ops.type_a = first
+        w.ops.type_b = second
+    }
+    w.ops.count_a = quantity(w.ops.type_a)
+    w.ops.count_b = quantity(w.ops.type_b)
+    w.ops.tools = tools & 63
+    w.ops.perks = perks & 63
+    w.ops.seed = seed % 65536
+    update_cover(mut w,0.0)
+}
+
+priv fn sleeping(w: World, i: u64) -> bool {
+    w.ops.systems[i].disrupted > 0.0 || w.ops.systems[i].dormant != 0
+}
+
+priv fn current_round(w: World) -> u32 {
+    if w.player.weapon == 3 || w.ops.active == 0 { return 0 }
+    if w.ops.ammo == 1 && w.ops.count_a > 0 { return w.ops.type_a }
+    if w.ops.ammo == 2 && w.ops.count_b > 0 { return w.ops.type_b }
+    0
+}
+
+priv fn windage(w: World) -> Point {
+    if current_round(w) == GUIDED { return Point {} }
+    acceleration(w)
+}
+
+/// Elevation is dialled along the local up vector. The ballistic cue
+/// subtracts this same offset. Windage remains the shooter's decision.
+priv fn dial(w: World) -> f32 {
+    if w.player.weapon == 3 || current_round(w) == GUIDED { return 0.0 }
+    let speed = profile(w.player.weapon).speed
+    4.8*w.ops.zeroing.to_f32()*std.f32.cos(w.player.look_pitch)/(speed*speed)
+}
+
+priv fn chamber(mut w: World, buttons: u32) {
+    if w.player.weapon == 3 { return }
+    let pos = w.player.pos
+    if (buttons & ZERO) != 0 {
+        w.ops.zeroing = match w.ops.zeroing {
+            0 => 75
+            75 => 125
+            125 => 175
+            175 => 300
+            300 => 400
+            _ => 0
+        }
+        let metres = w.ops.zeroing
+        emit(mut w,TOOL,pos,ZERO,metres.to_f32())
+    }
+    let slot = if (buttons & LOAD_A) != 0 { 1u32 } else if (buttons & LOAD_B) != 0 { 2u32 } else { 0u32 }
+    if slot == 0 { return }
+    let count = if slot == 1 { w.ops.count_a } else { w.ops.count_b }
+    w.ops.ammo = if slot == w.ops.ammo || count == 0 { 0u32 } else { slot }
+    let mode = current_round(w)
+    emit(mut w,PAYLOAD,pos,mode,count.to_f32())
+}
+
+priv fn spend(mut w: World) {
+    if current_round(w) == 0 { return }
+    if w.ops.ammo == 1 {
+        w.ops.count_a -= 1
+        if w.ops.count_a == 0 { w.ops.ammo = 0 }
+    } else {
+        w.ops.count_b -= 1
+        if w.ops.count_b == 0 { w.ops.ammo = 0 }
+    }
+}
+
+priv fn report_radius(mode: u32, sound: f32) -> f32 {
+    match mode {
+        PIERCER => sound+23.0
+        EMP => sound*0.82
+        BURST => sound+48.0
+        PING => sound*0.56
+        BEACON => sound*0.42
+        GUIDED => sound+9.0
+        _ => sound
+    }
+}
+
+priv fn scramble(mut w: World, at: Point) {
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp <= 0.0 || device(a.kind) || w.ops.systems[i].dormant != 0 { continue }
+        let sensor = plus(a.pos,point(0.0,target_height(a.kind),0.0))
+        if length(minus(sensor,at)) > 12.0 { continue }
+        w.ops.systems[i].disrupted = if walker(a.kind) { 5.0f32 } else { 15.0f32 }
+        w.actors[i].suspicion = 0.0
+        w.actors[i].investigate = 0.0
+        if w.tactics.transmitter == i.to_u32()+1 || node(w.mission,a.kind) { cancel_uplink(mut w) }
+    }
+    emit(mut w,DISCHARGE,at,EMP,0.0)
+}
+
+/// Select one ground unit. Attracting an entire group would preserve
+/// the pair's mutual line of sight.
+priv fn separate(mut w: World, at: Point, radius: f32) {
+    let choice = 0u32
+    let best = radius
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if !walker(a.kind) || a.kind == SENTRY || a.hp <= 0.0 || a.suspicion >= 0.95 || sleeping(w,i) { continue }
+        let d = gap(at,a.pos)
+        if d < best { best = d; choice = i.to_u32()+1 }
+    }
+    if choice != 0 {
+        let i = (choice-1).to_u64()
+        w.actors[i].noise = at
+        w.actors[i].investigate = 14.0
+        w.field.mind[i].detour = 0.0
+    }
+    w.player.decoy_time = 5.0
+    w.player.decoy_point = at
+    emit(mut w,DISTRACT,at,choice,0.0)
+}
+
+priv fn detonate(mut w: World, mode: u32, p: Point) -> bool {
+    if mode == EMP { scramble(mut w,p); return true }
+    if mode == PING {
+        reveal(mut w,p,31.0,24.0)
+        emit(mut w,DISCHARGE,p,PING,0.0)
+        return true
+    }
+    if mode == BEACON { separate(mut w,p,45.0); return true }
+    if mode == BURST {
+        let origin = point(p.x,std.f32.max(land(w.mission,p.x,p.z),p.y-0.64),p.z)
+        overload(mut w,origin)
+        return true
+    }
+    false
+}

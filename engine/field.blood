@@ -6,7 +6,7 @@ priv fn step_radius(w: World, running: bool) -> f32 {
     if w.player.speed < 0.32 { return 0.0 }
     let radius = if w.player.stance > 1.6 { 1u32 } else if w.player.stance > 0.64 { STEP_CROUCH }
         else if running { STEP_RUN } else { STEP_WALK }
-    radius.to_f32()*vision_scale(w)
+    radius.to_f32()*vision_scale(w)*(if (w.ops.perks & SOLES) != 0 { 0.68f32 } else { 1.0f32 })
 }
 
 priv fn foot_noise(mut w: World, p: Point, running: bool) {
@@ -19,7 +19,7 @@ priv fn foot_noise(mut w: World, p: Point, running: bool) {
     let pos = plus(p,point(0.0,0.12,0.0))
     for j in 0..w.actor_count.to_u64() {
         let a = w.actors[j]
-        if a.hp <= 0.0 || !enemy(a.kind) { continue }
+        if a.hp <= 0.0 || !enemy(a.kind) || sleeping(w,j) { continue }
         let ear = eye_of(a)
         let d = length(minus(pos,ear))
         if d >= radius { continue }
@@ -54,12 +54,12 @@ priv fn inspect_wrecks(mut w: World) {
     w.field.report_age = 0.43
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
-        if a.hp > 0.0 || !enemy(a.kind) || a.down < 1.5 || a.down > 30.0 ||
+        if a.hp > 0.0 || !enemy(a.kind) || a.down < 1.5 || a.down > 30.0 || w.ops.systems[i].concealed != 0 ||
             w.field.mind[i].reported != 0 { continue }
         let p = plus(a.pos,point(0.0,0.50-a.drop,0.0))
         for j in 0..w.actor_count.to_u64() {
             let b = w.actors[j]
-            if b.hp <= 0.0 || !enemy(b.kind) || gap(p,b.pos) > 16.0 { continue }
+            if b.hp <= 0.0 || !enemy(b.kind) || sleeping(w,j) || gap(p,b.pos) > 16.0 { continue }
             if can_observe(w,b,p) {
                 w.field.mind[i].reported = 1
                 begin_uplink(mut w,j.to_u32()+1,p)

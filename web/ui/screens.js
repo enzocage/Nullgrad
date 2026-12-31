@@ -1,3 +1,4 @@
+import { fieldKit } from './gear.js';
 import { t as tr, lineText, lineRole } from '../host/language.js';
 import { resource } from '../host/media.js';
 import { dialogue } from '../host/dialogue.js';
@@ -134,6 +135,10 @@ export function missions(profile){
 function meter(name,value,n){
   return `<div class="meter"><div>${name}<b>${value}</b></div><div class="gauge"><span style="width:${Math.round(n*100)}%"></span></div></div>`;
 }
+export function pack(profile){
+  return `<section class="page kit-page">${header(tname(),profile.options)}${fieldKit(profile)}</section>`;
+}
+const tname=()=>tr('Field kit','Feldset');
 export function armory(profile){
   const o=profile.options,gun=guns[o.kit];
   return `<section class="page">
@@ -163,7 +168,7 @@ export function armory(profile){
             ${meter(tr("Audible range","Reichweite des Schalls"),gun.noise+' m',gun.noise/110)}
           </div>
         </div>
-        <footer class="launch">${action('training',tr("Firing range","Übungsplatz"),'target','ghost')}${primary('back',tr("Equip","Ausrüsten"))}</footer>
+        <footer class="launch">${action('pack',tname(),'briefcase','ghost')}${action('training',tr('Range','Übung'),'target','ghost')}${primary('back',tr("Equip","Ausrüsten"))}</footer>
       </article>
     </div>
   </section>`;

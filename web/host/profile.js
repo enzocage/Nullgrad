@@ -1,4 +1,5 @@
 // A failed localStorage write must never end a match (private browser tabs).
+import { restorePack } from './logistics.js';
 import { dialogue } from './dialogue.js';
 import { K } from './layout.js';
 const key='nullgrad.v1';
@@ -35,6 +36,9 @@ export class Profile {
       const r=data.best?.[i];
       return {stars:integer(r?.stars,3),score:integer(r?.score),time:integer(r?.time),wins:integer(r?.wins)};
     });
+    this.intel=this.best.map((_,i)=>data.intel?.[i]===true);
+    this.bounties=this.best.map((_,i)=>data.bounties?.[i]===true);
+    this.pack=restorePack(this,data.pack);
   }
   get stars(){ return this.best.reduce((n,r,i)=>i?n+r.stars:n,0); }
   remember(id){
@@ -47,6 +51,8 @@ export class Profile {
     const r=this.best[w.mission];
     const record=w.score>r.score;
     r.wins++;
+    if(w.picked)this.intel[w.mission]=true;
+    if(w.ops?.bounty)this.bounties[w.mission]=true;
     if(w.tactics?.linked&&w.tactics.order===K.ORDER_MET)this.orders[w.mission]=true;
     r.stars=Math.max(w.stars,r.stars);
     r.time=Math.min(Math.round(w.time),r.time||Infinity);
@@ -57,7 +63,7 @@ export class Profile {
   }
   save(){
     try {
-      this.storage.setItem(key,JSON.stringify({options:this.options,best:this.best,orders:this.orders,heard:[...this.heard]}));
+      this.storage.setItem(key,JSON.stringify({options:this.options,best:this.best,orders:this.orders,pack:this.pack,intel:this.intel,bounties:this.bounties,heard:[...this.heard]}));
       this.available=true;
     } catch {this.available=false;}
   }

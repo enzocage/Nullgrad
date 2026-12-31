@@ -1,3 +1,4 @@
+import { selectKit } from './host/logistics.js';
 import { t as tr, showLine } from './host/language.js';
 import { Interruption } from './host/interruption.js';
 import { Simulation } from './host/sim.js';
@@ -157,6 +158,7 @@ class Game {
       case 'archive': html=screens.archive(p,this.group,this.tape);break;
       case 'settings': html=screens.settings(p,this.inMatch);break;
       case 'missions': html=screens.missions(p);break;
+      case 'pack': html=screens.pack(p);break;
       case 'armory': html=screens.armory(p);break;
       case 'robots': html=screens.machines(p,this.unit,this.magnification);break;
       case 'help': html=screens.guide(p,this.touchHelp);break;
@@ -307,6 +309,15 @@ class Game {
       case 'missions':
         if(this.screen==='result')this.home();
         this.open('missions');break;
+      case 'pack':this.open('pack');break;
+      case 'instrument':case 'perk':case 'round-a':case 'round-b':{
+        const scroll=panel.querySelector('.pack-list').scrollTop;
+        selectKit(this.profile,id,value);this.show('pack');
+        panel.querySelector('.pack-list').scrollTop=scroll;
+        const selected=panel.querySelector(`[data-act="${id}"][data-value="${value}"]`);
+        if(!selected.disabled)selected.focus({preventScroll:true});
+        break;
+      }
       case 'armory':this.open('armory');break;
       case 'robots':this.open('robots');break;
       case 'unit':
@@ -456,7 +467,8 @@ class Game {
         try{this.w=this.slot.restore(this.game,resume);}
         catch(error){this.slot.clear();this.recovery=null;throw error;}
       }else{
-        this.game.begin(mission,this.o.kit,this.o.difficulty,this.o.linked);
+        const seed=mission>=K.T3?Math.floor(Math.random()*65536):0;
+        this.game.begin(mission,this.o.kit,this.o.difficulty,this.o.linked,{...this.profile.pack,seed});
         this.w=this.game.step(.001);
       }
       const r=this.renderer;
@@ -481,7 +493,9 @@ class Game {
   }
   launch(){
     this.show('play');
-    this.input.start(this.w.player);
+    this.input.start(this.w.player,this.w.ops);
+    this.hud.el.drawer.hidden=true;
+    this.hud.el.kit.setAttribute('aria-expanded','false');
     this.resize();
     // Supply a complete first frame before the caption clock starts.
     const r=this.renderer;

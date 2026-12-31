@@ -2,7 +2,9 @@ import { K } from './layout.js';
 import { clamp } from '../view/math.js';
 
 const actionKeys={Space:K.ADS,KeyR:K.RELOAD,KeyC:K.CROUCH,KeyT:K.HEAT,
-  KeyQ:K.SWAP,KeyG:K.DECOY,KeyX:K.JAM,KeyZ:K.PRONE,KeyF:K.FIRE,Tab:K.SWAP};
+  KeyQ:K.SWAP,KeyG:K.DECOY,KeyX:K.JAM,KeyZ:K.PRONE,KeyF:K.FIRE,Tab:K.SWAP,
+  KeyB:K.BINOCULARS,KeyV:K.FLY,KeyH:K.SCAN,KeyE:K.USE,KeyJ:K.CAMERA_VIEW,KeyY:K.ZERO,KeyN:K.TRAVEL,
+  Digit3:K.LOAD_A,Digit4:K.LOAD_B,Digit5:K.PATCH,Digit6:K.EMITTER,Digit7:K.TRIP,Digit8:K.ARC,Digit9:K.BAIT};
 const reserved=new Set([...Object.keys(actionKeys),'KeyW','KeyS','KeyA','KeyD','KeyM','KeyP',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ControlLeft','ControlRight','ShiftLeft',
   'ShiftRight','Escape','Digit1','Digit2','Equal','Minus','NumpadAdd','NumpadSubtract']);
@@ -55,7 +57,8 @@ export class Controls {
     this.dx=this.dy=this.zoom=0;
     this.seenMove=this.seenScope=this.seenShot=this.seenLook=false;
   }
-  start(player) {
+  start(player,ops) {
+    this.ops=ops;
     this.clear();
     this.player=player;
     this.active=true;
@@ -108,7 +111,7 @@ export class Controls {
     const now=performance.now();
     const pointer={role,x,y,x0:x,y0:y,when:now,travel:0,stationary:now,aimX:x,aimY:y,cancel:false};
     this.pointers.set(e.pointerId,pointer);
-    if(this.pointers.size===2 && this.player.scoped){
+    if(this.pointers.size===2 && (this.player.scoped||this.ops?.lens)){
       const [a,b]=this.pointers.values();
       if(a.travel<13 || a.role===b.role) {
         this.pinch={a,b,span:span(a,b)};

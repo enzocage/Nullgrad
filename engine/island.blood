@@ -57,7 +57,7 @@ priv fn dimensions(kind: u32) -> Point {
 }
 
 priv fn place(mut w: World, kind: u32, pos: Point, scale: Point, angle: f32, palette: u32) {
-    if w.prop_count >= 448 { return }
+    if w.prop_count >= MAX_PROPS { return }
     let half = dimensions(kind)
     half.x *= scale.x
     half.y *= scale.y
@@ -124,15 +124,16 @@ priv fn scatter(mut w: World) {
     }
 }
 
-priv fn enemy(k: u32) -> bool { k == PATROL || k == DIRECTOR || k == SENTRY || k == WARDEN || k == DRONE }
-priv fn walker(k: u32) -> bool { enemy(k) && k != DRONE }
-priv fn device(k: u32) -> bool { k == TERMINAL || k == GUIDE_BOT || k == INTEL || k == SUPPLY }
+priv fn enemy(k: u32) -> bool { k == PATROL || k == DIRECTOR || k == SENTRY || k == WARDEN || k == DRONE || k == CAMERA || k == TURRET }
+priv fn walker(k: u32) -> bool { enemy(k) && k != DRONE && k != CAMERA && k != TURRET }
+priv fn device(k: u32) -> bool { k == TERMINAL || k == GUIDE_BOT || k == INTEL || k == SUPPLY || k == PAD || k == SERVICE || k == LADDER }
 priv fn target_height(k: u32) -> f32 {
-    if walker(k) { 1.58 } else if k == DRONE { 0.0 } else if k == DISK { 1.66 }
+    if k == MINE { 0.13 } else if k == BATTERY { 1.75 } else if k == CAMERA { 3.18 } else if walker(k) { 1.58 } else if k == DRONE { 0.0 } else if k == DISK { 1.66 }
     else if k == CELL || k == INTEL || k == SUPPLY { 0.55 } else { 1.18 }
 }
 
 priv fn spawn_actor(mut w: World, kind: u32, goal: u32, x: f32, z: f32, height: f32, route: f32) {
+    assert w.actor_count < MAX_ACTORS
     let pos = point(x,land(w.mission,x,z)+height,z)
     let phase = dice(mut w)*std.f32.TAU
     let hp = if kind == WARDEN { 166.0f32 } else if kind == DIRECTOR { 105.0f32 } else if kind == GUIDE_BOT { 36.0f32 } else { 85.0f32 }

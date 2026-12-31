@@ -1,0 +1,165 @@
+/// Small, single-use instruments. A synchronized emitter is a real
+/// projectile from the tripod, traced independently against the scene.
+namespace nullgrad
+
+priv fn sync_shot(mut w: World) {
+    let i = (w.ops.lock-1).to_u64()
+    let a = w.actors[i]
+    w.ops.lock = 0
+    if a.hp <= 0.0 || a.marked <= 0.0 || w.ops.emitter != 1 || w.ops.disrupted != 0 { return }
+    let from = w.ops.tripod
+    let at = plus(a.pos,point(0.0,target_height(a.kind),0.0))
+    let vector = minus(at,from)
+    if !line(w,from,at) { emit(mut w,WRONG_WAY,from,EMITTER,0.0); return }
+    w.ops.emitter = 2
+    w.ops.payloads[11] = Charge { sync: 1 }
+    w.rounds[11] = Ball { pos: from, origin: from, velocity: times(vector,370.0/std.f32.max(0.1,length(vector))), life: 1.65 }
+    emit(mut w,INCOMING,from,EMITTER,0.0)
+    attract(mut w,from,65.0,true)
+}
+
+priv fn tripod(mut w: World) {
+    let here = w.player.pos
+    if (w.ops.tools & KIT_EMITTER) != 0 {
+        w.ops.tools -= KIT_EMITTER
+        w.ops.emitter = 1
+        w.ops.tripod = here
+        w.ops.tripod.y += 1.4-eye_height(w.player.stance)
+        emit(mut w,TOOL,here,EMITTER,1.0)
+        return
+    }
+    if w.ops.emitter != 1 { return }
+    let idx = w.player.aiming_at
+    if w.ops.lock != 0 && (idx == 0 || w.ops.lock == idx) {
+        sync_shot(mut w)
+        return
+    }
+    if idx != 0 && w.actors[(idx-1).to_u64()].marked > 0.0 {
+        w.ops.lock = idx
+        emit(mut w,TOOL,here,EMITTER,2.0)
+    } else {
+        let p = w.ops.tripod
+        attract(mut w,p,68.0,true)
+        emit(mut w,DISTRACT,p,EMITTER,0.0)
+    }
+}
+
+priv fn implements(mut w: World, buttons: u32) {
+    let here = w.player.pos
+    if (buttons & PATCH) != 0 && (w.ops.tools & KIT_PATCH) != 0 && w.player.hp < 100.0 {
+        w.player.hp = std.f32.min(w.player.hp+65.0,100.0)
+        w.ops.tools -= KIT_PATCH
+        emit(mut w,TOOL,here,PATCH,0.0)
+    }
+    if (buttons & EMITTER) != 0 { tripod(mut w) }
+    if (buttons & TRIP) != 0 && (w.ops.tools & KIT_TRIP) != 0 {
+        w.ops.trap = 1
+        w.ops.wire = minus(here,point(0.0,eye_height(w.player.stance),0.0))
+        w.ops.tools -= KIT_TRIP
+        emit(mut w,TOOL,here,TRIP,0.0)
+    }
+    if (buttons & (BAIT | ARC)) != 0 {
+        let dir = turn(w.player.look_yaw,w.player.look_pitch)
+        let d = std.f32.min(w.player.range,31.0)
+        let hit = trace(w,here,times(dir,d))
+        let aim = plus(here,times(dir,std.f32.max(0.0,d*hit.t-0.32)))
+        let spot = surface(w,aim.x,aim.z)
+        if (buttons & BAIT) != 0 && (w.ops.tools & KIT_BAIT) != 0 {
+            w.ops.tools -= KIT_BAIT
+            separate(mut w,spot,33.0)
+        }
+        if (buttons & ARC) != 0 && (w.ops.tools & KIT_ARC) != 0 {
+            w.ops.tools -= KIT_ARC
+            overload(mut w,spot)
+        }
+    }
+}
+
+priv fn trap_clock(mut w: World) {
+    if w.ops.trap != 1 { return }
+    let at = w.ops.wire
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp <= 0.0 || !walker(a.kind) || sleeping(w,i) || gap(at,a.pos) > 2.8 { continue }
+        if !line(w,plus(at,point(0.0,0.25,0.0)),eye_of(a)) { continue }
+        w.ops.trap = 0
+        overload(mut w,at)
+        break
+    }
+}
+
+priv fn carry(mut w: World) {
+    let i = (w.ops.drag-1).to_u64()
+    let here = w.player.pos
+    let dst = minus(here,times(turn(w.player.yaw,0.0),1.25))
+    let body = w.actors[i].pos
+    if gap(body,here) > 3.7 { w.ops.drag = 0; return }
+    let p = walk_to(w,body,dst.x-body.x,dst.z-body.z)
+    let eye = plus(p,point(0.0,0.44,0.0))
+    if line(w,here,eye) && line(w,plus(body,point(0.0,0.44,0.0)),eye) {
+        w.actors[i].pos = p
+        w.ops.systems[i].concealed = if cover_at(w,eye) >= 0.42 { 1u32 } else { 0u32 }
+    }
+}
+
+priv fn interact(mut w: World, buttons: u32) {
+    let use = (buttons & USE) != 0
+    let here = w.player.pos
+    w.ops.near = 0
+    if w.ops.drag != 0 {
+        carry(mut w)
+        if use {
+            w.ops.drag = 0
+            emit(mut w,TOOL,here,USE,0.0)
+        }
+        return
+    }
+    let best = 2.8f32
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if w.ops.systems[i].dormant != 0 || gap(here,a.pos) > best { continue }
+        let wreck = a.hp <= 0.0
+        if wreck && !walker(a.kind) { continue }
+        if !walker(a.kind) && a.kind != SERVICE && a.kind != TURRET && a.kind != MINE && a.kind != LADDER { continue }
+        let at = plus(a.pos,point(0.0,if wreck { 0.43f32 } else { target_height(a.kind) },0.0))
+        if length(minus(at,here)) > 3.4 || !line(w,here,at) { continue }
+        w.ops.near = i.to_u32()+1
+        best = gap(here,a.pos)
+    }
+    if !use || w.ops.near == 0 { return }
+    let i = (w.ops.near-1).to_u64()
+    let a = w.actors[i]
+    if a.hp <= 0.0 {
+        w.ops.drag = w.ops.near
+        emit(mut w,TOOL,here,USE,1.0)
+    } else if a.kind == SERVICE {
+        w.ops.feed = 1
+        emit(mut w,TOOL,here,CAMERA_VIEW,0.0)
+    } else if a.kind == MINE {
+        w.actors[i].hp = 0.0
+        emit(mut w,TOOL,here,MINE,0.0)
+    } else if walker(a.kind) || a.kind == TURRET {
+        let blind = a.suspicion < 0.62 && dot(turn(a.angle,0.0),minus(here,a.pos)) < 0.0
+        if (!blind && !sleeping(w,i)) || w.player.stance < 0.9 || shielded(w,a.kind) {
+            emit(mut w,WRONG_WAY,here,USE,0.0)
+            return
+        }
+        w.ops.hacks += 1
+        reveal(mut w,here,41.0,38.0)
+        shutdown(mut w,i,0,0.0,here)
+        emit(mut w,HACK,here,a.kind,0.0)
+    }
+}
+
+priv fn equipment(mut w: World, controls: Input) {
+    systems_clock(mut w,std.f32.clamp(controls.dt,0.001,0.05))
+    trap_clock(mut w)
+    if w.state != PLAY { return }
+    chamber(mut w,controls.buttons)
+    let was_remote = w.ops.lens != 0
+    observation(mut w,controls)
+    if !was_remote && w.ops.lens == 0 {
+        implements(mut w,controls.buttons)
+        interact(mut w,controls.buttons)
+    }
+}

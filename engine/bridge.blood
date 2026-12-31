@@ -10,6 +10,7 @@ priv fn begin(mut w: World, mission: u32, kit: u32, difficulty: u32) {
     w.random = 3343 + 737*w.mission
     equip(mut w.player,std.num.min(kit,2u32))
     sector(mut w)
+    if w.mission == 0 { w.ops.active = 1 }
     if w.mission > 5 { activate_link(mut w) }
     update_cover(mut w,0.0)
     rangefinder(mut w,0.0)
@@ -39,17 +40,26 @@ priv fn tick(mut w: World, controls: Input) {
     let buttons = controls.buttons
     w.time += dt
     w.player.damage_time = cool(w.player.damage_time,dt)
-    if w.player.damage_time <= 0.0 && w.player.hp < 100.0 && w.alarm < 6.0 {
+    if w.player.damage_time <= 0.0 && w.player.hp < 100.0 && w.alarm < 6.0 && w.mission < 12 {
         w.player.hp = std.f32.min(100.0,w.player.hp+dt*7.5)
     }
     let force = if w.mission == 0 { 0.76f32 } else { 1.65+w.mission.to_f32()*0.49 }
     w.wind = force*(0.66*std.f32.sin(0.24*w.time+1.6)+0.34*std.f32.sin(0.52*w.time))
     network_clock(mut w,dt,buttons)
     if w.state != PLAY { return }
+    let was_remote = w.ops.lens != 0
+    if w.ops.active != 0 { equipment(mut w,controls) }
+    if w.state != PLAY { return }
+    let remote = w.ops.lens != 0
+    if was_remote || remote { buttons = 0 }
     mechanisms(mut w,dt,buttons)
-    optics(mut w,dt,buttons,controls.zoom)
-    gaze(mut w,controls.dx,controls.dy,sat(controls.assist))
-    movement(mut w,dt,controls.forward,controls.right,buttons)
+    optics(mut w,dt,buttons,if remote { 0.0f32 } else { controls.zoom })
+    if remote {
+        movement(mut w,dt,0.0,0.0,0)
+    } else {
+        gaze(mut w,controls.dx,controls.dy,sat(controls.assist))
+        movement(mut w,dt,controls.forward,controls.right,buttons)
+    }
     pulses(mut w,dt)
     if w.state != PLAY { return }
     patrol(mut w,dt)
@@ -58,7 +68,11 @@ priv fn tick(mut w: World, controls: Input) {
     if (buttons & DECOY) != 0 { lure(mut w) }
     if (buttons & FIRE) != 0 { fire(mut w) }
     flight(mut w,dt)
-    if w.state == PLAY { use_equipment(mut w,dt) }
+    if w.state == PLAY && !remote { use_equipment(mut w,dt) }
+    else if w.state == PLAY && w.deadline > 0.0 {
+        w.deadline = cool(w.deadline,dt)
+        if w.deadline == 0.0 { finish(mut w,EXPIRED) }
+    }
     if w.state == PLAY { installations(mut w,dt) }
     if w.state == PLAY { radio_clock(mut w) }
     if w.path.count > 0 && w.state == PLAY { navigate(mut w) }

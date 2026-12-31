@@ -305,7 +305,7 @@ pub struct Memory {
 
 @repr(C)
 pub struct Field {
-    pub mind: [Memory; 32] = [Memory {}; 32]
+    pub mind: [Memory; 96] = [Memory {}; 96]
     pub audible: f32 = 0.0
     pub heard: f32 = 0.0
     pub warning: f32 = 0.0
@@ -339,6 +339,225 @@ pub struct Tactics {
     pub expiry: f32 = 0.0
     pub order: u32 = 0
     pub window: f32 = 0.0
+}
+
+
+/// Kept after Field for compatibility with the first two web save formats.
+/// Flags supplied by the UI are edges. Simulation clocks and ammunition
+/// remain in Blood, including during interruption and resume.
+pub const SCAN: u32 = 2048
+pub const BINOCULARS: u32 = 4096
+pub const FLY: u32 = 8192
+pub const CAMERA_VIEW: u32 = 16384
+pub const USE: u32 = 32768
+pub const ZERO: u32 = 65536
+pub const LOAD_A: u32 = 131072
+pub const LOAD_B: u32 = 262144
+pub const PATCH: u32 = 524288
+pub const TRIP: u32 = 1048576
+pub const ARC: u32 = 2097152
+pub const EMITTER: u32 = 4194304
+pub const BAIT: u32 = 8388608
+pub const TRAVEL: u32 = 16777216
+
+pub const CAMERA: u32 = 14
+pub const TURRET: u32 = 15
+pub const MORTAR: u32 = 16
+pub const FUSE: u32 = 17
+pub const MINE: u32 = 18
+pub const AEGIS: u32 = 19
+pub const BATTERY: u32 = 20
+pub const PAD: u32 = 61
+pub const SERVICE: u32 = 62
+pub const LADDER: u32 = 63
+pub const CRAWL: u32 = 37
+pub const RAMP: u32 = 38
+
+pub const PIERCER: u32 = 1
+pub const EMP: u32 = 2
+pub const BURST: u32 = 3
+pub const PING: u32 = 4
+pub const BEACON: u32 = 5
+pub const GUIDED: u32 = 6
+
+pub const KIT_DRONE: u32 = 1
+pub const KIT_PATCH: u32 = 2
+pub const KIT_EMITTER: u32 = 4
+pub const KIT_TRIP: u32 = 8
+pub const KIT_ARC: u32 = 16
+pub const KIT_BAIT: u32 = 32
+pub const CAMO: u32 = 1
+pub const SOLES: u32 = 2
+pub const TRACKER: u32 = 4
+pub const PREDICT: u32 = 8
+pub const MAPPER: u32 = 16
+pub const STABILIZER: u32 = 32
+
+pub const PAYLOAD: u32 = 43
+pub const TOOL: u32 = 44
+pub const HACK: u32 = 45
+pub const ABORT_VIEW: u32 = 46
+pub const MASKED: u32 = 47
+pub const TARGET_LOCK: u32 = 48
+pub const REINFORCE: u32 = 49
+pub const BARRAGE: u32 = 50
+pub const BOUNTY: u32 = 51
+pub const BANK: u32 = 52
+pub const DECOY_HIT: u32 = 53
+pub const EXPOSED: u32 = 54
+pub const TIDE_ALERT: u32 = 55
+pub const WRONG_WAY: u32 = 56
+pub const POWER_CUT: u32 = 57
+pub const RELOCATED: u32 = 58
+
+pub const T3: u32 = 12
+pub const BORDER: u32 = 300
+pub const OUTER: u32 = 350
+pub const WALL_PANEL: u32 = 39
+pub const DECK: u32 = 40
+pub const RUNG: u32 = 41
+pub const RACK_UNIT: u32 = 42
+pub const LAB: u32 = 43
+pub const BUNKER: u32 = 44
+pub const LINTEL: u32 = 45
+pub const MAINTENANCE: u32 = 46
+pub const WINCH: u32 = 47
+pub const GANTRY: u32 = 48
+pub const CODE: u32 = 64
+pub const VALVE: u32 = 65
+pub const CHART: u32 = 66
+pub const LIFT: u32 = 59
+pub const CHECKPOINT: u32 = 60
+pub const AREA_CLEAR: u32 = 61
+pub const CALL_STAGE: u32 = 10
+pub const CALL_ESCAPE: u32 = 11
+pub const SEARCH_RADIUS: u32 = 159
+pub const MAX_ACTORS: u32 = 96
+pub const MAX_PROPS: u32 = 1280
+
+@repr(C)
+@derive(Copy)
+pub struct Itinerary {
+    pub stops: [Point; 8] = [Point {}; 8]
+    pub count: u32 = 0
+    pub speed: f32 = 1.32
+}
+
+/// Never serialize static paths or building coordinates. These are rebuilt
+/// from the mission and the deployment seed before restoring dynamic data.
+@repr(C)
+pub struct Site {
+    pub lanes: [Itinerary; 32] = [Itinerary {}; 32]
+    pub count: u32 = 0
+    pub solids: u32 = 0
+    pub blocks: u32 = 0
+    pub west: Point = Point {}
+    pub east: Point = Point {}
+    pub north: Point = Point {}
+    pub spawn: Point = Point {}
+    pub dock: Point = Point {}
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Systems {
+    pub disrupted: f32 = 0.0
+    pub tagged: f32 = 0.0
+    pub trail: Point = Point {}
+    pub age: f32 = 0.0
+    pub wait: f32 = 0.0
+    pub identified: u32 = 0
+    pub concealed: u32 = 0
+    pub dormant: u32 = 0
+    pub lane: u32 = 0
+    pub mate: u32 = 0
+    pub stop: u32 = 0
+    pub pause: f32 = 0.0
+    pub follower: u32 = 0
+    pub hunker: f32 = 0.0
+    pub shelter: Point = Point {}
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Charge {
+    pub mode: u32 = 0
+    pub through: u32 = 0
+    pub sync: u32 = 0
+}
+
+@repr(C)
+pub struct Operations {
+    pub systems: [Systems; 96] = [Systems {}; 96]
+    pub payloads: [Charge; 12] = [Charge {}; 12]
+    pub active: u32 = 0
+    pub perks: u32 = 0
+    pub tools: u32 = 7
+    pub type_a: u32 = 1
+    pub type_b: u32 = 2
+    pub count_a: u32 = 3
+    pub count_b: u32 = 3
+    pub ammo: u32 = 0
+    pub zeroing: u32 = 0
+    pub bipod: u32 = 0
+    pub lens: u32 = 0
+    pub camera: u32 = 0
+    pub feed: u32 = 0
+    pub optic: Point = Point {}
+    pub bearing: f32 = 0.0
+    pub elevation: f32 = 0.0
+    pub zoom: f32 = 3.0
+    pub drone: f32 = 45.0
+    pub scan: f32 = 0.0
+    pub scan_delay: f32 = 0.0
+    pub disrupted: u32 = 0
+    pub grid_cut: u32 = 0
+    pub drag: u32 = 0
+    pub near: u32 = 0
+    pub hacks: u32 = 0
+    pub trap: u32 = 0
+    pub wire: Point = Point {}
+    pub emitter: u32 = 0
+    pub tripod: Point = Point {}
+    pub lock: u32 = 0
+    pub seed: u32 = 0
+    pub primary: u32 = 0
+    pub rogue: u32 = 0
+    pub bounty: u32 = 0
+    pub sortie: u32 = 0
+    pub reserve: u32 = 0
+    pub reinforcements: f32 = 0.0
+    pub vigilant: f32 = 0.0
+    pub shell: f32 = 0.0
+    pub shell_wait: f32 = 0.0
+    pub strike: Point = Point {}
+    pub hazard: u32 = 0
+    pub exposure: f32 = 0.0
+    pub landed: f32 = 0.0
+    pub safe: u32 = 0
+    pub carried: u32 = 0
+    pub banked: u32 = 0
+    pub travel: u32 = 0
+    pub combined: u32 = 0
+    pub long_shot: u32 = 0
+    pub hurt: u32 = 0
+    pub stage: u32 = 0
+    pub prompt: u32 = 0
+    pub panel: u32 = 0
+    pub checkpoint: u32 = 0
+    pub required: u32 = 0
+    pub revealed: u32 = 0
+    pub diverted: u32 = 0
+    pub rearguard: u32 = 0
+    pub danger: u32 = 0
+    pub ladder: u32 = 0
+    pub ascent: f32 = 0.0
+    pub landing: Point = Point {}
+    pub climb_from: Point = Point {}
+    pub perched: u32 = 0
+    pub falling: f32 = 0.0
+    pub drop_from: f32 = 0.0
+    pub disabled_at: f32 = 0.0
 }
 
 @repr(C)
@@ -378,12 +597,14 @@ pub struct World {
     pub events: [Event; 48] = [Event {}; 48]
     pub messages: u32 = 0
     pub actor_count: u32 = 0
-    pub actors: [Actor; 32] = [Actor {}; 32]
+    pub actors: [Actor; 96] = [Actor {}; 96]
     pub rounds: [Ball; 12] = [Ball {}; 12]
-    pub pulses: [Pulse; 32] = [Pulse {}; 32]
+    pub pulses: [Pulse; 96] = [Pulse {}; 96]
     pub prop_count: u32 = 0
-    pub props: [Prop; 448] = [Prop {}; 448]
+    pub props: [Prop; 1280] = [Prop {}; 1280]
     pub path: Route = Route {}
     pub tactics: Tactics = Tactics {}
     pub field: Field = Field {}
+    pub ops: Operations = Operations {}
+    pub site: Site = Site {}
 }

@@ -261,11 +261,18 @@ export function drawMap(canvas,w,ground,game) {
   }
   for(let j=0;j<w.actor_count;j++){
     const a=w.actors[j];
-    if(a.hp<=0)continue;
+    if(a.hp<=0||w.ops?.systems[j].dormant)continue;
+    const observed=a.marked>0||w.ops?.systems[j].tagged>0;
+    if(observed&&w.ops?.perks&K.PREDICT&&w.ops.systems[j].age>0){
+      const last=w.ops.systems[j].trail;
+      c.save();c.lineWidth=2.7;c.strokeStyle='#ffae7e';
+      c.beginPath();c.moveTo(x(last.x),y(last.z));c.lineTo(x(a.pos.x),y(a.pos.z));c.stroke();
+      c.restore();
+    }
     if(a.goal||isUse(a.kind)||w.tactics?.nodes&&isNode(w.mission,a.kind)){
       symbol(a.pos,a.kind);
       if(w.tactics?.nodes&&isNode(w.mission,a.kind))ring(c,a.pos,16,amber,true);
-    }else if(a.marked>0||w.tactics?.transmitter===j+1){
+    }else if(observed||w.tactics?.transmitter===j+1){
       c.beginPath();c.arc(x(a.pos.x),y(a.pos.z),6,0,Math.PI*2);
       c.fillStyle='#ff6854'; c.fill();c.strokeStyle=ink;c.stroke();
     }

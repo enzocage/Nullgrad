@@ -21,9 +21,10 @@ export class Simulation {
     const buffer = this.api.memory.buffer;
     this.world = new World(new Uint32Array(buffer), new Float32Array(buffer), this.ptr >>> 2);
   }
-  begin(mission=1,kit=0,difficulty=0,linked=false) {
+  begin(mission=1,kit=0,difficulty=0,linked=false,pack=null) {
     this.api.ng_new(this.ptr,mission,kit,difficulty);
     if(linked)this.api.ng_link(this.ptr);
+    if(pack)this.api.ng_pack(this.ptr,pack.type_a,pack.type_b,pack.tools,pack.perks,pack.seed);
     this.bind();
     return this.world;
   }

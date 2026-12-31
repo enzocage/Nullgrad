@@ -8,31 +8,64 @@ const invalid=()=>{throw Error(tr("Unable to restore this mission.","Dieser Zwis
 const require=condition=>{if(!condition)invalid();};
 const range=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
 
-// The three ranges omit the consumed event buffer and all static props.
-// Derive offsets from the generated view, never from a saved file.
-function ranges(w,size=bytes){
-  return [[0,w.events[0].offset-w.offset-1],
-    [w.events.at(-1).offset-w.offset+(w.events[1].offset-w.events[0].offset),w.props[0].offset-w.offset],
-    [w.path.offset-w.offset,size/4]];
+// Preserve the two pre-T3 layouts without ever trusting an offset or
+// length from local storage. All offsets are in 32-bit words. Static
+// scenery, the itinerary table and the consumed event buffer are omitted.
+const preLink=31712,firstLink=32620;
+function ranges(w,version=bytes){
+  const at=v=>v.offset-w.offset;
+  const header=[[0,at(w.events[0])-1]];
+  if(version===bytes)return [header,[[at(w.actors[0])-2,at(w.props[0])-at(w.actors[0])+2]],[[at(w.path),at(w.site)-at(w.path)]]];
+  const second=[[at(w.actors[0])-2,2+32*26],[at(w.rounds[0]),12*16],[at(w.pulses[0]),32*11],[at(w.props[0])-1,1]];
+  const third=[[at(w.path),154]];
+  if(version===firstLink)third.push([at(w.tactics),20+32*6],[at(w.ops)-15,15]);
+  return [header,second,third];
+}
+// Runs of zero bytes are common in inactive pulses and patrol memories.
+// Decode into fixed-size buffers only, even when a save is malformed.
+function pack(data){
+  const out=[];
+  for(let i=0;i<data.length;i++){
+    const v=data[i];out.push(v);
+    if(v===0){
+      let n=1;
+      while(n<255&&data[i+1]===0){i++;n++;}
+      out.push(n);
+    }
+  }
+  return btoa(String.fromCharCode(...out));
+}
+function unpack(s,n,packed){
+  const src=atob(s);
+  const bytes=new Uint8Array(n);
+  let k=0;
+  for(let i=0;i<src.length;i++){
+    const b=src.charCodeAt(i);
+    if(b===0&&packed){
+      const size=src.charCodeAt(++i);require(size>0);k+=size;
+    }else bytes[k++]=b;
+    require(k<=n);
+  }
+  require(k===n);
+  return bytes;
 }
 function snapshot(w){
-  const words=w.u.subarray(w.offset,w.offset+bytes/4);
-  return ranges(w).map(([a,b])=>btoa(String.fromCharCode(...new Uint8Array(words.buffer,words.byteOffset+a*4,(b-a)*4))));
+  return ranges(w).map(([[at,n]])=>pack(new Uint8Array(w.u.buffer,w.u.byteOffset+(w.offset+at)*4,n*4)));
 }
 function decode(state){
   require(Array.isArray(state?.blocks)&&state.blocks.length===3);
   const buffer=new ArrayBuffer(bytes);
   const w=new World(new Uint32Array(buffer),new Float32Array(buffer),0);
-  // Pre-link saves end at the Route struct. Their zero-filled tail keeps
-  // the original rules until a new deployment is started.
-  require(state.version===bytes||state.version===w.tactics.offset*4);
-  for(const [i,[a,b]] of ranges(w,state.version).entries()){
-    const raw=atob(state.blocks[i]);
-    require(raw.length===(b-a)*4);
-    const part=new Uint8Array(buffer,a*4,raw.length);
-    for(let j=0;j<part.length;j++)part[j]=raw.charCodeAt(j);
-    // The PRNG seed is the only unconstrained 32-bit word.
-    for(let j=a;j<b;j++)if(j!==3)require(Math.abs(w.f[j])<1e8);
+  require([bytes,preLink,firstLink].includes(state.version));
+  for(const [i,parts] of ranges(w,state.version).entries()){
+    const n=parts.reduce((sum,[,count])=>sum+count,0);
+    const raw=unpack(state.blocks[i],n*4,state.version===bytes);
+    let at=0;
+    for(const [index,count] of parts){
+      new Uint8Array(buffer,index*4,count*4).set(raw.subarray(at,at+count*4));
+      for(let j=index;j<index+count;j++)if(j!==3)require(Math.abs(w.f[j])<1e8);
+      at+=count*4;
+    }
   }
   const p=w.player,h=w.highlight;
   require(w.state===K.PLAY&&w.mission>0&&w.mission<=K.LAST_MISSION&&w.time>0&&w.difficulty<=2);
@@ -43,7 +76,7 @@ function decode(state){
   require(range(p.kit,3)&&(p.weapon===3||p.weapon===p.kit)&&p.capacity===guns[p.weapon].capacity);
   require(p.rounds<=p.capacity&&p.saved_rounds<=12&&p.hp>0&&p.hp<=100&&p.zoom>=1&&p.zoom<=12);
   require(p.scoped<=1&&p.crouching<=2&&p.stance>=0&&p.stance<=2&&p.visor<=1&&h.index<w.actor_count&&h.weapon<4);
-  require(Math.max(Math.abs(p.pos.x),Math.abs(p.pos.z))<120&&w.rounds.every(b=>b.weapon<4));
+  require(Math.max(Math.abs(p.pos.x),Math.abs(p.pos.z))<(w.mission>=K.T3?K.BORDER+1:120)&&w.rounds.every(b=>b.weapon<4));
   const t=w.tactics;
   require(t.linked<=1&&t.nodes<=2&&t.transmitter<=w.actor_count&&t.order<=K.ORDER_MET);
   require(t.countdown>=0&&t.countdown<=7&&!!t.transmitter===(t.countdown>0));
@@ -56,6 +89,17 @@ function decode(state){
   require(f.cover_start<=w.prop_count&&w.prop_count<=w.props.length);
   require(w.mission<=5||t.linked===1);
   require(f.mind.every(x=>x.reported<=1&&x.detour>=0&&x.detour<=2&&x.scan<=1));
+  if(state.version===bytes){
+    const o=w.ops;
+    require(o.active<=1&&o.lens<=3&&o.camera<=w.actor_count&&!!o.camera===(o.lens===3));
+    require(o.zoom>=1&&o.zoom<=14&&o.perks<=63&&o.tools<=63&&o.ammo<3);
+    require(o.type_a>=1&&o.type_b>=1&&o.type_a<=K.GUIDED&&o.type_b<=K.GUIDED&&o.type_a!==o.type_b);
+    require(o.count_a<=3&&o.count_b<=3&&o.drone>=0&&o.drone<=45&&o.seed<=65535);
+    require([o.near,o.drag,o.lock,o.primary,o.rogue,o.reserve,o.ladder,o.rearguard].every(v=>v<=w.actor_count));
+    require(o.systems.every(s=>s.lane<=32&&s.mate<=w.actor_count&&s.stop<8&&s.dormant<=1&&s.identified<=1&&s.concealed<=1));
+    require(o.payloads.every(s=>s.mode<=K.GUIDED&&s.through<=w.actor_count&&s.sync<=1));
+    require(o.banked<=w.done&&o.carried<=w.done&&o.banked+o.carried<=w.done);
+  }
   return w;
 }
 
@@ -67,9 +111,10 @@ export class Interruption{
   read(){
     try{
       const data=this.storage?.getItem(key);
-      if(!data||data.length>32768)return null;
+      if(!data||data.length>85000)return null;
       const state=JSON.parse(data);
-      return {world:decode(state),calls:state.calls,legacy:state.version!==bytes};
+      const world=decode(state);
+      return {world,calls:state.calls,legacy:state.version===preLink,version:state.version};
     }catch{return null;}
   }
   save(w,radio){
@@ -85,7 +130,7 @@ export class Interruption{
   }
   restore(game,entry){
     const w=entry.world;
-    const fresh=game.begin(w.mission,w.player.kit,w.difficulty,!!w.tactics.linked);
+    const fresh=game.begin(w.mission,w.player.kit,w.difficulty,!!w.tactics.linked,entry.version===bytes?w.ops:null);
     const count=fresh.prop_count;
     require(fresh.actor_count===w.actor_count&&(entry.legacy?fresh.field.cover_start===w.prop_count:count===w.prop_count&&fresh.field.cover_start===w.field.cover_start)&&fresh.total===w.total);
     let complete=0;
@@ -95,7 +140,8 @@ export class Interruption{
       if(actor.hp<=0)complete+=actor.goal;
     }
     require(complete===w.done&&w.extract.x===fresh.extract.x&&w.extract.z===fresh.extract.z);
-    for(const [a,b] of ranges(fresh,entry.legacy?w.tactics.offset*4:bytes))fresh.u.set(w.u.subarray(a,b),fresh.offset+a);
+    for(const group of ranges(fresh,entry.version||bytes))for(const [a,n] of group)
+      fresh.u.set(w.u.subarray(a,a+n),fresh.offset+a);
     if(entry.legacy)fresh.u[fresh.props[0].offset-1]=count;
     return fresh;
   }

@@ -17,7 +17,7 @@ priv fn muzzle_noise(mut w: World, p: Point, radius: f32) {
     let range = radius*vision_scale(w)*(1.0-0.43*hidden)
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
-        if a.hp <= 0.0 || !enemy(a.kind) || a.suspicion >= 0.95 { continue }
+        if a.hp <= 0.0 || !enemy(a.kind) || sleeping(w,i) || a.suspicion >= 0.95 { continue }
         let d = gap(a.pos,p)
         if d > range { continue }
         let ear = eye_of(a)
@@ -36,7 +36,7 @@ priv fn muzzle_noise(mut w: World, p: Point, radius: f32) {
 priv fn attract(mut w: World, p: Point, radius: f32, loud: bool) {
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
-        if a.hp <= 0.0 || !enemy(a.kind) || gap(a.pos,p) > radius { continue }
+        if a.hp <= 0.0 || !enemy(a.kind) || sleeping(w,i) || gap(a.pos,p) > radius { continue }
         if w.tactics.linked != 0 && w.tactics.sweep > 0.0 && loud { continue }
         // Preserve the current sighting when a second noise arrives.
         if a.suspicion < 0.95 && (w.alarm <= 0.0 || w.time-a.last_seen > 2.8) {
@@ -161,7 +161,7 @@ priv fn can_observe(w: World, a: Actor, target: Point) -> bool {
 pub fn watch_at(w: World, index: u32, x: f32, z: f32) -> u32 {
     if index >= w.actor_count || std.f32.abs(x) > 114.0 || std.f32.abs(z) > 119.0 { return 0 }
     let a = w.actors[index.to_u64()]
-    if !enemy(a.kind) || a.hp <= 0.0 || a.marked <= 0.0 { return 0 }
+    if !enemy(a.kind) || sleeping(w,index.to_u64()) || a.hp <= 0.0 || a.marked <= 0.0 { return 0 }
     let target = surface(w,x,z)
     target.y += eye_height(w.player.stance)
     let exposure = signature(w,cover_at(w,target))
@@ -201,7 +201,7 @@ priv fn awareness(w: World, a: Actor, dt: f32) -> Actor {
 
 priv fn retaliation(mut w: World, i: u64) {
     let a = w.actors[i]
-    if a.kind == DRONE || a.firing > 0.0 || a.visible == 0 || a.suspicion < 1.0 || w.time-a.last_seen > 0.001 { return }
+    if a.kind == DRONE || a.kind == CAMERA || a.firing > 0.0 || a.visible == 0 || a.suspicion < 1.0 || w.time-a.last_seen > 0.001 { return }
     let p = plus(a.pos,point(0.0,1.61,0.0))
     let dist = gap(p,w.player.pos)
     if dist > 146.0 || !line(w,p,w.player.pos) { return }
@@ -263,6 +263,7 @@ priv fn patrol(mut w: World, dt: f32) {
         a.marked = cool(a.marked,dt)
         a.firing = cool(a.firing,dt)
         a.investigate = cool(a.investigate,dt)
+        if sleeping(w,i) { a.suspicion = 0.0; a.visible = 0; w.actors[i] = a; continue }
         if w.tactics.linked != 0 && a.investigate > 0.0 { pursuit(mut w,i,dt) }
         if enemy(a.kind) || a.kind == DISK { a = advance(w,a,i,dt) }
         let sensor = if walker(a.kind) { 2.14f32 } else { target_height(a.kind) }
@@ -296,7 +297,7 @@ priv fn patrol(mut w: World, dt: f32) {
         for i in 0..w.actor_count.to_u64() {
             let a = w.actors[i]
             let receive = w.tactics.linked == 0 || online(w) || gap(a.pos,pos) < 20.0
-            if receive && a.hp > 0.0 && enemy(a.kind) {
+            if receive && a.hp > 0.0 && !sleeping(w,i) && enemy(a.kind) {
                 if w.tactics.linked != 0 && online(w) && old <= 0.0 {
                     w.actors[i].suspicion = std.f32.max(a.suspicion,0.64)
                     w.field.mind[i].detour = 0.0

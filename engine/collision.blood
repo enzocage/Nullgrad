@@ -15,6 +15,10 @@ priv struct Strike {
 /// Slab test in segment fractions, not metres. Broad phase compares the
 /// segment's enclosing rectangle before intersecting the three axes.
 priv fn architecture(w: World, a: Point, d: Point) -> f32 {
+    solids(w,a,d,false)
+}
+
+priv fn solids(w: World, a: Point, d: Point, penetrating: bool) -> f32 {
     let v = point(inverse(d.x),inverse(d.y),inverse(d.z))
     let x0 = std.f32.min(a.x,a.x+d.x)
     let x1 = std.f32.max(a.x,a.x+d.x)
@@ -26,6 +30,7 @@ priv fn architecture(w: World, a: Point, d: Point) -> f32 {
         let p = w.props[i]
         if p.solid == 0 || p.pos.x+p.half.x < x0 || p.pos.x-p.half.x > x1 ||
             p.pos.z+p.half.z < z0 || p.pos.z-p.half.z > z1 || p.pos.y+p.half.y < y0 { continue }
+        if penetrating && (p.kind == WALL || p.kind == BOX || p.kind == CONTAINER || p.kind == BARRIER || p.kind == CRAWL) { continue }
         let b = minus(p.pos,a)
         let ax = (b.x-p.half.x)*v.x
         let bx = (b.x+p.half.x)*v.x
@@ -98,22 +103,34 @@ priv fn hit_actor(a: Point, d: Point, actor: Actor, index: u32) -> Strike {
         if t < s.t { s.t = t; s.sensor = 1 }
     } else {
         let r = if actor.kind == DRONE { point(0.84,0.38,0.84) }
+            else if actor.kind == MINE { point(0.39,0.18,0.39) }
+            else if actor.kind == BATTERY { point(2.42,1.58,2.38) }
+            else if actor.kind == CAMERA { point(0.48,0.39,0.47) }
             else if actor.kind == DISK { point(0.65,0.65,0.20) }
             else if actor.kind == CELL { point(0.47,0.67,0.47) }
             else if actor.kind == GUIDE_BOT { point(0.46,0.48,0.408) }
             else { point(0.74,0.92,0.53) }
         s.t = oval(a,d,center,r)
+        if actor.kind == TURRET {
+            let outlet = plus(center,times(turn(actor.angle,0.0),0.84))
+            let port = oval(a,d,outlet,point(0.29,0.23,0.29))
+            if port < s.t { s.t = port; s.sensor = 1 }
+        }
     }
     s
 }
 
 priv fn trace(w: World, a: Point, d: Point) -> Strike {
+    trace_payload(w,a,d,Charge {})
+}
+
+priv fn trace_payload(w: World, a: Point, d: Point, payload: Charge) -> Strike {
     let result = Strike {}
-    result.t = architecture(w,a,d)
+    result.t = solids(w,a,d,payload.mode == PIERCER)
     if result.t < 1.0 { result.solid = 1 }
     for i in 0..w.actor_count.to_u64() {
         let unit = w.actors[i]
-        if unit.hp <= 0.0 || (device(unit.kind) && unit.kind != GUIDE_BOT) { continue }
+        if i.to_u32()+1 == payload.through || w.ops.systems[i].dormant != 0 || unit.hp <= 0.0 || (device(unit.kind) && unit.kind != GUIDE_BOT) { continue }
         let hit = hit_actor(a,d,unit,i.to_u32()+1)
         if hit.t < result.t { result = hit }
     }

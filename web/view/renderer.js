@@ -149,6 +149,8 @@ export class Renderer {
     if(this.stage instanceof Homecoming)return this.stage.view(this.aspect);
     const p=this.w.player;
     const base=0.522*Math.max(1,Math.min(1.54,1.06/this.aspect));
+    const o=this.w.ops;
+    if(o?.lens)return camera(xyz(o.optic),o.bearing,o.elevation,base/o.zoom,this.aspect);
     const zoom=mix(1,p.zoom,this.zoomFraction*this.zoomFraction);
     return camera(xyz(p.pos),p.look_yaw,p.look_pitch,base/zoom,this.aspect);
   }
@@ -221,7 +223,7 @@ export class Renderer {
     const cam=lens||this.view();
     this.cam=cam;
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const crop=masked&&this.zoomFraction>.82&&p.weapon!==3;
+    const crop=masked&&!w.ops?.lens&&this.zoomFraction>.82&&p.weapon!==3;
     if(crop){
       // The outside of the opaque scope is never exposed by the HUD.
       const half=Math.ceil(Math.min(this.width,this.height)*.48);
@@ -239,7 +241,7 @@ export class Renderer {
     this.flush(main,cam);
     this.backdrop(cam);
     this.stage.particles(this.sprites,cam,dt,this.reduced);
-    if(!lens&&this.zoomFraction<.39 && !this.hideWeapon){
+    if(!lens&&!w.ops?.lens&&this.zoomFraction<.39 && !this.hideWeapon){
       gl.clear(gl.DEPTH_BUFFER_BIT);
       main.use();
       main.int('weaponView',1);

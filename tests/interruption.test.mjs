@@ -55,7 +55,7 @@ test('A corrupt pause file is ignored and storage failure does not stop a match'
     assert.equal(slot.read(),null);
   }
   const bytes=Uint8Array.from(atob(good.blocks[0]),c=>c.charCodeAt(0));
-  new Uint32Array(bytes.buffer)[0]=4000;
+  new DataView(bytes.buffer).setUint32(0,4000,true);
   good.blocks[0]=btoa(String.fromCharCode(...bytes));storage.value=JSON.stringify(good);
   assert.equal(slot.read(),null);
   const blocked=new Interruption({getItem(){throw Error();},setItem(){throw Error();},removeItem(){throw Error();}});

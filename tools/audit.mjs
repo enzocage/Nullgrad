@@ -72,6 +72,10 @@ try {
         await click('armory');
         await page.locator('#turntable canvas').waitFor();
         await snap('armory');
+        await click('pack');await snap('pack');
+        await click('round-a','4');await click('instrument','1');await click('instrument','6');
+        await page.locator('[data-act="instrument"][data-value="6"][aria-pressed=true]').waitFor();
+        await click('back');
         await click('kit','1');await snap('armory','lynx');await click('kit','0');
         await click('robots');await page.locator('#turntable canvas').waitFor();
         await snap('robots');

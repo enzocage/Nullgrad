@@ -1,0 +1,156 @@
+/// Remote observation has a separate eye position. A robot can still
+/// find or damage the stationary operator while the feed is up.
+namespace nullgrad
+
+priv fn reveal(mut w: World, here: Point, radius: f32, seconds: f32) {
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp <= 0.0 || w.ops.systems[i].dormant != 0 || gap(here,a.pos) > radius { continue }
+        // The local mask senses hazards even without a radio link.
+        if seconds <= 7.0 { w.ops.systems[i].tagged = seconds }
+        else if w.ops.disrupted == 0 { w.actors[i].marked = std.f32.max(a.marked,seconds) }
+    }
+}
+
+priv fn close_feed(mut w: World, cause: u32) {
+    if w.ops.lens == 0 { return }
+    w.ops.lens = 0
+    w.ops.camera = 0
+    w.player.aiming_at = 0
+    w.player.tag_time = 0.0
+    let pos = w.player.pos
+    emit(mut w,ABORT_VIEW,pos,cause,0.0)
+}
+
+priv fn connect(mut w: World, mode: u32) {
+    if w.ops.lens == mode && mode != 3 { close_feed(mut w,0); return }
+    let pos = w.player.pos
+    if mode == 2 && ((w.ops.tools & KIT_DRONE) == 0 || w.ops.drone <= 0.0) { return }
+    if mode > 1 && w.ops.disrupted != 0 { emit(mut w,ABORT_VIEW,pos,JAMMER,0.0); return }
+    if mode == 3 {
+        if w.ops.feed == 0 { emit(mut w,ABORT_VIEW,pos,SERVICE,0.0); return }
+        let start = w.ops.camera
+        let camera = 0u32
+        for i in start.to_u64()..w.actor_count.to_u64() {
+            if w.actors[i].kind == CAMERA && w.actors[i].hp > 0.0 && !sleeping(w,i) {
+                camera = i.to_u32()+1
+                break
+            }
+        }
+        if camera == 0 {
+            if w.ops.lens == 3 { close_feed(mut w,0) }
+            else { emit(mut w,ABORT_VIEW,pos,CAMERA,0.0) }
+            return
+        }
+        w.ops.camera = camera
+        let a = w.actors[(camera-1).to_u64()]
+        w.ops.optic = plus(a.pos,point(0.0,target_height(CAMERA),0.0))
+        w.ops.bearing = a.angle
+        w.ops.elevation = -0.19
+        w.ops.zoom = 1.0
+    } else {
+        w.ops.camera = 0
+        w.ops.optic = pos
+        w.ops.bearing = w.player.yaw
+        w.ops.elevation = w.player.pitch
+        w.ops.zoom = if mode == 1 { 4.0f32 } else { 1.0f32 }
+        if mode == 2 {
+            w.ops.optic.y += 1.1
+            w.ops.elevation = -0.4
+        }
+    }
+    w.ops.lens = mode
+    w.ops.drag = 0
+    w.player.scoped = 0
+    w.player.tag_time = 0.0
+    emit(mut w,TOGGLE,pos,mode+2,0.0)
+}
+
+priv fn remote_view(mut w: World, controls: Input) {
+    let mode = w.ops.lens
+    let dt = std.f32.clamp(controls.dt,0.001,0.05)
+    if mode == 0 { return }
+    if (controls.buttons & ADS) != 0 || (controls.buttons & FIRE) != 0 {
+        close_feed(mut w,0)
+        return
+    }
+    w.ops.zoom = std.f32.clamp(w.ops.zoom+controls.zoom,1.0,if mode == 1 { 14.0f32 } else { 6.0f32 })
+    w.ops.bearing = delta_angle(w.ops.bearing+controls.dx/w.ops.zoom,0.0)
+    w.ops.elevation = std.f32.clamp(w.ops.elevation+controls.dy/w.ops.zoom,-1.49,std.f32.HALF_PI)
+    if mode == 1 {
+        w.ops.optic = w.player.pos
+        w.player.yaw = w.ops.bearing
+        w.player.pitch = w.ops.elevation
+        return
+    }
+    if w.ops.disrupted != 0 { close_feed(mut w,JAMMER); return }
+    if mode == 3 {
+        let i = (w.ops.camera-1).to_u64()
+        if w.actors[i].hp <= 0.0 || sleeping(w,i) { close_feed(mut w,CAMERA) }
+        return
+    }
+    w.ops.drone = cool(w.ops.drone,dt)
+    if w.ops.drone <= 0.0 { close_feed(mut w,DRONE); return }
+    let a = w.ops.optic
+    let f = controls.forward
+    let r = controls.right
+    let direction = plus(times(turn(w.ops.bearing,0.0),f),times(turn(w.ops.bearing+std.f32.HALF_PI,0.0),r))
+    let next = plus(a,times(direction,dt*11.0/std.f32.max(1.0,length(direction))))
+    next.x = std.f32.clamp(next.x,-96.0,96.0)
+    next.z = std.f32.clamp(next.z,-99.0,95.0)
+    next.y = approach(a.y,land(w.mission,next.x,next.z)+13.0,dt*10.0)
+    if line(w,a,next) { w.ops.optic = next }
+    for i in 0..w.actor_count.to_u64() {
+        let b = w.actors[i]
+        if b.kind == AEGIS && b.hp > 0.0 && !sleeping(w,i) && gap(b.pos,w.ops.optic) < 33.0 {
+            w.ops.drone = cool(w.ops.drone,6.0)
+            close_feed(mut w,AEGIS)
+            return
+        }
+    }
+}
+
+priv fn systems_clock(mut w: World, dt: f32) {
+    let jammed = 0u32
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        let sys = w.ops.systems[i]
+        sys.disrupted = cool(sys.disrupted,dt)
+        sys.tagged = cool(sys.tagged,dt)
+        sys.wait = cool(sys.wait,dt)
+        sys.age = cool(sys.age,dt)
+        if sys.age <= 0.0 && walker(a.kind) && a.hp > 0.0 && a.draw > 0.1 {
+            sys.trail = a.pos
+            sys.age = 2.8
+        }
+        w.ops.systems[i] = sys
+        if w.mission >= 12 && a.kind == JAMMER && a.hp > 0.0 && sys.disrupted <= 0.0 &&
+            w.ops.grid_cut == 0 && w.tactics.jam <= 0.0 { jammed = 1 }
+    }
+    if jammed != 0 {
+        for i in 0..w.actor_count.to_u64() { w.actors[i].marked = 0.0 }
+        if w.ops.disrupted == 0 {
+            let at = w.player.pos
+            emit(mut w,MASKED,at,0,0.0)
+        }
+    }
+    w.ops.disrupted = jammed
+    w.ops.scan_delay = cool(w.ops.scan_delay,dt)
+    w.ops.scan = cool(w.ops.scan,dt)
+}
+
+priv fn observation(mut w: World, controls: Input) {
+    let buttons = controls.buttons
+    if (buttons & BINOCULARS) != 0 { connect(mut w,1) }
+    if (buttons & FLY) != 0 { connect(mut w,2) }
+    if (buttons & CAMERA_VIEW) != 0 { connect(mut w,3) }
+    remote_view(mut w,controls)
+    if (buttons & SCAN) != 0 && w.ops.scan_delay <= 0.0 {
+        let here = w.player.pos
+        let radius = if (w.ops.perks & MAPPER) != 0 { 38.0f32 } else { 23.0f32 }
+        w.ops.scan = 6.0
+        w.ops.scan_delay = 19.0
+        reveal(mut w,here,radius,6.0)
+        emit(mut w,TOOL,here,SCAN,radius)
+    }
+}

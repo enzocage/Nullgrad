@@ -115,9 +115,11 @@ priv fn report_loss(mut w: World, i: u64, origin: Point) {
         if enemy(a.kind) && nearby(w,incident,b) {
             w.field.mind[i].reported = 1
             emit(mut w,CLOSE_ALARM,incident,j.to_u32()+1,0.0)
-            // A nearby partner can follow an incoming pulse back to
-            // its launch point. The squad never gets a live player feed.
-            let bearing = if line(w,eye_of(b),origin) { origin } else { incident }
+            // The partner knows where the wreck fell. A clear view of a
+            // confirmed shooter is the only reason to send coordinates.
+            let fixed = b.suspicion >= 1.0 && w.time-b.last_seen < 0.14 &&
+                gap(w.field.last_contact,origin) < 1.0 && can_observe(w,b,origin)
+            let bearing = if fixed { origin } else { incident }
             sweep(mut w,bearing,2)
             return
         }
@@ -152,7 +154,10 @@ priv fn trace_shot(mut w: World, kind: u32) {
     let weight = if kind == 0 { 3u32 } else if kind == 2 { 2u32 } else { 1u32 }
     w.tactics.signature += weight
     if w.tactics.signature >= TRACE_LIMIT {
-        sweep(mut w,pos,1)
+        let patch = if w.field.cover > 0.4 && w.player.stance > 1.3 {
+            acoustic_patch(w,pos,0.84+0.69*w.time,6.8)
+        } else { pos }
+        sweep(mut w,patch,1)
     } else {
         let count = w.tactics.signature
         emit(mut w,TRACE,pos,count,0.0)

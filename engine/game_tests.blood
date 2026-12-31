@@ -355,3 +355,38 @@ test "vertical aim remains stable and holds a directly overhead drone in scope" 
     gaze(mut w,0.0,-0.25,0.0)
     assert w.player.look_pitch < 1.4
 }
+test "a concealed muzzle is an acoustic clue, never an instant patrol or tower lock" {
+    for rifle in 0u32..3u32 {
+        let w = World {}
+        w.mission = 1
+        w.difficulty = 1
+        equip(mut w.player,rifle)
+        w.tactics.linked = 1
+        w.tactics.nodes = 1
+        w.player.crouching = 2
+        w.player.stance = 2.0
+        w.player.pos = plus(surface(w,0.0,-7.0),point(0.0,0.37,0.0))
+        w.player.pitch = 1.1
+        thicket(mut w,REEDS,0.0,-7.0,1.31)
+        patroller(mut w,0.0,-36.0,0.0)
+        spawn_actor(mut w,SENTRY,0,1.0,-66.0,7.8,0.0)
+        spawn_actor(mut w,DRONE,0,-12.0,-46.0,11.0,0.0)
+        tick(mut w,Input { dt: 0.025, buttons: FIRE })
+        assert w.field.cover > 0.8 && w.field.visibility < 0.25
+        if rifle == 1 { assert w.actors[0].investigate == 0.0 }
+        else {
+            assert w.actors[0].investigate > 0.0
+            assert gap(w.actors[0].noise,w.player.pos) > 8.0
+        }
+        let before = w.actors[0].noise
+        for frame in 0..90 { tick(mut w,Input { dt: 0.025 }) }
+        assert w.alarm == 0.0 && w.spotted_count == 0 && w.player.hp == 100.0
+        assert w.actors[1].suspicion < 0.5
+        assert gap(w.actors[0].noise,before) < 0.01
+        if rifle == 0 {
+            tick(mut w,Input { dt: 0.025, buttons: FIRE })
+            assert w.tactics.sweep > 0.0 && gap(w.tactics.search,w.player.pos) > 5.0
+            assert w.spotted_count == 0
+        }
+    }
+}

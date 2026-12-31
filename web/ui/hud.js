@@ -124,7 +124,7 @@ export class Hud {
         break;
       }
       case K.UPLINK: this.hideHint=true;break;
-      case K.CLOSE_ALARM:this.notify(w,tr('Partner alarm  ·  Relocate','Partneralarm  ·  Standort wechseln'),red,2.4,5);break;
+      case K.CLOSE_ALARM:this.notify(w,tr('Partner alert  ·  Wreck search','Partneralarm  ·  Suche am Wrack'),red,2.4,5);break;
       case K.TOWER_LOCK:this.notify(w,tr('Tower scanning  ·  Get low','Turm erfasst dich  ·  Hinlegen'),amber,1.96,2);break;
       case K.HEARD:this.notify(w,tr('Footsteps heard','Schritte gehört'),amber,1.32,2);break;
       case K.NEED_COVER:this.notify(w,tr('Get low  ·  Wait for quiet','Ducken  ·  Ruhe abwarten'),amber,1.87,3);break;
@@ -132,7 +132,7 @@ export class Hud {
       case K.PROTECTED:this.notify(w,arg===K.DRONE?tr('Shield  ·  Tag both drones','Schild  ·  Beide Drohnen markieren'):
         tr('Shield  ·  Relays first','Schild  ·  Erst die Relais'),amber,2,3);break;
       case K.IDENTIFIED:this.notify(w,arg===2?tr('Shield down  ·  Fire','Schild aus  ·  Feuer frei'):tr('Drone ID  ·  1 / 2','Drohnen-ID  ·  1 / 2'),mint,1.9,3);break;
-      case K.SWEEP:this.notify(w,arg===1?tr('Position traced  ·  Relocate','Geortet  ·  Standort wechseln'):tr('Report sent  ·  Search underway','Meldung gesendet  ·  Suche läuft'),red,2.4,4);break;
+      case K.SWEEP:this.notify(w,arg===1?tr('Search area traced  ·  Relocate','Suchgebiet geortet  ·  Wechseln'):tr('Report sent  ·  Search underway','Meldung gesendet  ·  Suche läuft'),red,2.4,4);break;
       case K.INTERRUPT:this.notify(w,tr('Uplink cut','Meldung gestoppt'),mint,1.4,3);break;
       case K.JAMMED:this.notify(w,tr('CROWN jammed  ·  6 s','CROWN gestört  ·  6 s'),mint,1.4,3);break;
       case K.LOW_POWER:this.notify(w,tr('Jam needs 60% power','Stören erfordert 60 % Akku'),amber,1.63,3);break;

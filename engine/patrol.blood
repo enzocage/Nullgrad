@@ -1,5 +1,36 @@
 namespace nullgrad
 
+/// Estimate a search area without disclosing a concealed muzzle. Vary
+/// the bearing per listener, but keep the estimate fixed after the shot.
+priv fn acoustic_patch(w: World, source: Point, angle: f32, radius: f32) -> Point {
+    for k in 0..6 {
+        let d = turn(angle+1.79*k.to_f32(),0.0)
+        let at = surface(w,source.x+radius*d.x,source.z+radius*d.z)
+        if !blocked(w,at,0.41) { return at }
+    }
+    source
+}
+
+priv fn muzzle_noise(mut w: World, p: Point, radius: f32) {
+    if w.alarm > 0.0 || w.tactics.sweep > 0.0 { return }
+    let hidden = sat(w.player.stance-0.64)*w.field.cover
+    let range = radius*vision_scale(w)*(1.0-0.43*hidden)
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp <= 0.0 || !enemy(a.kind) || a.suspicion >= 0.95 { continue }
+        let d = gap(a.pos,p)
+        if d > range { continue }
+        let ear = eye_of(a)
+        if d > range*0.49 && !line(w,ear,p) { continue }
+        let error = std.f32.min(14.5,2.1+d*0.069+hidden*9.5)
+        let direction = std.f32.atan2(a.pos.x-p.x,p.z-a.pos.z)+0.91*std.f32.sin(a.phase*2.7+w.time*0.21)
+        w.actors[i].noise = acoustic_patch(w,p,direction,error)
+        w.actors[i].investigate = 6.2
+        w.field.mind[i].detour = 0.0
+        w.actors[i].suspicion = std.f32.max(a.suspicion,0.18+0.22*(1.0-hidden))
+    }
+}
+
 /// Sound creates a place to investigate. Only visual confirmation shares
 /// the player's last position over the radio, and only while a patroller sees it.
 priv fn attract(mut w: World, p: Point, radius: f32, loud: bool) {
@@ -112,9 +143,10 @@ priv fn in_cone(w: World, a: Actor, target: Point, exposure: f32) -> bool {
     // Investigating a distant impact never reveals the shooter's position.
     let scanning = investigating && gap(a.noise,target) < 14.0
     let normal = limit*night*exposure*difficulty
-    let range = if alert { std.f32.min(132.0,normal*1.77+24.0) }
-        else if scanning { normal*1.38+10.0 }
-        else if investigating { normal*1.10+5.0 }
+    let focus_range = sat(exposure*2.0)
+    let range = if alert { std.f32.min(132.0,normal*1.77+24.0*focus_range) }
+        else if scanning { normal*1.38+10.0*focus_range }
+        else if investigating { normal*1.10+5.0*focus_range }
         else { normal }
     let cone = if alert { 0.05f32 } else if investigating { 0.28f32 } else { 0.41f32 }
     let near = std.f32.max(1.9,5.0*std.f32.min(1.0,exposure))

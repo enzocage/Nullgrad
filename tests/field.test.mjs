@@ -29,7 +29,7 @@ for(let m=6;m<=11;m++){
   });
 }
 
-test('Prone in foliage, exposed in motion and briefly visible after a shot',()=>{
+test('Muzzle flash is screened by foliage while prone, including on veteran',()=>{
   for(let m=1;m<=11;m++){
     const a=new Pilot(m,0,1,true),{w,p}=a;
     const start=w.field.visibility,eye=p.pos.y;
@@ -39,11 +39,12 @@ test('Prone in foliage, exposed in motion and briefly visible after a shot',()=>
     const crouched=w.field.visibility;
     a.step(K.PRONE);a.wait(.5);
     assert.ok(start>crouched&&w.field.visibility<crouched*.56&&p.pos.y<eye-1.2);
-    a.step(K.FIRE);assert.ok(w.field.visibility>=1);
+    const concealed=w.field.visibility;
+    a.step(K.FIRE);assert.ok(w.field.visibility>concealed&&w.field.visibility<.32);
     a.wait(1.05);assert.ok(w.field.visibility<.16);
   }
 });
-test('Nearby partner sends a squad to the original firing point. Jamming denies the link',()=>{
+test('Nearby partner reports the wreck, not an unseen launch site. Jamming denies the link',()=>{
   for(const jam of [false,true]){
     const a=new Pilot(6,1),{w,actors}=a;
     assert.ok(destinations(w).find(e=>e.link===3));
@@ -55,12 +56,12 @@ test('Nearby partner sends a squad to the original firing point. Jamming denies 
     assert.equal(w.spotted_count,0);
     if(jam){assert.ok(w.player.battery<.42);continue;}
     const source=w.tactics.search.z;
-    assert.ok(source>74.9);
+    assert.ok(Math.abs(source-actors[0].pos.z)<.1&&Math.abs(w.tactics.search.x-actors[0].pos.x)<.1);
     for(const b of actors.filter(b=>b.hp&&(b.kind===K.PATROL||b.kind===K.SENTRY))){
       assert.equal(b.noise.z,source);assert.ok(b.investigate>10);
     }
     for(let i=0;i<45;i++)a.step(0,0,0,0,1);
-    assert.notEqual(w.tactics.search.x,w.player.pos.x);
+    assert.equal(w.tactics.search.z,source);assert.equal(w.spotted_count,0);
   }
 });
 test('A mistimed archive raid has a distinct failure and the two shields enforce their prerequisites',()=>{

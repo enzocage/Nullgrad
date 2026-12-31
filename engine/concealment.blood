@@ -70,7 +70,10 @@ priv fn signature(w: World, shade: f32) -> f32 {
     let stance = w.player.stance
     let posture = 1.0-0.42*sat(stance)-0.29*sat(stance-1.0)
     let movement = if w.tactics.linked != 0 { sat(w.player.speed/6.4) } else { 0.0f32 }
-    let flash = sat(w.field.exposed*1.7)
+    // A muzzle pulse lights the tips of the reeds. It does not erase
+    // the whole screen or lift a prone body into the standing silhouette.
+    let low = sat(stance-0.8)
+    let flash = sat(w.field.exposed*1.7)*(1.0-low*fade(0.12,0.82,shade)*0.925)
     let screen = shade*(0.39+0.29*sat(stance))*(1.0-0.46*movement)*(1.0-flash)
     posture*(1.0-screen)*(1.0+movement*0.27)+flash*(1.04-posture)
 }

@@ -171,7 +171,7 @@ priv fn fire(mut w: World) {
     if kind <= 1 { w.player.rack = 0.36 }
     emit(mut w,SHOT,p,kind,spec.cooldown)
     trace_shot(mut w,kind)
-    attract(mut w,p,spec.sound,true)
+    muzzle_noise(mut w,p,spec.sound)
 }
 
 priv fn flight(mut w: World, dt: f32) {

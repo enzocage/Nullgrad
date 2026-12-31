@@ -23,7 +23,7 @@ npm start
 
 ## Der erste Einsatz
 
-Links ziehen bewegt Jonas. Rechts ziehen ändert die Blickrichtung. Tippe rechts einmal zum Anvisieren und ein zweites Mal für einen Impuls. Zieh zwei Finger im Visier auseinander, um zu vergrößern. Links tippen schließt das Visier. Ein Tipp auf den Auftragsnamen öffnet Pause und Karte.
+Links ziehen bewegt Jonas. Rechts ziehen ändert die Blickrichtung. Tippe rechts einmal zum Anvisieren und ein zweites Mal für einen Impuls. Zieh zwei Finger im Visier auseinander, um zu vergrößern. Links tippen schließt das Visier. Ein Tipp auf den Auftragsnamen öffnet Pause und Karte. Tippe auf die Karte, um einen Wegpunkt zu setzen. Der Pfeil unter dem Kompass weist dir den Weg.
 
 ![Erster Blick über Kaldvik mit laufendem Funk](docs/images/play.webp)
 

@@ -57,6 +57,7 @@ priv fn tick(mut w: World, controls: Input) {
     if w.state == PLAY { use_equipment(mut w,dt) }
     if w.state == PLAY { installations(mut w,dt) }
     if w.state == PLAY { radio_clock(mut w) }
+    if w.path.count > 0 && w.state == PLAY { navigate(mut w) }
 }
 
 @export("ng_tick")

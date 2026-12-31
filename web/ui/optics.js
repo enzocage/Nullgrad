@@ -1,4 +1,5 @@
 import { clamp, TAU } from '../view/math.js';
+import { routeColor } from './map.js';
 import { decimal } from './content.js';
 
 const compass=['N','NO','O','SO','S','SW','W','NW'];
@@ -32,6 +33,24 @@ export function drawCompass(hud,w) {
   c.globalAlpha=1;
   c.fillStyle=orange;c.beginPath();c.moveTo(-4,-6);c.lineTo(4,-6);c.lineTo(0,-1);c.fill();
   hud.label(String(Math.round(heading)%360).padStart(3,'0')+'°',0,font*.93,white,'center',font+2);
+  if(w.path.count){
+    const turn=w.path.turns[w.path.count-1],p=w.player.pos;
+    const bearing=Math.atan2(turn.x-p.x,p.z-turn.z)-w.player.look_yaw;
+    // Keep the compass readable alongside an active countdown.
+    const flip=w.deadline>0||w.departure>0;
+    const x=flip&&!portrait?span*.73:0;
+    const yy=font*2.15+11;
+    const len=font*.62;
+    c.translate(x,yy+(flip&&portrait?1:0));
+    const label=Math.round(w.path.distance)+' m';
+    c.font='500 '+font+'px Coord, monospace';
+    const wide=c.measureText(label).width+len*5;
+    c.fillStyle='#06121ed9';c.fillRect(-wide*.5,-font,wide,font*2);
+    hud.label(label,len*1.08,0,routeColor);
+    c.translate(-wide*.5+len*1.73,0);c.rotate(bearing);
+    c.beginPath();c.moveTo(0,-len*1.14);c.lineTo(len*.87,len);c.lineTo(0,len*.52);c.lineTo(-len*.87,len);
+    c.closePath();c.fillStyle=routeColor;c.fill();
+  }
   c.restore();
 }
 

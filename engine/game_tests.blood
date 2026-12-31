@@ -277,3 +277,43 @@ test "a drone settles above a roof or ground after losing power" {
     let terrain = std.f32.max(-0.45,land(3,pos.x,pos.z))
     assert std.f32.abs(w.actors[0].drop-(pos.y-terrain-0.51)) < 0.0002
 }
+test "pins guide a player around cover without altering the match" {
+    let w = World {}
+    begin(mut w,1,1,1)
+    w.prop_count = 0
+    anchor(mut w,WAREHOUSE,1.0,12.0)
+    w.player.pos = surface(w,0.0,32.0)
+    let seed = w.random
+    assert waypoint(mut w,0.0,-8.0,0) == 1
+    assert w.path.count >= 3 && w.path.distance > 40.0 && w.path.distance < 60.0
+    let pos = w.player.pos
+    let i = w.path.count.to_u64()
+    while i != 0 {
+        i -= 1
+        let p = w.path.turns[i]
+        assert corridor(w,pos,p,0.36)
+        pos = p
+    }
+    assert gap(pos,w.path.pin) < 0.002
+    assert w.time == 0.0 && w.random == seed && w.event_count == 0
+    assert waypoint(mut w,-130.0,4.0,0) == 0
+    assert w.path.pin.z == -8.0
+    w.player.pos = pos
+    navigate(mut w)
+    assert w.path.count == 0 && w.path.distance == 0.0
+}
+
+test "routes reject the sea and clear when an objective goes offline" {
+    let w = World {}
+    begin(mut w,2,0,0)
+    assert waypoint(mut w,0.0,-78.0,0) == 0
+    let pin = w.actors[0].pos
+    assert waypoint(mut w,pin.x,pin.z,1) == 1
+    w.actors[0].hp = 0.0
+    navigate(mut w)
+    assert w.path.count == 0
+    assert waypoint(mut w,pin.x,pin.z,1) == 0
+    assert waypoint(mut w,w.extract.x,w.extract.z,0) == 1
+    clear_route(mut w)
+    assert w.path.count == 0
+}

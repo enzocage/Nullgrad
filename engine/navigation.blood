@@ -1,0 +1,213 @@
+namespace nullgrad
+
+// An optional hand-placed pin belongs to one match. A path is computed on
+// demand. Unmarked actors, their future positions and alert state never
+// enter this search. The compass always points to the next walkable turn.
+priv const SIDE: u64 = 192
+priv const CLOSED: u16 = 65535
+
+@inline priv fn tile_point(k: u64) -> Point {
+    point((k%SIDE).to_f32()-94.0,0.0,(k/SIDE).to_f32()-96.0)
+}
+
+@inline priv fn grid_index(x: f32, z: f32) -> u64 {
+    std.f32.clamp(x+94.5,0.0,191.0).to_u64()+SIDE*std.f32.clamp(z+96.5,0.0,191.0).to_u64()
+}
+
+// Use a 2D swept box for shortcuts. A head-height ray misses low crates
+// and can cut across an elevation change. The quay itself is out of bounds.
+priv fn corridor(w: World, a: Point, b: Point, pad: f32) -> bool {
+    if outside(w.mission,b) { return false }
+    let vx = inverse(b.x-a.x)
+    let vz = inverse(b.z-a.z)
+    let first = if w.mission == 2 { 0u64 } else { 1u64 }
+    for j in first..w.prop_count.to_u64()+1 {
+        let p = point(0.0,0.0,-98.0)
+        let hx = 70.0f32
+        let hz = 20.6f32
+        if j != 0 {
+            let item = w.props[j-1]
+            if item.solid == 0 { continue }
+            p = item.pos
+            hx = item.half.x+pad
+            hz = item.half.z+pad
+        }
+        let x = p.x-a.x
+        let z = p.z-a.z
+        let left = (x-hx)*vx
+        let right = (x+hx)*vx
+        let near = std.f32.max(0.0,std.f32.min(left,right))
+        let far = std.f32.min(1.0,std.f32.max(left,right))
+        if far < near { continue }
+        let front = (z-hz)*vz
+        let back = (z+hz)*vz
+        if std.f32.max(near,std.f32.min(front,back)) <= std.f32.min(far,std.f32.max(front,back)) {
+            return false
+        }
+    }
+    true
+}
+
+priv fn route_length(mut w: World) {
+    let a = w.player.pos
+    let total = 0.0f32
+    let n = w.path.count.to_u64()
+    while n > 0 {
+        n -= 1
+        let b = w.path.turns[n]
+        total += gap(a,b)
+        a = b
+    }
+    w.path.distance = total
+}
+
+// A sentinel border allows neighbour indices to stay in the same fixed
+// work area. Each cell enters the queue once, storing its predecessor + 1.
+priv fn plot(mut w: World, pin: Point, link: u32) -> bool {
+    let source = w.player.pos
+    if outside(w.mission,pin) || gap(source,pin) < 2.15 { return false }
+    if corridor(w,source,pin,0.5) {
+        w.path = Route { pin, link, origin: source, check_at: w.time+0.22, count: 1, distance: gap(source,pin) }
+        w.path.turns[0] = pin
+        return true
+    }
+    let parent: [u16; 36864] = [0u16; 36864]
+    let queue: [u16; 36864] = [0u16; 36864]
+    for k in 0..36864 {
+        let p = tile_point(k)
+        if outside(w.mission,p) || k < SIDE { parent[k] = CLOSED }
+    }
+    for i in 0..w.prop_count.to_u64() {
+        let b = w.props[i]
+        if b.solid == 0 { continue }
+        let hx = b.half.x+0.58
+        let hz = b.half.z+0.58
+        let lo = grid_index(b.pos.x-hx,b.pos.z-hz)
+        let hi = grid_index(b.pos.x+hx,b.pos.z+hz)
+        for z in lo/SIDE..hi/SIDE+1 {
+            for x in lo%SIDE..hi%SIDE+1 {
+                let k = z*SIDE+x
+                let p = tile_point(k)
+                if std.f32.abs(p.x-b.pos.x) < hx && std.f32.abs(p.z-b.pos.z) < hz {
+                    parent[k] = CLOSED
+                }
+            }
+        }
+    }
+    let first = grid_index(source.x,source.z)
+    let dist = 3.3f32
+    let root = 36864u64
+    let iz = first/SIDE
+    let ix = first%SIDE
+    for z in std.num.max(iz,3u64)-3..std.num.min(iz+4,192u64) {
+        for x in std.num.max(ix,3u64)-3..std.num.min(ix+4,192u64) {
+            let k = z*SIDE+x
+            if parent[k] != 0 { continue }
+            let p = tile_point(k)
+            let d = gap(source,p)
+            if d < dist && corridor(w,source,p,0.3599) {
+                dist = d
+                root = k
+            }
+        }
+    }
+    if root == 36864 { return false }
+    parent[root] = (root+1).to_u16()
+    queue[0] = root.to_u16()
+    let count = 1u64
+    let cursor = 0u64
+    let end = root
+    let best = 1000000.0f32
+    let target = grid_index(pin.x,pin.z)
+    while cursor < count {
+        let k = queue[cursor].to_u64()
+        cursor += 1
+        let p = tile_point(k)
+        let square = (pin.x-p.x)*(pin.x-p.x)+(pin.z-p.z)*(pin.z-p.z)
+        if square < best {
+            end = k
+            best = square
+            if k == target { break }
+        }
+        for d in [1u64,SIDE,2*SIDE+1,SIDE+2,0u64,2u64,2*SIDE,2*SIDE+2] {
+            let next = k-SIDE-1+d
+            if parent[next] != 0 { continue }
+            if d != 1 && d != SIDE && d != 2*SIDE+1 && d != SIDE+2 {
+                let side = k-1+d%SIDE
+                let row = k-SIDE+d/SIDE*SIDE
+                if parent[side] == CLOSED || parent[row] == CLOSED { continue }
+            }
+            parent[next] = (k+1).to_u16()
+            queue[count] = next.to_u16()
+            count += 1
+        }
+    }
+    if best > 100.0 { return false }
+    let corner = tile_point(end)
+    if corridor(w,corner,pin,0.42) { corner = pin }
+    if gap(corner,source) < 2.15 { return false }
+    let path = Route { pin, link, origin: source, check_at: w.time+0.22 }
+    path.turns[0] = surface(w,corner.x,corner.z)
+    path.count = 1
+    let last = tile_point(end)
+    while end != root {
+        end = parent[end].to_u64()-1
+        let p = tile_point(end)
+        if !corridor(w,corner,p,0.50) {
+            if path.count == 47 { return false }
+            corner = last
+            path.turns[path.count.to_u64()] = surface(w,corner.x,corner.z)
+            path.count += 1
+        }
+        last = p
+    }
+    if !corridor(w,source,corner,0.3599) {
+        path.turns[path.count.to_u64()] = surface(w,last.x,last.z)
+        path.count += 1
+    }
+    w.path = path
+    route_length(mut w)
+    true
+}
+
+@export("ng_waypoint")
+pub fn waypoint(mut w: World, x: f32, z: f32, link: u32) -> u32 {
+    if w.state != PLAY { return 0 }
+    if !(x >= -93.0 && x <= 93.0 && z >= -96.0 && z <= 94.0) { return 0 }
+    if link > 0 {
+        if link > w.actor_count { return 0 }
+        let a = w.actors[link.to_u64()-1]
+        if a.hp <= 0.0 || (a.goal == 0 && !device(a.kind)) { return 0 }
+    }
+    if plot(mut w,surface(w,x,z),link) { 1 } else { 0 }
+}
+
+@export("ng_clear_route")
+pub fn clear_route(mut w: World) {
+    w.path = Route {}
+}
+
+priv fn navigate(mut w: World) {
+    let p = w.player.pos
+    let link = w.path.link
+    if gap(p,w.path.turns[0]) < 2.15 || (link != 0 && w.actors[link.to_u64()-1].hp <= 0.0) {
+        w.path = Route {}
+        return
+    }
+    if w.time < w.path.check_at { return }
+    w.path.check_at = w.time+0.22
+    if gap(p,w.path.origin) < 0.15 { return }
+    w.path.origin = p
+    // Try direct shortcuts as the player reaches a bend. Once off the
+    // suggested route, rebuild from the current position, never teleport.
+    while w.path.count > 1 {
+        let ahead = w.path.turns[w.path.count.to_u64()-2]
+        if !corridor(w,p,ahead,0.46) { break }
+        w.path.count -= 1
+    }
+    let next = w.path.turns[w.path.count.to_u64()-1]
+    if !corridor(w,p,next,0.3599) {
+        let pin = w.path.pin
+        if !plot(mut w,pin,link) { w.path = Route {} }
+    } else { route_length(mut w) }
+}

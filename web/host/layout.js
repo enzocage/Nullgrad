@@ -228,6 +228,18 @@ export class Highlight {
   get weapon() { return this.u[this.offset+12]; }
   get sensor() { return this.u[this.offset+13]; }
 }
+export class Route {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.pin = new Point(u, f, offset+0);
+    this.turns = Array.from({ length:48 }, (_, i) => new Point(u, f, offset+5+i*3));
+    this.origin = new Point(u, f, offset+151);
+  }
+  get link() { return this.u[this.offset+3]; }
+  get count() { return this.u[this.offset+4]; }
+  get distance() { return this.f[this.offset+149]; }
+  get check_at() { return this.f[this.offset+150]; }
+}
 export class World {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
@@ -240,6 +252,7 @@ export class World {
     this.rounds = Array.from({ length:12 }, (_, i) => new Ball(u, f, offset+1405+i*16));
     this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1597+i*11));
     this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1950+i*13));
+    this.path = new Route(u, f, offset+7774);
   }
   get mission() { return this.u[this.offset+0]; }
   get difficulty() { return this.u[this.offset+1]; }
@@ -273,4 +286,4 @@ export class World {
   get actor_count() { return this.u[this.offset+572]; }
   get prop_count() { return this.u[this.offset+1949]; }
 }
-export const bytes = 31096;
+export const bytes = 31712;

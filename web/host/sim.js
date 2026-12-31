@@ -29,6 +29,14 @@ export class Simulation {
     if(!this.world.u.byteLength) this.bind();
     return this.world;
   }
+  waypoint(x,z,actor=0) {
+    const ok=this.api.ng_waypoint(this.ptr,x,z,actor);
+    if(!this.world.u.byteLength)this.bind();
+    return !!ok;
+  }
+  clearWaypoint() {
+    this.api.ng_clear_route(this.ptr);
+  }
   elevation(x,z) {
     return this.api.ng_land(this.world.mission,x,z);
   }

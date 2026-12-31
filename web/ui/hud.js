@@ -364,7 +364,7 @@ export class Hud {
     const remaining=w.deadline||w.departure;
     if(remaining>0){
       const what=w.departure?'FRACHTER':'ABHOLUNG';
-      this.label(what+'  '+clock(Math.ceil(remaining)),cx,portrait?86:small?53:77,
+      this.label(what+'  '+clock(Math.ceil(remaining)),cx,portrait?Math.min(83,Math.max(98,height*.134)-19):small?53:77,
         remaining<=20?red:w.departure?amber:mint,'center',font+2,true);
     }
     if(this.until>w.time) {

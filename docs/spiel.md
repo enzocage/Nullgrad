@@ -33,6 +33,14 @@ Auf dem Desktop lässt sich der Blick bei gedrückter linker Maustaste ziehen. E
 - Ein Plus markiert Nachschub mit Energie, Echo-Ladungen und Munition. Die Markierung erscheint auf der Karte und in der Nähe der Kiste.
 - Grün steht für den Abholpunkt. Nach Abschluss der Aufgaben musst du dort rund anderthalb Sekunden bleiben. Die Uhr stoppt bei Pause und wenn die App in den Hintergrund wechselt.
 
+### Wegpunkte setzen
+
+Tippe in der Pause auf die Karte oder auf *Wegpunkt*. Die violette Linie zeigt einen begehbaren Weg. Der kleine Pfeil unter dem Kompass dreht sich zur nächsten Kurve. Die Entfernung ist die noch zu gehende Strecke in der Kartenebene. Verlässt du die Route, wird sie angepasst. Im Visier bleibt die Einblendung verborgen.
+
+Tippe erneut auf die Markierung oder auf das Kreuz in der Legende, um sie zu entfernen. Mit der Tastatur kannst du die Karte per Tab auswählen, mit den Pfeiltasten durch die Symbole gehen und mit Entf die Auswahl löschen. Bei beweglichen Zielen bleibt die gewählte Position fest. Die Route verschwindet, wenn du den Wegpunkt erreichst, das markierte System abschaltest oder den Einsatz verlässt.
+
+![Route vom Bergrücken zur Blackbox](images/route.webp)
+
 ## Die Insel lesen
 
 Der erste Blick durch das Visier misst die Entfernung. Der orange Punkt berücksichtigt Distanz, Wind und die Geschwindigkeit der Ladung. Die Anzeige lässt sich abschalten. Halte den Sensor eines Roboters kurz im Visier, damit er auf der Karte sichtbar bleibt. Mehr Zoom hilft, kostet aber Überblick. Auch geduckt kannst du zielen.

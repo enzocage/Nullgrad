@@ -122,9 +122,13 @@ priv fn trace(w: World, a: Point, d: Point) -> Strike {
     result
 }
 
+priv fn outside(mission: u32, p: Point) -> bool {
+    std.f32.abs(p.x) > 93.0 || p.z > 94.0 || p.z < -96.0 ||
+        (mission == 2 && p.z < -77.4 && std.f32.abs(p.x) < 70.0)
+}
+
 priv fn blocked(w: World, p: Point, radius: f32) -> bool {
-    if std.f32.abs(p.x) > 93.0 || p.z > 94.0 || p.z < -96.0 ||
-        (w.mission == 2 && p.z < -77.4 && std.f32.abs(p.x) < 70.0) { return true }
+    if outside(w.mission,p) { return true }
     for i in 0..w.prop_count.to_u64() {
         let b = w.props[i]
         if b.solid != 0 && std.f32.abs(b.pos.x-p.x) < b.half.x+radius &&

@@ -10,7 +10,7 @@ import { clamp } from './view/math.js';
 import { Recorder,Flight,duration,strikeAt } from './view/flight.js';
 import { robots } from './ui/content.js';
 import { Hud } from './ui/hud.js';
-import { drawMap } from './ui/map.js';
+import { drawMap, chartTap, cyclePin } from './ui/map.js';
 import * as screens from './ui/screens.js';
 
 const byId=id=>document.getElementById(id);
@@ -36,6 +36,11 @@ class Game {
   }
   events(){
     panel.addEventListener('click',e=>{
+      if(e.target.id==='chart'&&this.screen==='pause'){
+        const {x,y,width,height}=e.target.getBoundingClientRect();
+        this.placePin(chartTap(this.w,(e.clientX-x)/width,(e.clientY-y)/height,width));
+        return;
+      }
       const button=e.target.closest('button[data-act]');
       if(!button||button.disabled)return;
       this.action(button.dataset.act,Number(button.dataset.value),e);
@@ -47,6 +52,12 @@ class Game {
     });
     window.addEventListener('keydown',e=>{
       if(this.screen==='play'||e.defaultPrevented||e.repeat)return;
+      if(e.target.id==='chart'&&this.screen==='pause'){
+        const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1,Space:1,Enter:1,Delete:0,Backspace:0}[e.code];
+        if(step!==undefined){
+          e.preventDefault();this.placePin(step?cyclePin(this.w,step):null);return;
+        }
+      }
       if(e.code==='Space'&&this.screen==='replay'){e.preventDefault();this.toggleClip();return;}
       if(e.code==='Space'&&this.screen==='film'){e.preventDefault();this.freezeFilm();return;}
       if(e.code==='Escape'&&this.screen!=='home'&&this.screen!=='loading') {
@@ -192,6 +203,20 @@ class Game {
       else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
     } catch {this.notify('Vollbild ist in diesem Browserfenster gesperrt.');}
   }
+  placePin(choice){
+    if(this.screen!=='pause'||this.confirming)return;
+    const {w,game}=this;
+    if(choice){
+      const {x,z}=choice.pos;
+      if(!game.waypoint(x,z,choice.link)){
+        this.notify(Math.hypot(x-w.player.pos.x,z-w.player.pos.z)<2.15?'Schon am Wegpunkt':'Hier ist kein Weg erreichbar');
+        return;
+      }
+    }else game.clearWaypoint();
+    this.audio.cue(choice?1:0,.51,1.27);
+    this.w=game.world;
+    drawMap(byId('chart'),this.w,this.renderer.ground);
+  }
   closeDialog(){
     panel.querySelector('.dialog-back')?.remove();
     const page=panel.querySelector('.page');
@@ -217,6 +242,7 @@ class Game {
     this.audio.cue(['start','training','again','next'].includes(id)?1:0,.51);
     if(['home','again','cancel'].includes(id))this.closeDialog();
     switch(id){
+      case 'route':this.placePin(this.w.path.count?null:cyclePin(this.w));break;
       case 'offline':this.offline.install();break;
       case 'fullscreen':this.fullscreen();break;
       case 'film':this.movie('archive');break;

@@ -1,8 +1,46 @@
 import { K } from '../host/layout.js';
-import { isUse } from './content.js';
+import { isUse, targetName } from './content.js';
 import { clamp } from '../view/math.js';
 
 const mid=350,scale=3.08;
+export const routeColor='#c5adff';
+const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+const atExit=w=>w.mission&&gap(w.path.pin,w.extract)<.1;
+export function pinLabel(w){
+  if(!w.path.count)return 'Wegpunkt';
+  if(atExit(w))return 'Abholung';
+  const a=w.actors[w.path.link-1];
+  return a?targetName(w.mission,a.kind):'Wegpunkt';
+}
+
+// Use the same positions and coordinate transform for touches and symbols.
+// The remembered pin is fixed, even if a patrol later passes behind cover.
+export function destinations(w){
+  const list=[];
+  for(let i=0;i<w.actor_count;i++){
+    const a=w.actors[i];
+    if(a.hp>0&&(a.goal||isUse(a.kind)))list.push({pos:a.pos,link:i+1,rank:a.goal?0:1});
+  }
+  if(w.mission)list.push({pos:w.extract,link:0,rank:w.total===w.done?-1:2});
+  return list.sort((a,b)=>a.rank-b.rank||gap(a.pos,w.player.pos)-gap(b.pos,w.player.pos));
+}
+export function chartTap(w,u,v,width){
+  const pin={x:(u*700-mid)/scale,z:(v*700-mid)/scale-5};
+  const radius=clamp(14*700/width/scale,4.2,12.5);
+  if(w.path.count&&gap(pin,w.path.pin)<radius)return null;
+  let choice={pos:pin,link:0},best=radius;
+  for(const entry of destinations(w)){
+    const d=gap(pin,entry.pos);
+    if(d<best){best=d;choice=entry;}
+  }
+  return choice;
+}
+export function cyclePin(w,step=1){
+  const list=destinations(w);
+  if(!list.length)return null;
+  const j=w.path.count?list.findIndex(a=>a.link===w.path.link&&(w.path.link||atExit(w))):-1;
+  return list[j<0?(step<0?list.length-1:0):(j+step+list.length)%list.length];
+}
 const x=v=>mid+v*scale;
 const y=v=>mid+(v+5)*scale;
 const ink='#09161f',amber='#ff713b',mint='#6bffcf',cyan='#79dbfa',gold='#ffc46b';
@@ -67,6 +105,41 @@ export function drawMap(canvas,w,ground) {
   canvas.width=canvas.height=700;
   const c=canvas.getContext('2d',{alpha:false});
   c.drawImage(base,0,0);
+  const route=canvas.parentElement.querySelector('.route-key');
+  const path=w.path;
+  route.classList.toggle('placed',!!path.count);
+  const pos=path.count?pinLabel(w)+' · '+Math.round(path.distance)+'\u00a0m':'Wegpunkt';
+  route.setAttribute('aria-label',path.count?pos+' entfernen':'Route zum nächsten Ziel setzen');
+  route.title=route.getAttribute('aria-label');
+  route.querySelector('span').textContent=pos;
+  canvas.setAttribute('aria-label','Karte. '+(path.count?pos+'. ':'')+'Tippen setzt einen Wegpunkt. Pfeiltasten wechseln das Ziel.');
+  if(path.count){
+    const pin=path.pin;
+    c.save();
+    c.beginPath();c.moveTo(x(w.player.pos.x),y(w.player.pos.z));
+    for(let i=path.count-1;i>=0;i--){
+      const point=path.turns[i];
+      c.lineTo(x(point.x),y(point.z));
+    }
+    c.lineWidth=7.6;c.lineCap='round';c.lineJoin='round';
+    c.strokeStyle=ink;c.stroke();
+    c.strokeStyle=routeColor;c.lineWidth=4.8;c.setLineDash([9,11]);c.stroke();
+    c.setLineDash([]);
+    for(let i=1;i<path.count;i++){
+      const point=path.turns[i];
+      c.fillStyle=routeColor;c.beginPath();c.arc(x(point.x),y(point.z),5.4,0,Math.PI*2);c.fill();
+    }
+    c.translate(x(pin.x),y(pin.z));
+    const r=19;
+    c.beginPath();c.arc(0,0,r,0,Math.PI*2);
+    c.fillStyle='#281e4e';c.fill();
+    c.lineWidth=7;c.strokeStyle=ink;c.stroke();
+    c.lineWidth=4.8;c.strokeStyle=routeColor;c.stroke();
+    if(!path.link&&!atExit(w)){
+      c.fillStyle=routeColor;c.beginPath();c.arc(0,0,5.5,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
   function symbol(p,k,scale=1) {
     c.save();
     c.translate(x(p.x),y(p.z)); c.scale(scale,scale);

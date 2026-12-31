@@ -236,6 +236,18 @@ pub struct Highlight {
     pub sensor: u32 = 0
 }
 
+/// Route points run from the destination to the next visible turn.
+@repr(C)
+pub struct Route {
+    pub pin: Point = Point {}
+    pub link: u32 = 0
+    pub count: u32 = 0
+    pub turns: [Point; 48] = [Point {}; 48]
+    pub distance: f32 = 0.0
+    pub check_at: f32 = 0.0
+    pub origin: Point = Point {}
+}
+
 @repr(C)
 pub struct World {
     pub mission: u32 = 0
@@ -278,4 +290,5 @@ pub struct World {
     pub pulses: [Pulse; 32] = [Pulse {}; 32]
     pub prop_count: u32 = 0
     pub props: [Prop; 448] = [Prop {}; 448]
+    pub path: Route = Route {}
 }

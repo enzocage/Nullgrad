@@ -201,6 +201,7 @@ export function guide(profile,touch){
         <p>Behalte einen Roboter kurz im Visier, um ihn auf der Karte zu markieren. Ein Treffer am leuchtenden Sensor ist besonders effektiv. Die gelbe Anzeige warnt vor Entdeckung. Ducke dich oder verschwinde hinter Deckung. Das Wärmebild verbraucht Akku.</p>
         <h3>${i('map')} Rückweg</h3>
         <p>Orange Rauten markieren Ziele. Sichere zuerst alle orange markierten Ziele. Geh danach zum blauen Ziel und bleib kurz in seiner Nähe. Sobald alle Ziele erfüllt sind, folge der grünen Markierung zum Abholpunkt.</p>
+        <p>Tippe auf die Karte in der Pause. Eine violette Route führt zum gewählten Punkt. Der Pfeil am Kompass zeigt die nächste Kurve. Tippe erneut auf den Punkt, um ihn zu entfernen.</p>
         <p>Jede Blackbox enthält eine persönliche Nachricht fürs Funkarchiv. Sie und ein Einsatz ohne Alarm bringen je einen weiteren Stern. Nachschubkisten füllen Gesundheit und Reserven auf.</p>
       </div>
     </div>
@@ -226,7 +227,7 @@ export function pause(profile,w,mark){
         </nav>
       </div>
       <div class="map-area">
-        <canvas id="chart" aria-label="Taktische Karte mit Zielen, Position und Abholpunkt"></canvas>
+        <canvas id="chart" role="button" tabindex="0" aria-label="Wegpunkt setzen" title="Karte antippen, um ein Ziel zu setzen oder zu entfernen"></canvas>
         <div class="map-key">
           <div class="rail-title">Lagekarte</div>
           <div><b class="triangle"></b>Position</div>
@@ -235,7 +236,7 @@ export function pause(profile,w,mark){
             <div><b class="diamond yellow"></b>Blackbox</div>
             <div><b class="supply">+</b>Nachschub</div>
             <div><b class="diamond green"></b>Abholung</div>`:''}
-          <small>${chapter.area}<br>${chapter.weather} · ${chapter.temp} C</small>
+          <button data-act="route" class="route-key">${i('pin')}<span>Wegpunkt</span>${i('close')}</button>
         </div>
       </div>
     </div>

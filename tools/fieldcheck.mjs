@@ -62,8 +62,34 @@ try {
     await ads(0);
     if(touch)await read('map');else await page.keyboard.press('m');
     await check('pause');await snap('pause');
+    const chart=page.locator('#chart'),key=page.locator('.route-key');
+    const place=async()=>{
+      const b=await chart.boundingBox();
+      const p=modes.includes('range')?[.648,.525]:[.5-36*3.08/700,.5-40*3.08/700];
+      const x=Math.round(b.x+p[0]*b.width),y=Math.round(b.y+p[1]*b.height);
+      if(touch)await page.touchscreen.tap(x,y);
+      else await page.mouse.click(x,y);
+    };
+    await place();
+    await page.locator('.route-key.placed').waitFor();
+    if(!modes.some(x=>['night','range'].includes(x)))assert.match(await key.textContent(),/Blackbox/);
+    await snap('route');
+    await place();
+    assert.doesNotMatch(await key.getAttribute('class'),/placed/);
+    if(!touch){
+      await chart.focus();
+      await page.keyboard.press('ArrowRight');
+      assert.match(await key.getAttribute('class'),/placed/);
+      await page.keyboard.press('Delete');
+      assert.doesNotMatch(await key.getAttribute('class'),/placed/);
+    }
+    await click('route');
+    assert.match(await key.getAttribute('class'),/placed/);
+    await click('route');
+    assert.doesNotMatch(await key.getAttribute('class'),/placed/);
+    await place();
     if(!modes.includes('short')){
-      await click('resume');await check('play');await tick(2);
+      await click('resume');await check('play');await snap('guidance');
       if(touch){
         const cdp=await page.context().newCDPSession(page);
         const point=(id,x,y)=>({id,x:Math.round(width*x),y:Math.round(height*y),radiusX:5,radiusY:5,force:.65});
@@ -83,12 +109,14 @@ try {
       await tick(5);await snap('sidearm');
       if(touch)await read('map');else await page.keyboard.press('Escape');
       await check('pause');
+      assert.match(await key.getAttribute('class'),/placed/);
       await click('restart');await click('again');
       await check('play');
       await page.waitForFunction(()=>document.querySelector('#ammo').textContent==='05');
       if(touch)await read('map');else await page.keyboard.press('m');
       await check('pause');
     }
+    if(!modes.includes('short'))assert.doesNotMatch(await key.getAttribute('class'),/placed/);
     await click('leave');await click('home');await check('home');
     console.log('Finished',width+'x'+height);
     await page.close();

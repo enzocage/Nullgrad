@@ -4,3 +4,4 @@ import './host.test.mjs';
 import './controls.test.mjs';
 import './media.test.mjs';
 import './flight.test.mjs';
+import './navigation.test.mjs';

@@ -17,9 +17,10 @@ const unpack=name=>gunzipSync(data('assets/models/'+name+'.gz'));
 test('Every Bloodshot model has usable bounds, vertices and indexed triangles',()=>{
   const archive=unpack('arctic.ice');
   const models=readLibrary(archive.buffer.slice(archive.byteOffset,archive.byteOffset+archive.length));
-  assert.ok(models.size>=67);
+  assert.ok(models.size>=76);
   let triangles=0;
-  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','rings','capsule','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door']){
+  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','rings','capsule','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door',
+    'skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','cable_car','spillway']){
     assert.ok(models.has(name),name);
   }
   for(const [name,m] of models){

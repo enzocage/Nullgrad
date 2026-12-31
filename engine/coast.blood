@@ -1,0 +1,50 @@
+namespace nullgrad
+
+// The landmarks are independent of patrol seeds and lie beyond the limits
+// of the walkable island. Gear, terrain and all motion use the same metre.
+priv fn islet(mut w: World, x: f32, z: f32, rx: f32, y: f32, rz: f32) {
+    place(mut w,SKERRY,point(x,-1.0,z),point(rx,y+1.0,rz),if x > 0.0 { 0.17 } else { 2.71 },0)
+}
+
+priv fn far_shore(mut w: World) {
+    let unit = point(1.0,1.0,1.0)
+    if w.mission == 1 {
+        islet(mut w,-58.0,-142.0,23.5,8.52,27.0)
+        place(mut w,LIGHTHOUSE,point(-58.0,8.05,-142.0),unit,0.27,0)
+        place(mut w,BOATHOUSE,point(-48.0,6.61,-138.0),unit,-0.39,1)
+        islet(mut w,35.0,-163.0,63.0,5.4,26.0)
+        for i in 0..8 {
+            let f = i.to_f32()
+            let angle = std.f32.sin(f*3.48)
+            let x = -0.5+f*10.08
+            let z = -161.0+angle*3.13
+            let s = 0.9+0.18*std.f32.cos(f*4.05)
+            place(mut w,BOATHOUSE,point(x,4.87,z),point(s,s,s),angle*0.52,i.to_u32()%3)
+        }
+    } else if w.mission == 2 {
+        // Leave the central channel clear for the uncrewed freighter.
+        place(mut w,SPAN,point(1.0,-0.45,-203.0),unit,0.09,0)
+        for s in [-1.0f32,1.0f32] {
+            islet(mut w,s*168.0,-203.0-15.0*s,54.0,29.3,40.5)
+            islet(mut w,s*143.0,-192.0-13.0*s,19.5,9.5,18.3)
+        }
+    } else if w.mission == 3 {
+        place(mut w,MORAINE,point(0.0,0.0,-144.0),point(1.37,0.87,1.14),-0.155,0)
+        islet(mut w,-156.0,-152.0,53.0,29.3,40.5)
+        islet(mut w,171.0,-166.0,45.0,26.8,46.3)
+    } else if w.mission == 4 {
+        for s in [-1.0f32,1.0f32] {
+            islet(mut w,89.0*s,-148.0,48.0,21.6,39.0)
+            place(mut w,PYLON,point(89.0*s,21.6,-148.0),unit,0.0,0)
+        }
+        place(mut w,TRACKS,point(0.0,68.6,-148.0),point(0.89,1.0,1.0),0.0,0)
+    } else if w.mission == 5 {
+        place(mut w,SPILLWAY,point(0.0,-0.45,-147.0),unit,0.0,0)
+        for s in [-1.0f32,1.0f32] {
+            islet(mut w,s*125.0,-156.0,66.0,42.4+s*4.1,54.0)
+            islet(mut w,s*166.0,-174.0,72.0,58.2-s*5.7,64.0)
+            islet(mut w,s*111.0,-135.0,31.0,18.9,29.0)
+            islet(mut w,s*135.0,-112.0,36.0,12.6,34.0)
+        }
+    }
+}

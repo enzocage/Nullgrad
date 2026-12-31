@@ -317,3 +317,19 @@ test "routes reject the sea and clear when an objective goes offline" {
     clear_route(mut w)
     assert w.path.count == 0
 }
+test "the silhouettes belong to different missions and never block the play area" {
+    let identity = [0u32,LIGHTHOUSE,SPAN,MORAINE,TRACKS,SPILLWAY]
+    for m in 1u32..6u32 {
+        let w = World {}
+        begin(mut w,m,0,0)
+        let count = 0u32
+        for i in 0..w.prop_count.to_u64() {
+            let item = w.props[i]
+            if item.kind < SKERRY { continue }
+            assert item.solid == 0
+            assert outside(m,item.pos)
+            if identity[m.to_u64()] == item.kind { count += 1 }
+        }
+        assert count == 1
+    }
+}

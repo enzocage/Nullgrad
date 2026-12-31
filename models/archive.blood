@@ -90,6 +90,7 @@ pub fn main() fails { std.sys.IoError, audio.Error } {
 
 priv fn forges(mut lib: Library) {
     landscape(mut lib)
+    shoreline(mut lib)
     buildings(mut lib)
     radio_assets(mut lib)
     industry(mut lib)

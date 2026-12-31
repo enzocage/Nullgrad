@@ -8,6 +8,10 @@ Die 3D-Bibliothek entsteht aus den Blood-Quellen unter `models/`. Der Generator 
 
 K-Serie, Lumo, Impulsgeräte, Stationen und Landschaft sind für Nullgrad entworfen. Die sechs Ansichten der Einsatzgebiete stammen aus dem Spielrenderer. Die beiden statischen Illustrationen für das Hauptmenü und Maras Funkarchiv wurden mit OpenAI-Bildgenerierung erstellt. Im Einsatz und im Epilog berechnet WebGL die Perspektive und die Bewegungen aus der 3D-Geometrie. Das Haus, die Tassen und die Lampen stammen aus `models/cottage.blood`. Die Laternen antworten im Rhythmus des Erkennungszeichens.
 
+Jedes Einsatzgebiet hat eine eigene Silhouette. In Kaldvik steht der Leuchtturm vor dem Dorf, in Varg überspannt die Hängebrücke die Ausfahrt. Hinter den Antennen des Observatoriums bricht ein Gletscher ins Meer ab. Am Pass laufen zwei Gondeln vor dem Nordlicht. Die Lichter an der Staumauer von Eira reagieren auf den Neustart des Netzes. Geometrie und Platzierung liegen in `models/fjord.blood` und `engine/coast.blood`.
+
+![Pass Helle und die Seilbahn unter dem Nordlicht](../web/assets/scenes/4.webp)
+
 Das WebAssembly-Modul hält Start, Beschleunigung, Dauer und Kontaktpunkt einer Impulskapsel fest. Für die Zeitlupe speichert `web/view/flight.js` zusätzlich die Bewegungen der Maschinen während des Flugs. Der Renderer berechnet daraus eine eigene Kamerafahrt, einschließlich Drehung des Kapselmodells, Lichtbögen und Abschaltbewegung. Die Aufnahme bleibt im Arbeitsspeicher. Es wird kein Bildschirmvideo aufgezeichnet.
 
 ## Aufnahmen und Musik

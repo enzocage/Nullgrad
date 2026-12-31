@@ -2,9 +2,9 @@
 // work. These are isolated browser timings, not predictions for a phone.
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
-const {chromium}=createRequire(import.meta.url)('playwright');
+const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const host=process.env.QA_HOST||'http://127.0.0.1:3000/';
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',headless:true,
+const browser=process.env.WEBKIT?await webkit.launch({headless:true,executablePath:process.env.WEBKIT}):await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',headless:true,
   args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
 const level=Number(process.argv[2]||0);
 const samples=Number(process.argv[3]||8);

@@ -59,6 +59,14 @@ pub const PIPE: u32 = 23
 pub const FLOE: u32 = 24
 pub const STUMP: u32 = 25
 pub const SLED: u32 = 26
+pub const SKERRY: u32 = 27
+pub const LIGHTHOUSE: u32 = 28
+pub const BOATHOUSE: u32 = 29
+pub const SPAN: u32 = 30
+pub const MORAINE: u32 = 31
+pub const PYLON: u32 = 32
+pub const TRACKS: u32 = 33
+pub const SPILLWAY: u32 = 34
 
 pub const SHOT: u32 = 1
 pub const RICOCHET: u32 = 2

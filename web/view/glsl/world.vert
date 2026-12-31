@@ -27,6 +27,11 @@ void main(){
         color=variant<0.5 ? vec3(0.71,0.294,0.133) :
               variant<1.5 ? vec3(0.36,0.465,0.49) : vec3(0.66,0.63,0.485);
     }
+    if(surface==23){
+        float variant=model[0].w;
+        color=variant<.5?vec3(.69,.167,.105):variant<1.5?vec3(.96,.63,.24):vec3(.69,.84,.83);
+        surface=21;
+    }
     if(surface==16||surface==17) {
         float role=model[0].w;
         if(surface==16){

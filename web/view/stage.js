@@ -2,10 +2,11 @@ import { K } from '../host/layout.js';
 import { mul,compose,transform,translate,pose,rotateY,rotateX,rotateZ,clamp,TAU } from './math.js';
 
 const props=[null,'station','hangar','pallet','container','watch','mast','dish','wall','truck',
-  'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump','sled'];
+  'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump','sled',
+  'skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','spillway'];
 const actorModels=[null,'patrol','director','sentry','relay','capacitor','drone','plate','terminal','lumo','intel','case','warden','jammer'];
-const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2,3];
-const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1,1];
+const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2,3,2.4,22,10,180,167,32,106,119];
+const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1,1,0,18,3,28,21,22,-7,26];
 const cold=[0.89,0.94,1.0], amber=[1,.52,.18], signal=[1,.18,.04], safe=[.16,.95,.77];
 const blue=[.14,.77,1.0], arcWhite=[.79,.98,1.0], violet=[.56,.31,1.0];
 const walker=k=>k===K.PATROL||k===K.DIRECTOR||k===K.SENTRY||k===K.WARDEN;
@@ -53,6 +54,13 @@ export class Stage {
       if(k===K.STONE && b.palette===1) name='shale';
       if(!name) continue;
       this.objects.push({name,k,m,tint:b.palette,cy:p.y+heights[k]*b.scale.y,r:reach[k]*Math.max(b.scale.x,b.scale.y)});
+      if(k===K.LIGHTHOUSE)this.light(transform(m,0,31,2.48),9.78,[1,.79,.43],.86,0,k);
+      if(k===K.SPAN)for(const d of [-63,63])this.light(transform(m,d,66.4,5.49),3.29,signal,.82,1,k);
+      if(k===K.PYLON)this.light(transform(m,0,47.02,6.51),3.38,signal,.85,1,k);
+      if(k===K.SPILLWAY){
+        for(const d of [-49,49])this.light(transform(m,d,55.44,11.44),9.83,amber,.66,0,k);
+        for(let j=-8;j<=8;j+=2)this.light(transform(m,12*j,41.43,2.44),4.45,amber,.74,0,k);
+      }
       if(k===K.ANTENNA) this.light(transform(m,0,34.9,0),2.15,signal,.96,1,k);
       if(k===K.SLED) for(const side of [-1,1])this.light(transform(m,side*.241,.95,1.58),.84,amber,.68);
       if(k===K.CRANE) this.light(transform(m,0,24.45,1.5),1.9,signal,.84,1);
@@ -109,11 +117,19 @@ export class Stage {
       }
       const x=m[12],z=m[14];
       if(!shadow&&!cam.visible(x,cy,z,r)) continue;
-      if(shadow&&(k===K.SHIP||k===K.FLOE)) continue;
+      if(shadow&&(k===K.SHIP||k===K.FLOE||k>=K.SKERRY)) continue;
       let name=obj.name;
       if(k===K.FIR) {
         const far=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
         if(shadow||far>(this.level===0?550:this.level===1?1500:3000)*Math.min(3.2,.53/cam.tan)) name='fir_far';
+      }
+      if(k===K.TRACKS){
+        for(const dir of [-1,1]){
+          const u=.5+dir*.443*Math.sin(t*.078-.38);
+          const car=compose(m,translate(200*u-100,56*u*(u-1),dir*5.92),rotateZ(.017*Math.sin(t*1.23)),
+            rotateX(.042*Math.sin(t*1.31+dir)));
+          mesh.cable_car.add(car);
+        }
       }
       mesh[name].add(m,tint,0,k===K.FLAG?1:active?2:0);
       if(k===K.WINDMILL&&!shadow) mesh.blades.add(compose(m,translate(0,26,2),rotateZ(t*.34+x)));
@@ -250,6 +266,14 @@ export class Stage {
     if(!w.player.visor) {
       for(const [p,size,col,strength,blink,kind] of this.lamps) {
         if(!cam.visible(...p,size))continue;
+        if(kind===K.SPILLWAY&&w.restored<=.19+Math.hypot(p[0],p[2]+34)*.045)continue;
+        if(kind===K.LIGHTHOUSE){
+          const angle=Math.atan2(c[0]-p[0],c[2]-p[2]);
+          const u=Math.cos(angle-time*.79+1.23);
+          const f=reduced?.7:.15+.85*clamp((u-.865)*7.5)**2;
+          s.add(...p,size*(.85+.48*f),col,strength*f,1,.21,.012);
+          continue;
+        }
         const linked=kind===K.ANTENNA&&w.restored>0;
         const power=blink&&!linked&&Math.sin(time*4)<-.4?.18:1;
         s.add(...p,size,linked?safe:col,strength*power*.55,1,.21,.012);

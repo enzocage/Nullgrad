@@ -34,11 +34,11 @@ void main() {
         base+=star*(1.-cover*.77)*night;
         float east=ray.x+ray.z*.43;
         float phase=east*5.2+sin(east*3.1+time*.064);
-        float h=ray.y-.37-.13*sin(phase)-.053*sin(phase*2.53+time*.074);
+        float h=ray.y-(sector==4.?.217:.37)-.088*sin(phase)-.044*sin(phase*2.53+time*.074);
         float ribbon=texture(fields,vec2(east*0.76+time*.003,ray.y*.32)).r;
         float curtain=texture(fields,vec2(east*7.0+time*.013,ray.y*.27)).g;
         float band=smoothstep(-.045,.016,h)*exp(-6.*abs(h))*(.21+curtain*.78)*ribbon;
-        base+=mix(vec3(.12,.95,.68),vec3(.5,.31,.79),s(3.2*h))*band*night*.98;
+        base+=mix(vec3(.12,.95,.68),vec3(.5,.31,.79),s(3.2*h))*band*night*(sector==4.?1.41:.98);
     }
     if(thermal>0.5) base=vec3(.055,.087,.095)*(.55+base.r*.66);
     outPixel=vec4(finish(base),1.);

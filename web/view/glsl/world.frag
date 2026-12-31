@@ -88,6 +88,22 @@ void main(){
         albedo=mix(stone,SNOW*(.89+0.11*detail.r),snow);
         n=perturb(position,n,detail.g*0.7+vein*0.51,far?1.84:.054);
         gloss=0.11;
+    } else if(surface==25){
+        vec2 st=vec2(plane.x*.038+plane.y*.008,position.y*.127+.014*plane.x);
+        vec3 rock=texture(fields,st+vec2(fine.g*.024,broad*.071)).rgb;
+        float strata=texture(fields,st*vec2(.8,2.1)+rock.gr*.09).r;
+        float snow=smoothstep(.22,.91,n.y+rock.g*.94+strata*.47-.63);
+        albedo=mix(color*(.24+.49*rock.g+.66*strata+.23*fine.b),SNOW*(.74+.28*rock.g),snow);
+        n=perturb(position,n,rock.g*.92+strata*.7,.91);
+        gloss=.024;
+    } else if(surface==24){
+        float vein=texture(fields,position.xy*vec2(.047,.009)+fine.rr*.022).g;
+        float cap=smoothstep(.22,.82,n.y+(vein-.41)*.88);
+        float tide=smoothstep(-.4,4.2,position.y);
+        vec3 ice=mix(vec3(.134,.33,.406),vec3(.75,.85,.87),s(vein*.78+broad*.48));
+        albedo=mix(ice*(.55+.18*vein+.28*tide),SNOW,cap);
+        n=perturb(position,n,fine.g*.28+vein,.34);
+        gloss=.21;
     } else if(surface==2){
         albedo*=0.89+fine.b*0.14;
         n=perturb(position,n,fine.g,.009);

@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const briefs=process.argv.includes('--chapters');
 const village=process.argv.includes('--home');
-const {chromium} = createRequire(import.meta.url)('playwright');
-const browser=await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/chromium',headless:true,
+const {chromium,webkit} = createRequire(import.meta.url)('playwright');
+const browser=process.env.WEBKIT?await webkit.launch({headless:true,executablePath:process.env.WEBKIT}):await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/chromium',headless:true,
   args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
 const width=Number(process.env.W||(briefs?1520:1280)),height=Number(process.env.H||(briefs?680:720));
 const page=await browser.newPage({viewport:{width,height}});

@@ -28,8 +28,9 @@ test('Every Bloodshot model has usable bounds, vertices and indexed triangles',(
     assert.ok(near.indices.length>far.indices.length);
     assert.ok(Math.abs(near.size[1]-far.size[1])<.001);
   }
+  assert.ok(models.get('drone_far').indices.length<models.get('drone').indices.length/5);
   let triangles=0;
-  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','rings','capsule','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door',
+  for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','drone_far','drone_head','stock0','stock1','stock2','rings','capsule','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door',
     'juniper','juniper_far','reedbed','reedbed_far','skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','cable_car','spillway']){
     assert.ok(models.has(name),name);
   }

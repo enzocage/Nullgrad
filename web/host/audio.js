@@ -2,10 +2,11 @@ import { t as tr } from './language.js';
 import { songs, menuSong } from './menu.js';
 import { media } from './media.js';
 import { K } from './layout.js';
+import { downlink } from './downlink.js';
 import { clamp } from '../view/math.js';
 import { Radio, openings, music } from './story.js';
 
-const names=['foley','pulse','boots','bolt','arc','surge','servo','fjord'];
+const names=['foley','pulse','boots','bolt','arc','surge','servo','fjord','link'];
 // Match the uploaded stereo mix (-14.5 LUFS) to the menu reference (-19.9).
 // Preserve the original MP3 frames, including the final piano decay.
 const menuGain=.92*10**(-5.4/20);
@@ -94,7 +95,8 @@ export class Mixer {
     if(this.options.speech)this.prefetch('radio/'+openings[m]);
     if(this.options.music)this.prefetch(missionTrack(m));
     if(m===2)this.prefetch('port');
-    if(m>=3)this.prefetch('fan');
+    this.prefetch('fan');
+    this.linkAge=-1;this.hitAt=0;
   }
   begin(m,resume){
     if(resume){
@@ -164,11 +166,20 @@ export class Mixer {
       meter.fftSize=2048;meter.minDecibels=-87;meter.maxDecibels=-20;
       meter.smoothingTimeConstant=.65;
       src.connect(meter).connect(fader);
-    }else if(slot==='rotor'&&c.createStereoPanner){
-      layer.stereo=c.createStereoPanner();
-      src.connect(layer.stereo).connect(fader);
+    }else if(slot==='rotor'||slot==='scout'){
+      let node=src;
+      if(c.createBiquadFilter){
+        const filter=layer.filter=c.createBiquadFilter();
+        filter.type='lowpass';filter.frequency.value=3100;filter.Q.value=.15;
+        node=node.connect(filter);
+      }
+      if(c.createStereoPanner){
+        layer.stereo=c.createStereoPanner();
+        node=node.connect(layer.stereo);
+      }
+      node.connect(fader);
     }else src.connect(fader);
-    fader.connect(this.bus);
+    fader.connect(slot==='rotor'||slot==='scout'?this.effects:this.bus);
     layer.fader=fader;layer.src=src;
     src.onended=()=>{
       layer.meter?.disconnect();
@@ -246,7 +257,10 @@ export class Mixer {
     mix(score?.fader,o.music*.01*(paused?.13:base)*duck,speaking?.094:.36);
     mix(this.layers.wind?.fader,playing?.27*duck:paused?.055:.035,.23);
     mix(this.layers.pier?.fader,playing?.31*duck:0,.14);
-    if(!playing)mix(this.layers.rotor?.fader,0,.06);
+    if(!playing){
+      mix(this.layers.rotor?.fader,0,.06);
+      mix(this.layers.scout?.fader,0,.06);
+    }
   }
   holdFilm(value){
     this.filmPaused=value;
@@ -270,7 +284,7 @@ export class Mixer {
       this.radio.clear();this.release();
     }
     if(!['play','pause'].includes(screen)){
-      this.layer('pier',null);this.layer('rotor',null);
+      this.layer('pier',null);this.layer('rotor',null);this.layer('scout',null);
     }
     this.screen=screen;
     this.pulse=0;
@@ -357,6 +371,33 @@ export class Mixer {
     for(const src of this.filmSounds||[])this.fadeOut(src);
     this.filmSounds=null;
   }
+  flightAudio(w){
+    const o=w.ops,active=o?.lens===2;
+    if(active!==!!this.layers.scout?.name)this.layer('scout',active?'fan':null,true,.83);
+    if(!(o?.lens>1))return;
+    const a=o.air,radio=downlink(a);
+    if(a.contact>.3&&this.hitAt<=w.time){
+      this.play('link',.39,.68,0,0,.34);
+      this.hitAt=w.time+.55;
+    }
+    if(radio.burst>.06&&this.linkAge!==radio.age){
+      this.linkAge=radio.age;
+      this.play('link',.11+.30*radio.burst,.89+radio.burst*.3,0,
+        radio.age%2?2.16:2.9,.13+.4*radio.burst);
+    }
+    const l=this.layers.scout;
+    if(!active||!l?.src||w.time<(l.next||0))return;
+    const v=a.velocity,load=clamp(Math.hypot(v.x,v.z)/12.8);
+    const lift=v.y/10,turn=clamp(Math.abs(a.pan)*.26);
+    const spool=clamp(a.elapsed/.58);
+    const now=this.ctx.currentTime;
+    const rpm=.80+spool*.31+load*.155+lift*.196+turn*.026;
+    l.src.playbackRate.setTargetAtTime(rpm,now,.095);
+    l.fader.gain.setTargetAtTime((.198+.068*load+.054*lift)*spool*(1-radio.power*.59),now,.076);
+    l.filter?.frequency.setTargetAtTime(1750+load*1100+lift*530,now,.104);
+    l.stereo?.pan.setTargetAtTime(clamp(-a.roll*2.9,-.24,.24),now,.12);
+    l.next=w.time+.046;
+  }
   pulseAt(w){
     if(!this.ctx)return;
     const p=w.player;
@@ -370,8 +411,9 @@ export class Mixer {
     if(w.deadline>0)this.countdown=90-w.deadline;
     const rush=w.departure>0&&w.departure<=27||w.field.pair>0||w.tactics.sweep>0;
     if(rush!==this.unmooring){this.unmooring=rush;this.selectScore();}
+    this.flightAudio(w);
     const rotor=this.layers.rotor;
-    let hum=0,stereo=0;
+    let hum=0,stereo=0,rpm=1,cutoff=1900;
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i];
       if(w.ops?.systems[i].dormant||w.ops?.systems[i].disrupted>0)continue;
@@ -384,11 +426,18 @@ export class Mixer {
       if(!drone&&(prev<0||stride===prev))continue;
       const dx=a.pos.x-p.pos.x,dz=a.pos.z-p.pos.z;
       const distance=Math.hypot(dx,dz,a.pos.y-p.pos.y);
-      if(distance>(drone?54:24))continue;
+      if(distance>(drone?75:24))continue;
       const pan=(Math.cos(p.yaw)*dx+Math.sin(p.yaw)*dz)/Math.max(1,distance);
       if(drone){
-        const level=(a.kind===K.DRONE?.49:.22)/(1+distance*.18);
-        if(level>hum){hum=level;stereo=pan;}
+        const level=(a.kind===K.DRONE?.52:.25)*(a.visible?1:.61)*(1-distance/75)/(1+.0024*distance*distance);
+        if(level>hum){
+          const v=w.ops?.motors?.[i];
+          const radial=v?(dx*v.x+dz*v.z+(a.pos.y-p.pos.y)*v.y)/Math.max(1,distance):0;
+          const throttle=v?Math.hypot(v.x,v.z)*.011+v.y*.017:0;
+          rpm=(a.kind===K.DRONE?.91+throttle:1.27)*343/(343+radial);
+          cutoff=(a.visible?5100:1900)/(1+distance*.022);
+          hum=level;stereo=pan;
+        }
       }else{
         const gain=(1-distance/24)**2*a.draw*.61;
         this.play('servo',gain,(a.kind===K.WARDEN?.82:1.04)+stride*.066,pan,[0,1.76,3.54][(i+stride)%3],.65);
@@ -397,6 +446,8 @@ export class Mixer {
     if(rotor?.src&&w.time>(rotor.next||0)){
       rotor.fader.gain.setTargetAtTime(hum,this.ctx.currentTime,.11);
       rotor.stereo?.pan.setTargetAtTime(stereo,this.ctx.currentTime,.12);
+      rotor.src.playbackRate.setTargetAtTime(rpm,this.ctx.currentTime,.112);
+      rotor.filter?.frequency.setTargetAtTime(cutoff,this.ctx.currentTime,.126);
       rotor.next=w.time+.077;
     }
   }
@@ -501,7 +552,21 @@ export class Mixer {
       case K.PICKUP:this.cue(1,.50);break;
       case K.OBJECTIVE:this.cue(10,.62,1,0,.08);break;
       case K.DISTRACT:this.cue(11,.66,variation,pan,.15);break;
-      case K.TOGGLE:this.cue(k===2?2:3,.38,k===0?.81:1);break;
+      case K.TOGGLE:
+        if(k===4||k===5){
+          this.linkAge=-1;
+          if(k===4)this.play('link',.62,1,.08,0,.716);
+          this.play('link',.48,k===4?1:1.22,0,.72,.57,k===4?.077:0);
+        }else this.cue(k===2?2:3,.38,k===0?.81:1);
+        break;
+      case K.ABORT_VIEW:
+        if(k||e.value>1)this.play('link',k?.66:.36,k?.82:1.15,0,1.3,.793);
+        else this.cue(3,.24,.89);
+        if(e.value===2){
+          this.layers.scout?.src?.playbackRate.setTargetAtTime(.57,this.ctx.currentTime,.19);
+          this.play('link',.32,.82,-.10,.046,.33,.15);
+        }
+        break;
       case K.GEAR:this.cue(15,.60,variation);break;
       case K.END:this.cue(k===K.WON?13:14,.70,1,0,.22);break;
       case K.FOOT:{

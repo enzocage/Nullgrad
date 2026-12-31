@@ -425,7 +425,26 @@ export function drawMap(canvas,w,ground,game) {
   if(w.ops?.hazard)ring(c,w.site.east,scale*43,'#ffd13c',true);
   if(w.ops?.emitter===1)ring(c,w.ops.tripod,7,cyan);
   if(w.ops?.trap===1)ring(c,w.ops.wire,7,mint);
-  const p=w.player;
+  const p=w.player,o=w.ops;
+  if(o?.lens>1){
+    const u=x(o.optic.x),v=y(o.optic.z),tone=o.air.strength<.66?amber:mint;
+    c.save();
+    c.strokeStyle=tone;c.lineWidth=2.2;c.setLineDash([6,7]);
+    c.beginPath();c.moveTo(x(p.pos.x),y(p.pos.z));c.lineTo(u,v);c.stroke();c.setLineDash([]);
+    c.translate(u,v);c.rotate(o.bearing);
+    const cone=.64/o.zoom;
+    c.beginPath();c.moveTo(0,0);c.arc(0,0,77,-Math.PI*.5-cone,-Math.PI*.5+cone);
+    c.fillStyle=tone+'37';c.fill();
+    c.fillStyle=ink;c.strokeStyle=tone;
+    c.beginPath();c.arc(0,0,11,0,Math.PI*2);c.fill();c.stroke();
+    c.beginPath();c.moveTo(-7,-12);c.lineTo(0,-21);c.lineTo(7,-12);c.stroke();
+    if(o.lens===2){
+      for(const i of [-5,5])for(const j of [-5,5]){
+        c.beginPath();c.arc(i,j,2.1,0,Math.PI*2);c.stroke();
+      }
+    }else{c.beginPath();c.arc(0,0,4,0,Math.PI*2);c.stroke();}
+    c.restore();
+  }
   c.save();
   c.translate(x(p.pos.x),y(p.pos.z));c.rotate(p.look_yaw);
   const arc=p.scoped?.81/p.zoom:.68;

@@ -14,12 +14,13 @@ priv fn reveal(mut w: World, here: Point, radius: f32, seconds: f32) {
 
 priv fn close_feed(mut w: World, cause: u32) {
     if w.ops.lens == 0 { return }
+    let previous = w.ops.lens
     w.ops.lens = 0
     w.ops.camera = 0
     w.player.aiming_at = 0
     w.player.tag_time = 0.0
     let pos = w.player.pos
-    emit(mut w,ABORT_VIEW,pos,cause,0.0)
+    emit(mut w,ABORT_VIEW,pos,cause,previous.to_f32())
 }
 
 priv fn connect(mut w: World, mode: u32) {

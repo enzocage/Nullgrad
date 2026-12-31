@@ -6,7 +6,7 @@ import { clamp, TAU } from '../view/math.js';
 import { chapters, guns, clock, pad, isUse, sensor, targetName, fieldOrder } from './content.js';
 import { markerColor } from './map.js';
 import { drawLens, drawCompass, sightRow } from './optics.js';
-import { binoculars, eyepieces, glassLimit } from './survey.js';
+import { binoculars, eyepieces, glassLimit, videoOverlay } from './survey.js';
 import { icon as icon } from './icons.js';
 
 const amber='#ff773b',ice='#d6e5ec',mint='#6bffcf',red='#ff5a47';
@@ -165,6 +165,7 @@ export class Hud {
       case K.WRONG_WAY:this.notify(w,arg===K.PAD?tr('Area unsafe or clock running','Gefahr oder Zeitlimit aktiv'):arg===K.EMITTER?tr('Emitter blocked','Sender blockiert'):tr('Crouch and approach from behind','Geduckt von hinten nähern'),amber);break;
       case K.ABORT_VIEW:if(arg)this.notify(w,arg===K.SERVICE?tr('Use a service panel first','Erst Wartungskonsole nutzen'):
         arg===K.AEGIS?tr('Drone denied · Aegis','Drohne abgewehrt · Aegis'):
+        arg===K.DRONE?tr('UAV battery depleted','Drohnenakku leer'):
         arg===K.JAMMER?tr('Feed jammed','Funk gestört'):tr('Feed lost','Signal verloren'),red);break;
       case K.SHOT:this.flash=arg===1||arg===3?.025:.068;this.hideHint=true;break;
       case K.HIT:
@@ -343,25 +344,16 @@ export class Hud {
     const shade=this.cache.shade??=this.shade();
     c.fillStyle=shade;c.fillRect(0,0,width,height);
     const o=w.ops;
-    if(o.lens>1){
-      c.save();
-      const xx=Math.min(cx*.77,r*1.14), yy=Math.min(cy*.71,xx*.74);
-      c.translate(cx,cy);c.lineWidth=1.6;c.strokeStyle='#caf4ffab';
-      for(const x of [-xx,xx])for(const y of [-yy,yy]){
-        line(c,x,y,x*.83,y);line(c,x,y,x,y*.76);
-      }
-      c.lineWidth=1;line(c,-14,0,14,0);line(c,0,-14,0,14);c.restore();
-      const desc=o.lens===2?tr('DRONE ','DROHNE ')+Math.ceil(o.drone)+'s':'CAM '+pad(o.camera);
-      this.label(desc+'  /  '+o.zoom.toFixed(1)+'×',cx,cy-yy+6,mint,'center',this.font,true);
-      this.label(Math.round(p.range)+' m',cx,cy+yy-6,mint,'center',this.font,true);
-    }else if(lens)drawLens(this,w,cam,r,zoom);
+    if(lens)drawLens(this,w,cam,r,zoom);
     else if(!o.lens){
       this.cross(w);
       drawCompass(this,w);
     }
+    this.video=o.lens>1;
     this.glass=o.lens===1?(this.cache.glass??=eyepieces(width,height)):null;
     this.actorMarkers(w,cam,lens,r);
     if(o.lens===1)binoculars(this,w);
+    if(o.lens>1)videoOverlay(this,w,cam);
     if(p.hit_flash>0){
       c.save();
       const f=clamp(p.hit_flash/.12);
@@ -466,12 +458,16 @@ export class Hud {
     else if(!goal&&(tagged||d<26))label=title.toUpperCase();
     if(tx)label=title.toUpperCase();
     const compact=!exit&&(off||scope&&mag<r*.21||!goal&&!tagged&&d>=26||!goal&&scope);
-    let suppress=compact;
+    let suppress=compact||(this.video||glass)&&mag<this.font*3.48;
     if(!scope&&d<4&&isUse(k)&&!locked)return;
     for(const entry of markers) {
       if(Math.abs(x-entry.x)<size*2.35&&Math.abs(y-entry.y)<size*2.35) {
         if(off||!goal)return;
         y-=size*3.2;
+      }
+      if(entry.label&&Math.abs(x-entry.x)<entry.span+size&&Math.abs(y-entry.row)<size+this.font*1.15){
+        if(!goal)return;
+        y=entry.row-this.font*1.32-size;
       }
       if(Math.abs(x-entry.x)<this.font*5.2&&Math.abs(y-entry.y)<this.font*3.7)suppress=true;
     }
@@ -483,7 +479,14 @@ export class Hud {
       const edge=Math.max(Math.min(glass.d,Math.abs(Math.abs(dx)-span-glass.d)),Math.abs(dx)+span-glass.d);
       if(off||Math.hypot(edge,row)>glass.r*.89)suppress=true;
     }
-    markers.push({x,y});
+    const markerRow=y-size-1.11*this.font;
+    if(this.video){
+      const inTape=this.portrait?Math.max(145,cy*.49):Math.max(37,cy*.27);
+      const base=Math.min(cy*(this.portrait?1.52:1.70),(this.captionTop??this.height)-this.font*1.55);
+      if(Math.abs(y-inTape-this.font*1.36)<this.font*1.75||Math.abs(y-base+this.font*1.36)<this.font*1.75)return;
+      if(Math.abs(markerRow-inTape-this.font*1.36)<this.font*2.35||markerRow>base-this.font*3.7)suppress=true;
+    }
+    markers.push({x,y,label:!suppress&&!off,row:markerRow,span:this.font*label.length*.31+9});
     c.save();c.translate(Math.round(x),Math.round(y));
     if(!visible)c.globalAlpha=.58;
     if(scope&&mag<r*.16)c.globalAlpha=.26;

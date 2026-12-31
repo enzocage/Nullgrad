@@ -209,7 +209,7 @@ export class Stage {
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i],sys=w.ops?.systems[i];
       if(a.dormant||sys?.dormant||a.kind===K.LADDER||w.ops?.camera===i+1)continue;
-      actorPieces(mesh,a,cam,this.level,t,sys);
+      actorPieces(mesh,a,cam,this.level,t,sys,w.ops?.motors?.[i]);
     }
   }
 
@@ -440,7 +440,39 @@ export class Stage {
 
 }
 
-export function actorPieces(m,a,cam,level,time,sys){
+// The rotor plane tilts into the motion. Its suspended optical pod
+// counter-rotates independently to keep surveying the ground in a turn.
+function patrolAircraft(m,a,root,cam,level,time,dark,v){
+  const down=a.down||0,phase=a.phase||0;
+  const distance=Math.hypot(a.pos.x-cam.eye[0],a.pos.y-cam.eye[1],a.pos.z-cam.eye[2]);
+  const far=distance*cam.tan>[18,26,38][level];
+  const yaw=Math.PI-a.angle,c=Math.cos(yaw),s=Math.sin(yaw);
+  const x=v?.x||0,z=v?.z||0,side=x*c-z*s,forward=x*s+z*c;
+  const falling=down>0?clamp((a.drop-4.8*down*down)*.85):0;
+  const roll=dark?falling*.73*Math.sin(down*4.8):-.033*side+.017*Math.sin(phase+time*3.1);
+  const pitch=dark?falling*down*1.14:.026*forward+.014*Math.sin(1.9*time+phase);
+  root=compose(root,rotateZ(roll),rotateX(pitch));
+  const strength=dark?-1:.94;
+  if(far){
+    m.drone_far.add(root,0,strength);
+    return;
+  }
+  m.drone.add(root,0,strength);
+  const swivel=dark?0:.32*Math.sin(time*.85+phase);
+  const target=a.investigate&&a.noise?Math.atan2(a.pos.y-a.noise.y,
+    Math.hypot(a.pos.x-a.noise.x,a.pos.z-a.noise.z)):.27+.13*Math.sin(time*1.36+phase);
+  const tilt=dark?.79:clamp(target,.08,1.48);
+  const head=compose(root,translate(0,-.26,.24),rotateX(dark?0:-pitch),rotateZ(dark?0:-roll),
+    rotateY(a.investigate?0:swivel),rotateX(tilt));
+  m.drone_head.add(head,0,strength);
+  const spin=dark?down?time-down+.31*(1-Math.exp(-down/.31)):0:time;
+  for(const s of [-1,1])for(const end of [-1,1]){
+    const shaft=spin*(56+2.6*s+end*1.5)+phase+end*.79;
+    m.vane.add(mul(root,pose(.71*s,.35,.58*end,s*end*shaft)),0,strength);
+  }
+}
+
+export function actorPieces(m,a,cam,level,time,sys,motor){
   const p=a.pos, k=a.kind;
   const walking=walker(k);
   const drop=k===K.DRONE&&a.down?Math.min(a.drop||0,4.8*a.down*a.down):0;
@@ -451,26 +483,18 @@ export function actorPieces(m,a,cam,level,time,sys){
   const heat=a.hp<=0?.17:k===K.GUIDE_BOT?.67:.99;
   if(!walking) {
     const t=time;
-    const yaw=linked?a.angle:k===K.DRONE?(t-(a.down||0))*.87:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
-    const power=k===K.DRONE?.94:k===K.GUIDE_BOT?.67:k===K.DISK||k===K.CELL?.51:0;
+    const yaw=linked?a.angle:k===K.GUIDE_BOT?Math.sin(t)*.32:Math.PI-a.angle;
+    const power=k===K.GUIDE_BOT?.67:k===K.DISK||k===K.CELL?.51:0;
     const drift=k===K.GUIDE_BOT?.055*Math.sin(t*2.7):0;
-    let root=pose(p.x,p.y+drift-drop,p.z,yaw);
+    const root=pose(p.x,p.y+drift-drop,p.z,yaw);
+    if(k===K.DRONE)return patrolAircraft(m,a,root,cam,level,time,dark,motor);
     if(k===K.DISK){
       const fold=clamp(((a.down||0)-.055)/.605);
       const tilt=-1.24*fold*fold*(3-2*fold);
       m.rings.add(compose(root,translate(0,1.31,0),rotateX(tilt),translate(0,-1.31,0)),0,dark?-1:power);
     }
-    if(dark&&k===K.DRONE){
-      const bank=clamp((a.drop-drop)*.52);
-      root=compose(root,rotateZ(.47*Math.sin(a.down*4.8)*bank),rotateX(.18*bank));
-    }
     m[actorModels[k]]?.add(root,k===K.AEGIS?1:0,dark||a.hp<=0?-1:power);
-    if(k===K.DRONE){
-      for(const side of [-1,1])for(const end of [-1,1]){
-        const spin=dark?time-a.down+.31*(1-Math.exp(-a.down/.31)):time;
-        m.vane.add(mul(root,pose(.71*side,.35,.58*end,side*end*(spin*61+.45))));
-      }
-    } else if(k===K.GUIDE_BOT){
+    if(k===K.GUIDE_BOT){
       for(const side of [-1,1])m.vane.add(mul(root,pose(.722*side,1.234,0,side*(time*72+.37),.42)));
     }
     return;

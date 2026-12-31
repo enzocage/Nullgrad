@@ -4,7 +4,7 @@ import { mul } from './math.js';
 
 // WebGL2 host. Each model shares its vertex/index buffers across the whole
 // level. Only the visible instance matrices are streamed for each pass.
-const shaderFiles=['world.vert','world.frag','depth.frag','light.glsl','sky.vert','sky.frag',
+const shaderFiles=['world.vert','world.frag','depth.frag','light.glsl','sky.vert','sky.frag','feed.frag',
   'water.vert','water.frag','spruce.frag','sprite.vert','sprite.frag'];
 export async function fetchShaders() {
   const sources={};

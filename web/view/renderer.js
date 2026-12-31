@@ -4,6 +4,7 @@ import { fetchAssets, makeGround } from './assets.js';
 import { Mesh, Program, ShadowMap, Sprites, fetchShaders, texture } from './gpu.js';
 import { K } from '../host/layout.js';
 import { Stage, weaponPieces, actorPieces, conifers } from './stage.js';
+import { VideoFeed } from './feed.js';
 import { uplink } from './uplink.js';
 import { Homecoming } from './village.js';
 import { weather, refuge } from './weather.js';
@@ -30,6 +31,7 @@ export class Renderer {
     this.depth=new Program(gl,sources,'world.vert','depth.frag');
     this.foliage=new Program(gl,sources,'world.vert','spruce.frag');
     this.water=new Program(gl,sources,'water.vert','water.frag');
+    this.feed=new VideoFeed(gl,sources);
     this.sky=new Program(gl,sources,'sky.vert','sky.frag');
     this.sprites=new Sprites(gl,new Program(gl,sources,'sprite.vert','sprite.frag'));
     this.mesh={};
@@ -255,6 +257,10 @@ export class Renderer {
       this.flush(main);
     }
     if(crop)gl.disable(gl.SCISSOR_TEST);
+    if(!lens&&w.ops?.lens>1){
+      this.feed.show(w.ops,this.reduced);
+      this.stats.calls++;this.stats.triangles++;
+    }else this.feed.release();
     return cam;
   }
 }

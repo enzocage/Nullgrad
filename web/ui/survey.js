@@ -127,3 +127,86 @@ export function binoculars(h,w){
   h.label(label,0,y,signal,'center',font,true);
   c.restore();
 }
+// Telemetry stays optically sharp, even during a video packet loss.
+export function videoOverlay(h,w,cam){
+  const {c,cx,cy,font,portrait,width,height,scale}=h,o=w.ops,a=o.air;
+  const drone=o.lens===2,v=a.velocity;
+  const small=width<400||height<=370;
+  const top=portrait?Math.max(145,cy*.49):Math.max(37,cy*.27);
+  const x=portrait?cx-font*1.35:Math.min(cx-Math.min(156*scale+34,cx*.49),cy*1.60);
+  const bottom=Math.min(cy*(portrait?1.52:1.70),(h.captionTop??height)-font*1.55);
+  const y=cy-top,y2=Math.max(font*4.8,bottom-cy);
+  const signalColor=a.strength<.66?mark:signal;
+  const len=font*1.9;
+  c.save();
+  c.translate(cx,cy);
+  c.lineWidth=Math.max(1.3,1.66*scale);c.strokeStyle=glass;
+  c.shadowBlur=2;c.shadowColor=dark;
+  for(const s of [-1,1]){
+    c.beginPath();
+    c.moveTo(s*(x-len),-y);c.lineTo(s*x,-y);c.lineTo(s*x,-y+len);
+    c.moveTo(s*(x-len),y2);c.lineTo(s*x,y2);c.lineTo(s*x,y2-len);
+    c.stroke();
+  }
+  const label=(text,x,y,color,align)=>h.label(text,x,y,color,align,font,true);
+  const inset=font*1.36;
+  const id=drone?'UAV  '+Math.ceil(o.drone)+'s':'CAM  '+String(o.camera).padStart(2,'0');
+  label(id,-x+inset,-y+inset,drone&&o.drone<7?mark:glass,'left');
+  label(Math.round(100*a.strength)+'%',x-inset,-y+inset,signalColor,'right');
+  c.fillStyle=signalColor;
+  for(let i=0;i<5;i++){
+    c.globalAlpha=i<Math.ceil(a.strength*5)?1:.28;
+    const n=(.30+i*.18)*font;
+    c.fillRect(x-font*(5.97-.36*i),-y+inset+font*.42-n,font*.227,n);
+  }
+  c.globalAlpha=1;
+  scaleTape(h,o.bearing,-y+inset,Math.min(x-8.3*font,8*font));
+  const readY=y2-inset;
+  if(drone){
+    label('ALT '+Math.round(a.agl)+' m',-x+inset,readY,signal,'left');
+    label(decimal(Math.hypot(v.x,v.z))+' m/s',x-inset,readY,signal,'right');
+  }
+  label(decimal(o.zoom)+'×  '+rangeLabel(w),0,readY,glass,'center');
+  const r=Math.max(12,scale*16);
+  c.save();
+  c.rotate(cam.roll);
+  c.lineWidth=Math.max(1,scale);
+  c.strokeStyle=glass;
+  c.beginPath();
+  for(const s of [-1,1]){
+    c.moveTo(s*r*1.66,0);c.lineTo(s*r*3.04,0);
+    c.moveTo(s*r*3.04,-r*.36);c.lineTo(s*r*3.04,r*.36);
+    if(!small){
+      c.moveTo(s*r*3.04,0);c.lineTo(s*r*4.45,0);
+      c.moveTo(s*r*5.31,0);c.lineTo(s*r*5.97,0);
+    }
+  }
+  c.stroke();c.restore();
+  // Gimbal elevation scale and moving horizon, separate from the target.
+  const degrees=o.elevation*360/TAU;
+  const rollY=clamp(y2-inset*2.7,30,102);
+  c.strokeStyle=glass;c.lineWidth=1;
+  for(let d=Math.ceil((degrees-20)/5)*5;d<=degrees+20;d+=5){
+    if(d>90||d< -90)continue;
+    const tick=(degrees-d)*rollY/20;
+    c.globalAlpha=1-.65*Math.abs(tick)/rollY;
+    c.beginPath();c.moveTo(-x,tick);c.lineTo(-x+(d%10===0?11:5),tick);c.stroke();
+  }
+  c.globalAlpha=1;
+  label(Math.round(degrees)+'°',-x+font*1.99,0,glass,'left');
+  const r0=r*.83;
+  c.strokeStyle=glass;c.lineWidth=Math.max(1.35,1.44*scale);
+  for(let i=0;i<4;i++){
+    c.beginPath();c.moveTo(-r0,-r0*.44);c.lineTo(-r0,-r0);c.lineTo(-r0*.44,-r0);
+    c.stroke();c.rotate(Math.PI*.5);
+  }
+  c.fillStyle=signal;c.fillRect(-1.5,-1.5,3,3);
+  const aim=w.player.aiming_at;
+  if(aim){
+    const identify=w.mission===K.T3&&w.actors[aim-1].kind===K.DIRECTOR;
+    const progress=clamp(w.player.tag_time/(identify?1.35:.31));
+    c.beginPath();c.strokeStyle=signal;c.lineWidth=2;
+    c.arc(0,0,r*1.32,-TAU*.25,TAU*(progress-.25));c.stroke();
+  }
+  c.restore();
+}

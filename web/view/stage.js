@@ -66,7 +66,8 @@ export class Stage {
       let name=props[k];
       if(k===K.STONE && b.palette===1) name='shale';
       if(!name) continue;
-      this.objects.push({name,k,m,tint:b.palette,cy:p.y+heights[k]*b.scale.y,r:reach[k]*Math.max(b.scale.x,b.scale.y,b.scale.z)});
+      const ridge=w.mission>=K.T3&&this.mesh[name+'_ridge']?name+'_ridge':null;
+      this.objects.push({name,k,m,ridge,tint:b.palette,cy:p.y+heights[k]*b.scale.y,r:reach[k]*Math.max(b.scale.x,b.scale.y,b.scale.z)});
       if(k===K.LIGHTHOUSE)this.light(transform(m,0,31,2.48),9.78,[1,.79,.43],.86,0,k);
       if(k===K.SPAN)for(const d of [-63,63])this.light(transform(m,d,66.4,5.49),3.29,signal,.82,1,k);
       if(k===K.PYLON)this.light(transform(m,0,47.02,6.51),3.38,signal,.85,1,k);
@@ -118,8 +119,11 @@ export class Stage {
       mesh.mountains.add(pose(0,-6,0,w.mission*.49,wide?2.54:1,wide?1.26:w.mission===3?.585:.448,wide?2.54:1));
       if(this.level===2) mesh.mountains.add(pose(0,-12,0,2.74+w.mission*.36,wide?3.5:2.12,wide?1.65:1.08,wide?3.5:2.12));
     }
+    // Change detail by projected size. A magnified view must recover a
+    // distant wall aperture or ladder before it fills the crosshair.
+    const threshold=[47,79,141][this.level]*.522/Math.max(.007,cam.tan);
     for(const obj of this.objects) {
-      const {k,tint,r,cy}=obj;
+      const {k,tint,r,cy,ridge}=obj;
       let m=obj.m;
       const active=link>0&&(k===K.ANTENNA||k===K.DISH||k===K.SHIP);
       if(k===K.SHIP) {
@@ -140,9 +144,11 @@ export class Stage {
       if(k===K.FIR) {
         const far=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
         name=species(this.forest,x,z);
-        if(shadow||far>[1250,3500,7700][this.level]*Math.min(8,.53/cam.tan))name+='_far';
-      }
-      if(k===K.BRUSH||k===K.REEDS){
+        if(ridge&&far>threshold*threshold*4)name+='_ridge';
+        else if(shadow||far>[1250,3500,7700][this.level]*Math.min(8,.53/cam.tan))name+='_far';
+      }else if(ridge&&((shadow&&this.level===0)||(x-cam.eye[0])**2+(cy-cam.eye[1])**2+(z-cam.eye[2])**2>threshold*threshold)){
+        name=ridge;
+      }else if(k===K.BRUSH||k===K.REEDS){
         const d=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
         if(shadow||d>[230,690,1630][this.level]*Math.min(5,.56/cam.tan))name+='_far';
       }

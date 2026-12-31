@@ -21,6 +21,9 @@ test('Every Bloodshot model has usable bounds, vertices and indexed triangles',(
   for(const name of ['fir','silver_fir','alpine_fir','korean_fir']){
     const near=models.get(name),far=models.get(name+'_far');
     assert.ok(near&&far&&near.indices.length/3<=350&&far.indices.length/3<=200,name);
+    const ridge=models.get(name+'_ridge');
+    assert.ok(ridge&&ridge.indices.length/3<=92&&ridge.indices.length<far.indices.length);
+    assert.ok(Math.abs((ridge.size[1]+ridge.origin[1])-(near.size[1]+near.origin[1]))<.001);
     assert.ok(near.indices.length>far.indices.length);
     assert.ok(Math.abs(near.size[1]-far.size[1])<.001);
   }
@@ -35,6 +38,10 @@ test('Every Bloodshot model has usable bounds, vertices and indexed triangles',(
     assert.ok(m.origin.every(Number.isFinite)&&m.size.every(n=>n>0&&Number.isFinite(n)),name);
     assert.ok(m.indices.every(index=>index<count),name);
     triangles+=m.indices.length/3;
+  }
+  for(const name of ['cladding','ceiling','silo','watch','mast','dish','crane','ladder','container','pallet','shelves','barrier','basalt','shale','floe','reedbed','juniper']){
+    const full=models.get(name),ridge=models.get(name+'_ridge');
+    assert.ok(full&&ridge&&ridge.indices.length<=full.indices.length/3,name);
   }
   assert.ok(triangles>=120000);
   const relief=models.get('mountains');
@@ -173,5 +180,42 @@ test('At 90 degrees, yaw preserves the point above the player for both the scope
     const [x,y,z]=cam.project(...overhead);
     assert.ok(cam.visible(...overhead,.84)&&Number.isFinite(z)&&Math.hypot(x,y)<.00001);
     assert.ok([...cam.matrix].every(Number.isFinite));
+  }
+});
+test('Simplified T3 snowfields cover every square with matching edges, winding and collision samples',()=>{
+  const game=fresh(),n=240,row=n+1;
+  for(let m=12;m<=15;m++){
+    const w=game.begin(m),full=makeGround(game,w,n,2);
+    for(const level of [0,1]){
+      const reduced=makeGround(game,w,n,level),idx=reduced.indices;
+      assert.deepEqual(reduced.heights,full.heights);
+      assert.ok(idx.length<full.indices.length*(level?.68:.54));
+      assert.ok(reduced.tiles.every((t,i,v)=>!i||t.first>v[i-1].first));
+      // Opposite winding cancels shared edges. A hanging vertex would
+      // leave an unpaired edge away from the border.
+      const edges=new Set(),h=full.heights;
+      let area=0,maxError=0;
+      const edge=(a,b)=>{
+        const rev=b*65536+a;
+        if(!edges.delete(rev))edges.add(a*65536+b);
+        if(Math.abs(a%row-b%row)===2||Math.abs((a/row|0)-(b/row|0))===2){
+          const k=(a+b)*.5;
+          assert.ok(Number.isInteger(k));
+          maxError=Math.max(maxError,Math.abs(h[k]-(h[a]+h[b])*.5));
+        }
+      };
+      for(let j=0;j<idx.length;j+=3){
+        const a=idx[j],b=idx[j+1],c=idx[j+2];
+        const weight=(c%row-a%row)*((b/row|0)-(a/row|0))-(b%row-a%row)*((c/row|0)-(a/row|0));
+        assert.ok(weight>0);
+        area+=weight;edge(a,b);edge(b,c);edge(c,a);
+      }
+      assert.equal(area,2*n*n);
+      assert.ok(maxError<=(level?.0431:.0921));
+      for(const key of edges){
+        const a=Math.floor(key/65536),b=key%65536;
+        assert.ok([0,n].some(v=>a%row===v&&b%row===v||(a/row|0)===v&&(b/row|0)===v));
+      }
+    }
   }
 });

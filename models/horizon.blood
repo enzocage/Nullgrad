@@ -1,0 +1,203 @@
+/// Long coasts. Preserve the openings, snow line and marker lights on
+/// distant installations. Never substitute a painted billboard for a roof.
+namespace bloodshot.arctic
+
+priv fn distant_panel(deck: bool) -> Model {
+    let b = Model {}
+    block(mut b,if deck { IRON } else { HULL },v(0.0,0.5,0.0),v(2.0,1.0,2.0))
+    if deck {
+        block(mut b,SNOW,v(0.0,0.95,0.0),v(2.01,0.135,2.01))
+        block(mut b,ORANGE,v(0.0,0.33,0.0),v(2.022,0.24,2.022))
+    } else {
+        block(mut b,IRON,v(0.0,0.81,0.0),v(2.026,0.13,2.026))
+        block(mut b,OCHRE,v(0.0,0.82,0.0),v(2.04,0.05,2.04))
+    }
+    b
+}
+
+priv fn distant_cargo(style: u32) -> Model {
+    let b = Model {}
+    let size = match style {
+        0 => v(6.32,2.55,2.56)
+        1 => v(1.7,1.49,1.62)
+        2 => v(3.21,0.98,0.58)
+        _ => v(3.02,2.04,1.13)
+    }
+    let paint = match style { 0 => HULL, 1 => 0x00816449u32, 2 => CEMENT, _ => IRON }
+    block(mut b,paint,v(0.0,size.y*0.5,0.0),size)
+    block(mut b,if style==3 { OCHRE } else { SNOW },v(0.0,size.y+0.042,0.0),v(size.x+0.04,0.096,size.z+0.05))
+    if style < 2 {
+        for s in [-1.0f32,1.0f32] {
+            block(mut b,IRON,v(size.x*0.38*s,size.y*0.5,0.0),v(0.1,size.y,size.z+0.056))
+        }
+    }
+    b
+}
+
+priv fn distant_silo() -> Model {
+    let b = Model {}
+    tube(mut b,ZINC,v(0.0,-0.45,0.0),v(0.0,8.91,0.0),3.49,3.49,10)
+    tube(mut b,SNOW,v(0.0,8.91,0.0),v(0.0,9.83,0.0),3.63,0.38,10)
+    tube(mut b,ORANGE,v(0.0,6.24,0.0),v(0.0,7.08,0.0),3.54,3.54,10)
+    b
+}
+
+priv fn distant_mast() -> Model {
+    let b = Model {}
+    for i in 0..3 {
+        let a = std.f32.TAU*i.to_f32()/3.0
+        let d = v(std.f32.sin(a),0.0,std.f32.cos(a))
+        let top = v(0.0,29.3,0.0).add(d.mul(0.53))
+        beam(mut b,STEEL,d.mul(1.79),top,0.26)
+        beam(mut b,IRON,d.mul(10.55),v(0.0,18.3,0.0),0.065)
+    }
+    tube(mut b,IRON,v(0.0,0.0,0.0),v(0.0,29.3,0.0),0.89,0.31,4)
+    for h in [5.82f32,17.46f32,26.12f32] {
+        tube(mut b,ORANGE,v(0.0,h,0.0),v(0.0,h+1.94,0.0),1.68-h*0.031,1.52-h*0.033,5)
+    }
+    block(mut b,SILVER,v(0.0,31.9,0.0),v(0.28,5.84,0.28))
+    block(mut b,SIGNAL,v(0.0,34.9,0.0),v(0.4,0.54,0.4))
+    b
+}
+
+priv fn distant_dish() -> Model {
+    let b = Model {}
+    tube(mut b,BASE,v(0.0,-0.45,0.0),v(0.0,1.1,0.0),3.12,2.86,8)
+    tube(mut b,ZINC,v(0.0,0.9,0.0),v(0.0,7.9,0.0),1.95,1.31,8)
+    let dish = at(v(0.0,8.0,0.0)).yaw(-0.49).pitch(0.73)
+    let bowl = [bloodshot.profile3d(0.0,-0.13),bloodshot.profile3d(3.0,0.32),bloodshot.profile3d(6.55,2.27)
+        bloodshot.profile3d(6.55,2.48),bloodshot.profile3d(3.0,0.52),bloodshot.profile3d(0.0,0.0)]
+    add(mut b,SILVER,dish,bloodshot.Mesh3D.lathe_profile(bowl,bloodshot.LatheOptions { segments: 13, crease_deg: 30.0 }))
+    let focus = dish.point(v(0.0,5.76,0.0))
+    block(mut b,ORANGE,focus,v(0.68,0.52,0.74))
+    for f in [-1.0f32,1.0f32] { beam(mut b,STEEL,dish.point(v(f*6.41,2.37,0.0)),focus,0.13) }
+    b
+}
+
+priv fn distant_tower() -> Model {
+    let b = Model {}
+    for s in [-1.0f32,1.0f32] {
+        for q in [-1.0f32,1.0f32] {
+            beam(mut b,IRON,v(2.0*s,-0.26,2.0*q),v(1.67*s,8.0,1.67*q),0.26)
+            block(mut b,OCHRE,v(1.95*s,9.43,1.88*q),v(0.146,3.0,0.146))
+        }
+        beam(mut b,STEEL,v(-1.88,0.12,1.88*s),v(1.80,7.75,1.80*s),0.146)
+        beam(mut b,STEEL,v(1.88*s,0.12,-1.88),v(1.80*s,7.75,1.80),0.146)
+    }
+    block(mut b,IRON,v(0.0,7.83,0.0),v(4.32,0.37,4.26))
+    block(mut b,STEEL,v(0.0,10.94,0.0),v(4.55,0.26,4.47))
+    block(mut b,SNOW,v(0.0,11.10,0.0),v(4.61,0.14,4.53))
+    block(mut b,BULB,v(0.0,10.75,1.55),v(1.41,0.072,0.29))
+    beam(mut b,IRON,v(1.63,10.95,-1.4),v(1.63,13.3,-1.4),0.13)
+    b
+}
+
+priv fn distant_crane() -> Model {
+    let b = Model {}
+    for s in [-1.0f32,1.0f32] {
+        for q in [-1.0f32,1.0f32] {
+            beam(mut b,ORANGE,v(s*2.9,0.0,q*3.1),v(s*1.35,16.0,q*1.3),0.59)
+        }
+        block(mut b,OCHRE,v(1.15*s,16.7,-6.02),v(0.42,1.74,30.12))
+        beam(mut b,ORANGE,v(1.44*s,16.0,-2.5),v(0.35*s,24.3,1.5),0.27)
+        beam(mut b,IRON,v(1.14*s,16.1,-20.4),v(0.33*s,24.32,1.58),0.128)
+    }
+    block(mut b,IRON,v(0.0,15.46,0.0),v(6.5,0.7,6.5))
+    block(mut b,SIGNAL,v(0.0,24.45,1.5),v(0.63,0.37,0.5))
+    block(mut b,BASE,v(0.0,16.9,5.6),v(4.81,3.12,4.22))
+    b
+}
+
+priv fn distant_ladder() -> Model {
+    let b = Model {}
+    for s in [-1.0f32,1.0f32] {
+        block(mut b,OCHRE,v(s*0.466,0.565,-0.12),v(0.132,1.13,0.132))
+    }
+    for i in 1..8 {
+        block(mut b,ZINC,v(0.0,i.to_f32()*0.122,0.0),v(0.91,0.025,0.069))
+    }
+    b
+}
+
+priv fn distant_cover(reeds: bool) -> Model {
+    let b = Model {}
+    let n = bloodshot.Noise { seed: 871 }
+    for i in 0u32..18u32 {
+        let a = i.to_f32()*2.4
+        let dir = v(std.f32.sin(a),0.0,std.f32.cos(a))
+        let side = v(dir.z,0.0,-dir.x)
+        let r = n.hash1(55+i)*1.12
+        let p = dir.mul(r).add(v(0.0,-0.14,0.0))
+        let h = if reeds { 1.05f32 } else { 1.35f32 }
+        let q = p.add(dir.mul(0.33)).add(v(0.0,h+0.42*n.hash1(99+i)-r*0.35,0.0))
+        let width = if reeds { 0.39f32 } else { 0.68f32 }
+        frond(mut b,p,q,side.mul(width),if reeds { 0xB29D6Eu32 } else { 0x30504Eu32 })
+    }
+    b
+}
+
+priv fn horizon_models(mut lib: Library) {
+    append(mut lib,"fir_ridge",distant_fir(0),false)
+    append(mut lib,"silver_fir_ridge",distant_fir(1),false)
+    append(mut lib,"alpine_fir_ridge",distant_fir(2),false)
+    append(mut lib,"korean_fir_ridge",distant_fir(3),false)
+    append(mut lib,"cladding_ridge",distant_panel(false),false)
+    append(mut lib,"ceiling_ridge",distant_panel(true),false)
+    append(mut lib,"container_ridge",distant_cargo(0),false)
+    append(mut lib,"pallet_ridge",distant_cargo(1),false)
+    append(mut lib,"barrier_ridge",distant_cargo(2),false)
+    append(mut lib,"shelves_ridge",distant_cargo(3),false)
+    append(mut lib,"silo_ridge",distant_silo(),false)
+    append(mut lib,"watch_ridge",distant_tower(),false)
+    append(mut lib,"mast_ridge",distant_mast(),false)
+    append(mut lib,"dish_ridge",distant_dish(),false)
+    append(mut lib,"crane_ridge",distant_crane(),false)
+    append(mut lib,"ladder_ridge",distant_ladder(),false)
+    append(mut lib,"basalt_ridge",boulder(77,false,1),true)
+    append(mut lib,"shale_ridge",boulder(291,false,1),true)
+    append(mut lib,"floe_ridge",boulder(179,true,0),false)
+    append(mut lib,"reedbed_ridge",distant_cover(true),false)
+    append(mut lib,"juniper_ridge",distant_cover(false),false)
+}
+// A third mesh for trees occupying only a handful of pixels. Give each
+// species a distinct top and skirt count, with a dark edge under the snow.
+priv fn distant_fir(kind: u32) -> Model {
+    let b = Model {}
+    let h = match kind { 1 => 10.1f32, 2 => 11.46f32, 3 => 7.63f32, _ => 9.63f32 }
+    let r = match kind { 1 => 2.26f32, 2 => 1.76f32, 3 => 2.58f32, _ => 2.41f32 }
+    let foot = match kind { 1 => 2.04f32, 2 => 1.14f32, 3 => 1.23f32, _ => 1.26f32 }
+    let tiers = if kind == 3 { 2u32 } else if kind == 2 { 4u32 } else { 3u32 }
+    let lean = match kind { 1 => -0.21f32, 2 => 0.24f32, 3 => -0.17f32, _ => 0.09f32 }
+    let sides = 5u64
+    tube(mut b,BARK+0x5D4437,v(0.0,-1.11,0.0),v(0.0,foot+0.12,0.0),0.23,0.16,3)
+    for k in 0u32..tiers {
+        let t = k.to_f32()/tiers.to_f32()
+        let y = foot+(h-foot)*t*0.88
+        let lift = if k == tiers-1 { h-y } else { (h-foot)*1.69/tiers.to_f32() }
+        let radius = r*(1.0-0.64*t)
+        let center = v(lean*t,y,0.0)
+        let i = b.mesh.positions.len()
+        b.mesh.vertex(v(lean,y+lift,0.0),v(0.0,1.0,0.0),0.0,0.0)
+        b.paint.push(DRIFT+0xE6F3FF)
+        b.mesh.vertex(center,v(0.0,-1.0,0.0),0.0,0.0)
+        b.paint.push(CANOPY+0x254E46)
+        for j in 0..sides {
+            let a = std.f32.TAU*j.to_f32()/sides.to_f32()+t*3.48
+            let d = v(std.f32.sin(a),0.0,std.f32.cos(a))
+            let p = center.add(d.mul(radius)).add(v(0.0,0.11*std.f32.sin(2.0*a),0.0))
+            b.mesh.vertex(p,d.add(v(0.0,radius/lift,0.0)),0.0,0.0)
+            b.paint.push(DRIFT+0xE6F3FF)
+            b.mesh.vertex(p.sub(v(0.0,radius*0.18,0.0)),d.sub(v(0.0,1.0,0.0)),0.0,0.0)
+            b.paint.push(CANOPY+0x254E46)
+        }
+        for j in 0..sides {
+            let a = i+2+j*2
+            let q = i+2+((j+1)%sides)*2
+            b.mesh.triangle(a,q,i)
+            b.mesh.triangle(a+1,q+1,a)
+            b.mesh.triangle(q+1,q,a)
+            b.mesh.triangle(q+1,a+1,i+1)
+        }
+    }
+    b
+}

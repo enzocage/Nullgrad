@@ -7,7 +7,7 @@ import { Stage, weaponPieces, actorPieces, conifers } from './stage.js';
 import { uplink } from './uplink.js';
 import { Homecoming } from './village.js';
 import { weather, refuge } from './weather.js';
-const foliage=[...conifers.flatMap(name=>[name,name+'_far']),'juniper','juniper_far','reedbed','reedbed_far'];
+const foliage=[...conifers.flatMap(name=>[name,name+'_far',name+'_ridge']),'juniper','juniper_far','juniper_ridge','reedbed','reedbed_far','reedbed_ridge'];
 
 export function loadResources() {
   return Promise.all([fetchAssets(),fetchShaders()]);
@@ -71,7 +71,7 @@ export class Renderer {
     this.light=sunlight(this.atmo.sun,this.w.mission>=K.T3?430:147);
     this.sprites.program.use().v('sun',this.atmo.sun);
     this.mesh.terrain?.dispose();
-    this.ground=makeGround(game,this.w,this.w.mission>=K.T3?240:level===0?144:224);
+    this.ground=makeGround(game,this.w,this.w.mission>=K.T3?240:level===0?144:224,level);
     this.mesh.terrain=new Mesh(this.gl,this.ground);
     this.stage=new Stage(game,this.mesh,level);
     this.stage.forest=this.forest||0;

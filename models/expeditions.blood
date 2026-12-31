@@ -297,6 +297,7 @@ priv fn field_emitter() -> Model {
 }
 
 priv fn low_tide_models(mut lib: Library) {
+    horizon_models(mut lib)
     append(mut lib,"cladding",bulkhead(false,false),false)
     append(mut lib,"ceiling",bulkhead(true,false),false)
     append(mut lib,"crawl",bulkhead(false,true),false)

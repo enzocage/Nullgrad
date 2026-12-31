@@ -47,7 +47,7 @@ export async function fetchAssets() {
 
 // All surface heights come from the same Blood function used for collisions.
 // A height grid is re-used by the local map and the transient shadow decals.
-export function makeGround(sim, w, subdivisions=224) {
+export function makeGround(sim, w, subdivisions=224,level=2) {
   const n=subdivisions, row=n+1, extent=w.mission>=K.T3?K.OUTER:131, cell=extent*2/n;
   const h=new Float32Array(row*row);
   const ao=new Float32Array(row*row).fill(1);
@@ -92,7 +92,41 @@ export function makeGround(sim, w, subdivisions=224) {
   }
   const model={name:'terrain',data,indices,heights:h,cells:n,origin:[-extent,-12,-extent],size:[extent*2,78,extent*2]};
   partition(model,row,row);
+  if(w.mission>=K.T3&&level<2&&n%16===0)simplifyGround(model,level===0?.092:.043);
   return model;
+}
+
+// A two-cell patch can omit an edge midpoint only if both adjoining
+// patches reach exactly the same decision. Compare height and ambient
+// occlusion there, keep sharp ridges and contact shadows. The full height
+// samples are still available for the chart, terrain and collision tests.
+function simplifyGround(model,error){
+  const {heights:h,cells:n,tiles,data}=model,row=n+1,indices=model.indices;
+  const keep=(i,d)=>Math.abs(h[i]-.5*(h[i-d]+h[i+d]))>error||
+    Math.abs(data[16*i+6]-.5*(data[16*(i-d)+6]+data[16*(i+d)+6]))>25;
+  let at=0,tile=0;
+  const emit=(a,b,c)=>{indices[at++]=a;indices[at++]=b;indices[at++]=c;};
+  const edge=(from,mid,to,center,refine)=>{
+    if(refine){emit(from,mid,center);emit(mid,to,center);}
+    else emit(from,to,center);
+  };
+  const side=n/8;
+  for(let tz=0;tz<n;tz+=side)for(let tx=0;tx<n;tx+=side){
+    tiles[tile++].first=at;
+    for(let z=tz;z<tz+side;z+=2)for(let x=tx;x<tx+side;x+=2){
+      const a=x+z*row,b=a+2*row,c=b+2,d=a+2,i=a+row+1;
+      const left=keep(i-1,row),bottom=keep(i+row,1),right=keep(i+1,row),top=keep(i-row,1);
+      if(!left&&!bottom&&!right&&!top&&!keep(i,row-1)){
+        emit(a,b,d);emit(d,b,c);
+      }else if(!left&&!bottom&&!right&&!top&&!keep(i,row+1)){
+        emit(a,b,c);emit(a,c,d);
+      }else{
+        edge(a,i-1,b,i,left);edge(b,i+row,c,i,bottom);
+        edge(c,i+1,d,i,right);edge(d,i-row,a,i,top);
+      }
+    }
+  }
+  model.indices=indices.subarray(0,at);
 }
 
 // Group the two structured grids in contiguous tiles. The renderer can skip

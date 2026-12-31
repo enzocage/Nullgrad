@@ -28,6 +28,26 @@ export function missionCue(w){
   return t('Towers + battery','Türme + Batterie');
 }
 
+// Static orders give a district, not a live position. Only an acquired
+// tag, a local mask scan or an active transmission can supply a map pin.
+export function located(w,i){
+  const k=w.actors[i].kind;
+  const roaming=(w.mission===12||w.mission===13)&&k===K.DIRECTOR;
+  if(!roaming&&!(w.mission>=K.T3&&w.ops.rogue===i+1))return true;
+  return !!(w.actors[i].marked||w.ops.systems[i].tagged||w.tactics.transmitter===i+1||w.ops.rearguard===i+1);
+}
+
+export const searchTitle=w=>w.mission===12?t('Search west yard','Westhof absuchen'):t('Search pump bay','Pumpwerk absuchen');
+export function searchArea(w){
+  if(w.mission!==12&&w.mission!==13)return null;
+  if(w.mission===13&&!w.ops.revealed)return null;
+  for(let i=0;i<w.actor_count;i++){
+    const a=w.actors[i];
+    if(a.kind===K.DIRECTOR&&a.hp>0&&priority(w,i)&&!located(w,i))return w.site.west;
+  }
+  return null;
+}
+
 export function markerName(w,i){
   const a=w.actors[i],m=w.mission,o=w.ops;
   if(m===12&&a.kind===K.DIRECTOR&&o.systems[i].identified)return i+1===o.primary?t('Carrier · two','Träger · zwei'):t('Decoy · one','Attrappe · eins');
@@ -52,6 +72,7 @@ export function priority(w,i){
   const a=w.actors[i],o=w.ops;
   if(w.mission===12&&a.kind===K.DIRECTOR){
     if(w.actors[o.primary-1].hp<=0)return false;
+    if(o.systems[o.primary-1].identified)return i+1===o.primary;
     return !o.systems[i].identified||o.primary===i+1;
   }
   if(w.mission===12&&o.stage===1&&a.kind===K.JAMMER)return true;

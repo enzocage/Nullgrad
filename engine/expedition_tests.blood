@@ -151,10 +151,12 @@ test "the order of valve and alert changes the flooded floor while the roof stay
         if early != 0 {
             w.actors[valve].hp = 0.0
             complete(mut w,valve)
+            assert w.ops.stage == 2
         }
         sweep(mut w,w.site.west,0)
         response(mut w,0.05)
         assert w.ops.revealed == 1 && w.ops.diverted == 1 && w.ops.systems[controller].dormant == 0
+        assert w.ops.stage == (if early != 0 { 3u32 } else { 2u32 })
         assert w.ops.hazard == (if early != 0 { 0u32 } else { 1u32 })
         w.player.pos = plus(w.site.east,point(0.0,1.64,0.0))
         for k in 0..63 { hazards(mut w,0.05) }

@@ -1,4 +1,4 @@
-import {priority,markerName,linkTarget} from './objectives.js';
+import {priority,markerName,linkTarget,located,searchArea,searchTitle} from './objectives.js';
 import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
 import { isUse, isWalker } from './content.js';
@@ -14,6 +14,8 @@ const atExit=w=>w.mission&&gap(w.path.pin,w.extract)<.1;
 export function pinLabel(w){
   if(!w.path.count)return tr("Waypoint","Wegpunkt");
   if(atExit(w))return tr("Extraction","Abholung");
+  const search=searchArea(w);
+  if(!w.path.link&&search&&gap(w.path.pin,search)<.1)return searchTitle(w);
   const a=w.actors[w.path.link-1];
   return a?markerName(w,w.path.link-1):tr("Waypoint","Wegpunkt");
 }
@@ -22,9 +24,11 @@ export function pinLabel(w){
 // The remembered pin is fixed, even if a patrol later passes behind cover.
 export function destinations(w){
   const list=[];
+  const search=searchArea(w);
+  if(search)list.push({pos:search,link:0,rank:w.ops.stage===1?1:0});
   for(let i=0;i<w.actor_count;i++){
     const a=w.actors[i];
-    if(a.hp<=0||w.ops?.systems[i].dormant)continue;
+    if(a.hp<=0||w.ops?.systems[i].dormant||!located(w,i))continue;
     const main=priority(w,i);
     if(main||isUse(a.kind)||linkTarget(w,i)||w.picked&&w.ops?.rogue===i+1){
       let rank=main?0:1;
@@ -58,7 +62,7 @@ export function chartTap(w,u,v,width,view){
 export function cyclePin(w,step=1){
   const list=destinations(w);
   if(!list.length)return null;
-  const j=w.path.count?list.findIndex(a=>a.link===w.path.link&&(w.path.link||atExit(w))):-1;
+  const j=w.path.count?list.findIndex(a=>a.link===w.path.link&&(w.path.link||gap(w.path.pin,a.pos)<.1)):-1;
   return list[j<0?(step<0?list.length-1:0):(j+step+list.length)%list.length];
 }
 const x=v=>originX+v*scale;
@@ -387,9 +391,18 @@ export function drawMap(canvas,w,ground,game) {
     symbol(w.extract,K.EXIT,1.3);
     c.globalAlpha=1;
   }
+  const search=searchArea(w);
+  if(search){
+    ring(c,search,scale*50,gold,true);
+    c.save();c.translate(x(search.x),y(search.z));
+    c.fillStyle=ink;c.strokeStyle=gold;c.lineWidth=3.5;
+    c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.fill();c.stroke();
+    c.textAlign='center';c.textBaseline='middle';c.font='700 25px Line';
+    c.fillStyle=gold;c.fillText('?',0,-1);c.restore();
+  }
   for(let j=0;j<w.actor_count;j++){
     const a=w.actors[j];
-    if(a.hp<=0||w.ops?.systems[j].dormant)continue;
+    if(a.hp<=0||w.ops?.systems[j].dormant||!located(w,j))continue;
     const observed=a.marked>0||w.ops?.systems[j].tagged>0;
     if(observed&&w.ops?.perks&K.PREDICT&&w.ops.systems[j].age>0){
       const last=w.ops.systems[j].trail;

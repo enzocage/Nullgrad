@@ -4,8 +4,8 @@ import {Expedition} from './expedition.mjs';
 import {fresh} from './pilot.mjs';
 import {K} from '../web/host/layout.js';
 import {Interruption} from '../web/host/interruption.js';
-import {chartTap,destinations} from '../web/ui/map.js';
-import {priority,markerName} from '../web/ui/objectives.js';
+import {chartTap,destinations,cyclePin,pinLabel} from '../web/ui/map.js';
+import {priority,markerName,located,searchArea} from '../web/ui/objectives.js';
 
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const memory=()=>({getItem(){return this.value;},setItem(_,data){this.value=data;}});
@@ -87,6 +87,44 @@ test('Two unnamed directors share priority, the live carrier changes, and recove
     assert.equal(game.world.ops.systems[a.o.checkpoint-1].identified,1);
   }
   assert.equal(roles.size,2);
+});
+
+test('A search area survives jamming without a moving pin or identity leak',()=>{
+  const a=new Expedition(12);
+  const w=a.w,real=a.o.primary-1;
+  const maps=()=>destinations(w);
+  const twins=()=>maps().filter(q=>q.link&&w.actors[q.link-1].kind===K.DIRECTOR);
+  assert.equal(w.ops.disrupted,1);
+  assert.equal(twins().length,0);
+  assert.ok(!located(w,real));
+  const area=searchArea(w);
+  assert.equal(area,w.site.west);
+  const pin=maps().find(e=>e.pos===area);
+  assert.ok(pin&&!pin.link&&a.sim.waypoint(area.x,area.z,0));
+  assert.equal(pinLabel(w),'Search west yard');
+  assert.ok(cyclePin(w).pos!==pin.pos);
+  const moved=w.actors[real];
+  const before={x:moved.pos.x,z:moved.pos.z};
+  a.wait(4);
+  assert.ok(gap(before,moved.pos)>1&&gap(w.path.pin,area)<.1);
+  assert.equal(twins().length,0);
+  // A local, short-lived scan can show an anonymous twin even when the
+  // longer radio mark is jammed. Render both possible seeds identically.
+  const mask={tagged:1,identified:0};
+  const systems=w.ops.systems.slice();
+  systems[real]=mask;
+  const snapshot={mission:12,player:w.player,site:w.site,actors:w.actors,actor_count:w.actor_count,
+    ops:{systems,rogue:a.o.rogue,primary:a.o.primary,stage:a.o.stage},tactics:w.tactics,picked:1};
+  const tracked=()=>destinations(snapshot).filter(q=>q.link&&w.actors[q.link-1].kind===K.DIRECTOR);
+  assert.equal(tracked().length,1);
+  assert.equal(tracked()[0].link,real+1);
+  assert.ok(searchArea(snapshot));
+  mask.identified=1;
+  assert.equal(searchArea(snapshot),null);
+  mask.tagged=0;
+  assert.equal(tracked().length,0);
+  assert.ok(searchArea(snapshot));
+  assert.ok(!destinations(snapshot).some(q=>q.link===a.o.rogue));
 });
 
 test('A tap on the ship plots a land approach, a second tap clears it',()=>{

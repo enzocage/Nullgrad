@@ -28,7 +28,7 @@ priv fn draw_controller(mut w: World, loud: bool) {
         emit(mut w,EXPOSED,a.pos,VALVE,0.0)
     }
     transmit(mut w,CALL_OPEN)
-    phase_change(mut w,2)
+    phase_change(mut w,if w.done > 0 { 3u32 } else { 2u32 })
 }
 
 priv fn read_service(mut w: World, i: u64) {
@@ -101,7 +101,7 @@ priv fn advance_tide(mut w: World, i: u64) {
     if w.done == w.ops.required {
         phase_change(mut w,4)
         w.ops.vigilant = 55.0
-    } else if w.mission == 13 && w.ops.revealed == 0 { phase_change(mut w,1) }
+    } else if w.mission == 13 && w.ops.revealed == 0 { phase_change(mut w,2) }
     else if w.mission == 15 && w.done == 1 { phase_change(mut w,2) }
     else { phase_change(mut w,3) }
 }

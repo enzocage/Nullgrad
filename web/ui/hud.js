@@ -1,4 +1,4 @@
-import {missionCue,markerName,priority,stageLabel,linkTarget} from './objectives.js';
+import {missionCue,markerName,priority,stageLabel,linkTarget,located,searchArea,searchTitle} from './objectives.js';
 import { commands, prompt, payloadName } from './gear.js';
 import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
@@ -378,6 +378,10 @@ export class Hud {
     this.markers.length=0;
     this.progress=0;
     this.intent='';
+    const area=searchArea(w);
+    if(area&&distance(w.player.pos,area)>52){
+      this.marker(cam,area,K.DIRECTOR,3,0,true,false,scope,r,searchTitle(w),'#ffce78');
+    }
     if(this.exit){
       this.marker(cam,w.extract,K.EXIT,2.4,1,true,true,scope,r,tr("Extraction","Abholung"));
       if(w.extracted>0){this.progress=w.extracted;this.intent=tr("Extraction","Abholung");}
@@ -400,7 +404,7 @@ export class Hud {
       if(w.mission>=K.T3){
         if(!goal&&!marked&&!tx&&!node&&d>48)continue;
         if(k===K.TERMINAL&&w.done+1<w.total&&d>25)continue;
-        if(k===K.DIRECTOR&&w.mission===12&&!w.ops.revealed&&!marked&&d>104)continue;
+        if(!located(w,i)&&!(a.visible&&d<80))continue;
         if(k===K.LADDER&&w.ops.perched&&Math.abs(a.pos.y+a.route-p.pos.y)>3.0)continue;
       }
       const color=tx?red:bounty?'#e7c56e':markerColor(k);

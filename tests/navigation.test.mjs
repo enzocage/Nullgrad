@@ -2,7 +2,8 @@ import test from 'node:test';
 import {strict as assert} from 'node:assert';
 import {fresh} from './pilot.mjs';
 import {K} from '../web/host/layout.js';
-import {chartTap,destinations,cyclePin,pinLabel} from '../web/ui/map.js';
+import {ChartView} from '../web/ui/chart.js';
+import {chartPoint,chartTap,destinations,cyclePin,pinLabel,patrolPaths} from '../web/ui/map.js';
 
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const tap=(w,p,width)=>chartTap(w,.5+p.x*3.08/700,.5+(p.z+5)*3.08/700,width);
@@ -74,4 +75,25 @@ test('A marked position remains fixed while a target is moving',()=>{
   assert.ok(gap(w.path.pin,a.pos)>1);
   assert.equal(gap(w.path.pin,{x,z}),0);
   assert.equal(game.begin(3).path.count,0);
+});
+test('T3 pinch keeps its anchor, pans within the coastline and maps taps to the highlighted POI',()=>{
+  const game=fresh(),w=game.begin(12),view=new ChartView();
+  const finger=[.39,.65],end=[.56,.36];
+  const anchor=view.world(...finger);
+  view.transform(finger,end,3.8);
+  assert.deepEqual(view.world(...end),anchor);
+  assert.equal(view.zoom,3.8);
+  view.transform([.4,.4],[.97,.91],8);
+  assert.equal(view.zoom,7);
+  assert.ok(view.world(0,0).every(v=>v>=0));
+  for(const entry of destinations(w)){
+    const pt=chartPoint(w,entry.pos);
+    view.focus(pt[0],pt[1],5);
+    const u=.5+(pt[0]-view.x)*view.zoom,v=.5+(pt[1]-view.y)*view.zoom;
+    const touch=chartTap(w,u,v,201,view);
+    assert.equal(touch.link,entry.link);
+  }
+  assert.deepEqual(patrolPaths(w),[]);
+  view.focus(0,0,1);
+  assert.deepEqual(view.world(0,0),[0,0]);
 });

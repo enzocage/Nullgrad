@@ -23,7 +23,7 @@ const perks=()=>[
   [t('Snow suit','Schneetarnung'),t('Reduces visible silhouette by 17%.','17 % weniger sichtbar.')],
   [t('Soft soles','Leise Sohlen'),t('Cuts footstep radius by 32%.','32 % geringerer Trittschallradius.')],
   [t('Tracker','Verfolger'),t('Tags last 88 s instead of 28 s.','Markierungen halten 88 statt 28 s.')],
-  [t('Path analysis','Weganalyse'),t('Shows recent patrol movement on the map.','Zeigt letzte Bewegungen markierter Patrouillen auf der Karte.')],
+  [t('Path analysis','Weganalyse'),t('Shows movement and T3 patrol routes for tagged units.','Zeigt Bewegungen und T3-Routen markierter Patrouillen.')],
   [t('Wide scan','Breitenscan'),t('Extends the local scan to 38 m.','Erhöht den lokalen Scanradius auf 38 m.')],
   [t('Stabilizer','Stabilisator'),t('Reduces recoil when off the bipod.','Weniger Rückstoß ohne Zweibein.')],
 ];

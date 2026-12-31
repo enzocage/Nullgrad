@@ -210,7 +210,7 @@ const touch=[
   ['Tap ammo','Reload. Tap the weapon name to switch to your pistol.'],
   ['Thermal and Echo','Toggle thermal vision or place a sound decoy at your aim point.'],
   ['Jam','Cut CROWN Link for 6 s. Costs 60% thermal power.'],
-  ['Mission name','Pause and open the map.'],
+  ['Mission name','Map and pause. On T3, pinch to zoom, drag to pan, tap to plot a route.'],
 ];
 const keyboard=[
   ['E · N','Use the nearest object, climb, drag or hack. N transfers between safe pads.'],
@@ -229,7 +229,7 @@ const keyboard=[
   ['C · R · Q','Crouch, reload or switch weapons.'],
   ['T · G','Toggle thermal vision or deploy an Echo.'],
   ['X','Jam CROWN Link for 6 s. Costs 60% thermal power.'],
-  ['M · Esc','Pause and open the map.'],
+  ['M · Esc','Map and pause. On T3, scroll to zoom, drag to pan. C on the map locates Enzo.'],
 ];
 const beruehrung=[
   ['Kit','Spezialmunition, Ausrüstung und Optik im Rucksack. Mit zwei Fingern zoomen.'],
@@ -244,7 +244,7 @@ const beruehrung=[
   ['Munition antippen','Nachladen. Für die Pistole auf den Waffennamen tippen.'],
   ['Stören','CROWN Link 6 s stören. Kostet 60 % des Wärmebildakkus.'],
   ['Wärme und Echo','Wärmebild einblenden oder eine Geräuschquelle am Ziel platzieren.'],
-  ['Auftragsname','Karte und Pause öffnen.'],
+  ['Auftragsname','Karte und Pause. In T3 mit zwei Fingern zoomen, ziehen und per Tipp eine Route setzen.'],
 ];
 const tastatur=[
   ['E · N','Benutzen, klettern, ziehen oder hacken. Mit N zwischen gesicherten Punkten wechseln.'],
@@ -263,7 +263,7 @@ const tastatur=[
   ['C · R · Q','Hocken, nachladen, Waffe wechseln.'],
   ['X','CROWN Link 6 s stören. Kostet 60 % des Wärmebildakkus.'],
   ['T · G','Wärmebild einblenden oder Echo auslösen.'],
-  ['M · Esc','Karte und Pause öffnen.'],
+  ['M · Esc','Karte und Pause. In T3 per Mausrad zoomen und ziehen. C zentriert die Karte auf Enzo.'],
 ];
 
 

@@ -538,3 +538,20 @@ button[data-act=offline].stored{color:var(--mint)}
   .utility .from-pad{min-width:42px;padding:0}
   .buttons .from-pad{font-size:14px}
 }
+.map-frame{position:relative;display:flex;align-items:center;justify-content:center;flex:none}
+.map-frame:has(.map-tools) #chart{touch-action:none}
+.map-frame #chart.zoomed{cursor:grab}
+.map-frame #chart.zoomed:active{cursor:grabbing}
+.map-tools{position:absolute;display:flex;flex-direction:column;right:calc(100% + 6px);bottom:0;gap:2px}
+.map-tools button{border:1px solid var(--line);background:#0b1c28ee;width:clamp(35px,4.7vh,54px);height:clamp(36px,5.1vh,56px);font:600 clamp(21px,3.2vh,30px) var(--text)}
+.map-tools button:disabled{color:#738592}
+.map-tools button:not(:disabled):hover{background:#1b3847;color:var(--mint)}
+.map-tools output{font:500 clamp(11px,1.44vh,15px) var(--mono)}
+@media(orientation:portrait),(max-aspect-ratio:11/10){
+  .map-frame:has(.map-tools) #chart{max-width:calc(100vw - 120px)}
+  .map-tools{right:calc(100% + 7px)}
+}
+@media (orientation:landscape) and (max-width:735px){
+  .paused .map-frame:has(.map-tools) #chart{max-width:34vw}
+  .map-tools{right:calc(100% + 3px)}
+}

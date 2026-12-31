@@ -26,18 +26,29 @@ try{
     return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown';
   });
   console.log({level,samples,width,height,gpu});
-  for(const name of ['ridge','scope','night','village']){
+  for(const name of ['ridge','scope','night','village','switchyard','channel','ship']){
     const result=await page.evaluate(({name,samples,width,height})=>{
       const {r,gl,sim,K}=globalThis.preview;
-      const village=name==='village',ads=name==='scope';
+      const village=name==='village',ads=name==='scope'||name==='ship';
       if(village)r.village();
       else {
-        sim.begin(name==='night'?4:1);
+        sim.begin(({night:4,switchyard:12,channel:15,ship:15})[name]||1);
         r.mount(sim);
         if(ads){sim.step(.016,0,0,0,0,K.ADS);r.zoomFraction=1;}
       }
-      const dt=[],v=new Uint8Array(4);
+      const dt=[],v=new Uint8Array(4),costs=new Map();
+      for(const [key,m] of Object.entries(r.mesh)){
+        if(!m||m.profile)continue;
+        m.profile=m.draw;
+        m.draw=function(...args){
+          const cost=this.profile(...args);
+          r.costs?.set(key,cost+(r.costs.get(key)||0));
+          return cost;
+        };
+      }
+      r.costs=costs;
       for(let j=0;j<samples+2;j++){
+        costs.clear();
         const start=performance.now();
         if(village)r.endFrame(2+j*.061);
         else {sim.step(.025,ads?.0003:.004);r.draw(.025,null,true);}
@@ -45,8 +56,10 @@ try{
         if(j>=2)dt.push(Math.round(performance.now()-start));
       }
       const err=gl.getError(),median=dt.slice().sort((a,b)=>a-b)[samples>>1];
-      return {median,dt,err,...r.stats};
+      return {median,dt,err,...r.stats,costs:[...costs.entries()].sort((a,b)=>b[1]-a[1])};
     },{name,samples,width,height});
-    console.log(name,JSON.stringify(result));assert.equal(result.err,0);
+    const {costs,...stats}=result;
+    console.log(name,JSON.stringify(stats));assert.equal(result.err,0);
+    if(process.argv.includes('--costs'))console.log(name,costs.map(([k,n])=>k+'='+n).join(' '));
   }
 }finally{await browser.close();}

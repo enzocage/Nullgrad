@@ -5,14 +5,18 @@ import {targetName} from './content.js';
 export function missionCue(w){
   const o=w.ops,m=w.mission,s=o.stage;
   if(s===5)return t('Reach extraction','Abholung erreichen');
-  if(s===4)return o.perched?t('Access roof terminal','Dachterminal nutzen'):t('Climb the north hall','Aufs Norddach');
+  if(s===4){
+    const deck=o.perched?w.props[o.perched-1]:null;
+    const here=deck&&Math.hypot(deck.pos.x-w.site.north.x,deck.pos.z-w.site.north.z)<16;
+    return here?t('Access roof terminal','Dachterminal nutzen'):t('Climb the north hall','Aufs Norddach');
+  }
   if(m===12){
-    if(s===1)return t('Trace the twin signal','Zwillingssignal orten');
+    if(s===1)return t('Jammer or service panel','Störsender oder Konsole');
     if(w.done===1)return w.actors[o.primary-1].hp>0?t('Find the double flash','Doppelblitz finden'):t('Enter the east lab','Ins Ostlabor');
     return t('West twins + east code','Zwillinge + Ostcode');
   }
   if(m===13){
-    if(!o.revealed)return t('Release controller','Steuerung freigeben');
+    if(!o.revealed)return w.done?t('Release controller','Steuerung freigeben'):t('Panel or east valve','Konsole oder Ostventil');
     if(w.done===1)return w.actors[o.primary-1].hp>0?t('Intercept controller','Steuerung abfangen'):t('Close east valve','Ostventil schließen');
     return t('Valve + controller','Ventil + Steuerung');
   }
@@ -43,7 +47,17 @@ export function priority(w,i){
     if(w.actors[o.primary-1].hp<=0)return false;
     return !o.systems[i].identified||o.primary===i+1;
   }
-  if(w.mission===13&&!o.revealed&&a.kind===K.SERVICE)return true;
+  if(w.mission===12&&o.stage===1&&a.kind===K.JAMMER)return true;
+  if((w.mission===13&&!o.revealed||w.mission===12&&o.stage===1)&&a.kind===K.SERVICE){
+    // Highlight the nearest panel only. All three are usable.
+    const distance=b=>Math.hypot(b.pos.x-w.player.pos.x,b.pos.z-w.player.pos.z);
+    const d=distance(a);
+    for(let j=0;j<w.actor_count;j++){
+      const b=w.actors[j];
+      if(b.kind===K.SERVICE&&b.hp>0&&distance(b)<d)return false;
+    }
+    return true;
+  }
   return !!a.goal;
 }
 

@@ -3,11 +3,11 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const {chromium}=createRequire(import.meta.url)('playwright');
+const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const host=process.env.QA_HOST||'http://127.0.0.1:3000/';
 const folder='target/qa/';
 fs.mkdirSync(folder,{recursive:true});
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',headless:true,
+const browser=process.env.WEBKIT?await webkit.launch({headless:true,executablePath:process.env.WEBKIT}):await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',headless:true,
   args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
 const modes=process.argv.slice(2);
 const sizes=modes.filter(s=>/^\d+x\d+$/.test(s)).map(s=>s.split('x').map(Number));
@@ -59,6 +59,16 @@ try {
     else await page.mouse.click(x,y);
     await page.locator('.route-key.placed').waitFor();
     await snap('tide-route');
+    const chartTools=await page.locator('.map-tools').boundingBox();
+    assert.ok(chartTools.x>=0&&chartTools.y>=0&&chartTools.y+chartTools.height<=height);
+    const out=page.locator('.map-tools output');
+    await press(page.locator('[data-zoom="in"]'));assert.equal(await out.textContent(),'2×');
+    await press(page.locator('[data-zoom="center"]'));assert.equal(await out.textContent(),'3×');
+    await snap('tide-close');
+    await page.mouse.move(b.x+b.width*.42,b.y+b.height*.41);
+    await page.mouse.down();await page.mouse.move(b.x+b.width*.62,b.y+b.height*.69,{steps:5});await page.mouse.up();
+    assert.ok(await page.locator('.route-key.placed').count());
+    await press(page.locator('[data-zoom="reset"]'));assert.equal(await out.textContent(),'1×');
     const snapshot=()=>page.evaluate(async()=>{
       const {Interruption}=await import('./host/interruption.js');
       const {world:w}=new Interruption().read();

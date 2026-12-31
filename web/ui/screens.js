@@ -308,7 +308,15 @@ export function pause(profile,w,mark,saved){
         </nav>
       </div>
       <div class="map-area">
+        <div class="map-frame">
         <canvas id="chart" role="button" tabindex="0" aria-label="${tr("Set waypoint","Wegpunkt setzen")}" title="${tr("Tap the map to set or remove a waypoint","Karte antippen, um ein Ziel zu setzen oder zu entfernen")}"></canvas>
+        ${m>=K.T3?`<div class="map-tools" role="group" aria-label="${tr("Map zoom","Kartenzoom")}">
+          <button data-zoom="in" aria-label="${tr("Zoom in","Vergrößern")}">+</button>
+          <button data-zoom="out" aria-label="${tr("Zoom out","Verkleinern")}">−</button>
+          <button data-zoom="center" aria-label="${tr("Locate player","Eigene Position")}">${i('target')}</button>
+          <button data-zoom="reset" aria-label="${tr("Show full map","Ganze Karte")}"><output>1×</output></button>
+        </div>`:''}
+        </div>
         <div class="map-key">
           <div class="rail-title">${tr("Tactical map","Lagekarte")}</div>
           <div><b class="triangle"></b>Position</div>

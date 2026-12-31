@@ -13,7 +13,8 @@ import { clamp } from './view/math.js';
 import { Recorder,Flight,duration,strikeAt } from './view/flight.js';
 import { robots, localize } from './ui/content.js';
 import { Hud } from './ui/hud.js';
-import { drawMap, chartTap, cyclePin } from './ui/map.js';
+import { mountChart } from './ui/chart.js';
+import { drawMap, chartTap, cyclePin, chartPoint } from './ui/map.js';
 import * as screens from './ui/screens.js';
 
 const byId=id=>document.getElementById(id);
@@ -53,7 +54,7 @@ class Game {
     panel.addEventListener('click',e=>{
       if(e.target.id==='chart'&&this.screen==='pause'){
         const {x,y,width,height}=e.target.getBoundingClientRect();
-        this.placePin(chartTap(this.w,(e.clientX-x)/width,(e.clientY-y)/height,width));
+        this.placePin(chartTap(this.w,(e.clientX-x)/width,(e.clientY-y)/height,width,e.target.chartView));
         return;
       }
       const button=e.target.closest('button[data-act]');
@@ -178,7 +179,11 @@ class Game {
     }
     if(name==='settings')this.offline.refresh();
     if(name==='armory'||name==='robots')this.catalog().catch(error=>this.fail(error));
-    if(name==='pause')drawMap(byId('chart'),this.w,this.renderer.ground,this.game);
+    if(name==='pause'){
+      const chart=byId('chart'),redraw=()=>drawMap(chart,this.w,this.renderer.ground,this.game);
+      if(this.w.mission>=K.T3)mountChart(chart,chartPoint(this.w,this.w.player.pos),redraw);
+      else redraw();
+    }
     if(!playing&&name!=='loading')panel.scrollTop=0;
   }
   caption(line,id,t){

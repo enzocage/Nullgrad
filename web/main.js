@@ -118,6 +118,7 @@ class Game {
         this.renderer=new Renderer(scene,this.resources,this.level());
         if(this.inMatch){
           this.renderer.reduced=this.o.reduced;
+          this.renderer.forest=this.o.forest;
           this.renderer.mount(this.game);
           this.renderer.zoomFraction=this.w.player.scoped;
           this.resize();
@@ -459,6 +460,7 @@ class Game {
         this.w=this.game.step(.001);
       }
       const r=this.renderer;
+      r.forest=this.o.forest;
       r.level=this.level(); r.scale=1;
       r.reduced=this.o.reduced;
       r.resize(window.innerWidth,window.innerHeight);
@@ -498,7 +500,8 @@ class Game {
     if(this.screen!=='pause'||this.confirming||this.lost)return;
     const r=this.renderer;
     r.reduced=this.o.reduced;
-    if(this.level()!==r.level){
+    if(this.level()!==r.level||r.forest!==this.o.forest){
+      r.forest=this.o.forest;
       r.scale=1;
       r.mount(this.game,this.level());
       r.zoomFraction=this.w.player.scoped;
@@ -648,6 +651,7 @@ class Game {
       r.level=this.level();
       r.scale=Math.min(1,r.scale);
       r.resize(window.innerWidth,window.innerHeight);
+      r.forest=this.o.forest;
       r.village();
       this.show('film');
       r.endFrame(0);

@@ -63,6 +63,7 @@ void main(){
         surface=3;
         color=vec3(.09,.96,.72);
     }
+    if(surface==27||surface==28) p.x+=sin(time*.61+p.z*.1+p.x*.15)*min(.045,max(0.,local.y)*.0042);
     if(surface==8) p.x+=sin(time*1.35+p.z*0.39+p.x*0.26)*min(0.067,local.y*0.006)*auxiliary.y;
     if(model[2].w==3.){
         // Near-camera sprays part around a crawling operator.

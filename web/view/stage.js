@@ -1,6 +1,8 @@
 import { K } from '../host/layout.js';
 import { mul,compose,transform,translate,pose,rotateY,rotateX,rotateZ,clamp,TAU } from './math.js';
 
+export const conifers=['fir','silver_fir','alpine_fir','korean_fir'];
+export const species=(setting,x,z)=>conifers[setting?setting-1:Math.abs(Math.floor(x*41.7+z*13.9))%4];
 const props=[null,'station','hangar','pallet','container','watch','mast','dish','wall','truck',
   'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump','sled',
   'skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','spillway','juniper','reedbed'];
@@ -21,9 +23,10 @@ export function randomStream(seed) {
 export class Stage {
   constructor(game,meshes,level){
     if(game instanceof Stage){
-      for(const k of ['mesh','objects','loose','lamps','level','weather'])this[k]=game[k];
+      for(const k of ['mesh','objects','loose','lamps','level','weather','forest'])this[k]=game[k];
       return;
     }
+    this.forest=0;
     this.game=game;
     this.w=game.world;
     this.mesh=meshes;
@@ -121,7 +124,8 @@ export class Stage {
       let name=obj.name;
       if(k===K.FIR) {
         const far=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
-        if(shadow||far>(this.level===0?550:this.level===1?1500:3000)*Math.min(3.2,.53/cam.tan)) name='fir_far';
+        name=species(this.forest,x,z);
+        if(shadow||far>[1250,3500,7700][this.level]*Math.min(8,.53/cam.tan))name+='_far';
       }
       if(k===K.BRUSH||k===K.REEDS){
         const d=(x-cam.eye[0])**2+(z-cam.eye[2])**2;

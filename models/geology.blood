@@ -82,45 +82,6 @@ priv fn frond(mut b: Model, p: bloodshot.V3, q: bloodshot.V3, span: bloodshot.V3
     tint(mut b,NEEDLES+color)
 }
 
-priv fn spruce(seed: u32, low: bool) -> Model {
-    let b = Model {}
-    let n = bloodshot.Noise { seed }
-    let trunk = 8.6f32+n.hash1(9)*1.5
-    tube(mut b,BARK+0x544235,v(0.0,-0.86,0.0),v(0.0,trunk,0.0),0.205,0.019,if low { 5u64 } else { 9u64 })
-    let rings = if low { 8u64 } else { 14u64 }
-    for j in 0..rings {
-        let fraction = j.to_f32()/rings.to_f32()
-        let arms = if low { 4u64 } else { 7u64-(j/5) }
-        let base = 1.36+fraction*(trunk-1.36)
-        for k in 0..arms {
-            let key = (k+j*41).to_u32()
-            let angle = k.to_f32()/arms.to_f32()*std.f32.TAU+2.403*j.to_f32()+n.hash1(key)*0.45
-            let sn = std.f32.sin(angle)
-            let cs = std.f32.cos(angle)
-            let reach = (1.0-fraction*0.90)*(1.56+0.60*n.hash1(key+2000))
-            let p = v(0.0,base+0.34*n.hash1(key+900),0.0)
-            let q = p.add(v(sn*reach,reach*(fraction*1.1-0.48-n.hash1(key+600)*0.29),cs*reach))
-            let fan = v(cs,0.0,-sn).mul(reach*(if low { 0.81f32 } else { 0.52f32 }))
-            let col = if k%2 == 0 { 0x425751u32 } else { 0x3A5349u32 }
-            frond(mut b,p,q,fan.add(v(0.0,0.14*reach,0.0)),col)
-            if !low {
-                let half = q.sub(p).mul(0.58)
-                if fraction < 0.52 && k%2 == 0 {
-                    beam(mut b,BARK+0x58473B,p,p.add(half),0.055)
-                }
-                frond(mut b,p,q.add(v(0.0,-0.07,0.0)),v(0.0,reach*0.39,0.0),col)
-                for s in [-1.0f32,1.0f32] {
-                    let end = p.add(half).add(fan.mul(s*0.96)).add(v(0.0,-0.29*reach,0.0))
-                    frond(mut b,p.lerp(q,0.22),end,v(cs,0.44*s,-sn).mul(reach*0.20),0x38524E)
-                }
-            } else {
-                frond(mut b,p,q,v(0.0,reach*0.60,0.0),col)
-            }
-        }
-    }
-    b
-}
-
 priv fn tussock() -> Model {
     let b = Model {}
     let n = bloodshot.Noise { seed: 415 }
@@ -158,8 +119,7 @@ priv fn landscape(mut lib: Library) {
     append(mut lib,"shale",boulder(291,false,2),true)
     append(mut lib,"pebble",boulder(731,false,1),false)
     append(mut lib,"floe",boulder(179,true,1),false)
-    append(mut lib,"fir",spruce(1643,false),false)
-    append(mut lib,"fir_far",spruce(1643,true),false)
+    conifers(mut lib)
     append(mut lib,"stump",rock_stump(),true)
     append(mut lib,"grass",tussock(),false)
     append(mut lib,"juniper",juniper(false),false)

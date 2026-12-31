@@ -1,0 +1,96 @@
+/// Folded snow over a dark, scalloped skirt of needles. Each ring
+/// is rotated around the same stem, with a different windward side.
+/// Opaque silhouettes even on the lowest mobile preset. No billboards.
+namespace bloodshot.arctic
+
+priv const DRIFT: u32 = 0x1B000000
+priv const CANOPY: u32 = 0x1C000000
+
+priv fn skirt(mut b: Model, middle: bloodshot.V3, radius: f32, lift: f32, sweep: f32,
+    sides: u64, angle: f32, seed: u32, far: bool) {
+    let n = bloodshot.Noise { seed }
+    let snow = DRIFT+0xE6F3FF
+    let fir = if seed%3 == 0 { CANOPY+0x34615C } else { CANOPY+0x255354 }
+    let count = if far { 3u64 } else { 4u64 }
+    let tip = b.mesh.positions.len()
+    let peak = middle.add(v(0.0,lift,0.0))
+    b.mesh.vertex(peak,v(0.0,1.0,0.0),0.0,0.0)
+    b.paint.push(snow)
+    b.mesh.vertex(middle,v(0.0,-1.0,0.0),0.0,0.0)
+    b.paint.push(fir)
+    let offset = tip+2
+    for j in 0..sides {
+        let k = j.to_u32()
+        let a = angle+std.f32.TAU*(j.to_f32()+0.22*n.hash1(k))/sides.to_f32()
+        let forward = v(std.f32.sin(a),0.0,std.f32.cos(a))
+        let fringe = if j%2 == 0 { 1.0f32 } else { 0.0f32 }
+        let reach = radius*(0.78+0.12*n.hash1(k+90)+0.15*fringe)
+        let bend = sweep*(0.47-fringe)*radius
+        let lip = bend+radius*(n.hash1(k+75)*0.22-0.09)
+        let sag = radius*(0.13+0.095*n.hash1(k+314))
+        let drift = radius*(0.14+0.12*n.hash1(k+571))
+        let down = v(0.0,-1.0,0.0)
+        let rim = middle.add(forward.mul(reach)).add(v(0.0,lip,0.0))
+        let side = v(forward.z,0.0,-forward.x)
+        let upper = forward.add(v(0.0,radius/lift,0.0)).unit()
+        if !far {
+            b.mesh.vertex(rim.sub(forward.mul(0.123*reach)).add(v(0.0,drift,0.0)),upper,0.0,0.0)
+            b.paint.push(snow)
+        }
+        b.mesh.vertex(rim.add(side.mul(0.035*radius)),forward,0.0,0.0)
+        b.paint.push(snow)
+        b.mesh.vertex(rim.sub(forward.mul(0.13*reach)).add(down.mul(0.24*sag)),forward.add(down).unit(),0.0,0.0)
+        b.paint.push(fir)
+        b.mesh.vertex(rim.add(forward.mul(0.035*reach)).add(down.mul(sag)),forward.add(down).unit(),0.0,0.0)
+        b.paint.push(fir)
+    }
+    for j in 0..sides {
+        let left = offset+j*count
+        let right = offset+((j+1)%sides)*count
+        b.mesh.triangle(left,right,tip)
+        for k in 1..count {
+            let a = left+k
+            let d = right+k
+            b.mesh.triangle(a,d,a-1)
+            b.mesh.triangle(d,d-1,a-1)
+        }
+        b.mesh.triangle(right+count-1,left+count-1,tip+1)
+    }
+}
+
+priv fn winter_tree(species: u32, far: bool) -> Model {
+    let b = Model {}
+    let n = bloodshot.Noise { seed: 3871+species*9944 }
+    // Nordmann fir, silver fir, subalpine fir and Korean fir.
+    let top = match species { 1 => 10.1f32, 2 => 11.46f32, 3 => 7.63f32, _ => 9.63f32 }
+    let width = match species { 1 => 2.26f32, 2 => 1.76f32, 3 => 2.58f32, _ => 2.41f32 }
+    let first = match species { 1 => 2.04f32, 2 => 1.14f32, 3 => 1.23f32, _ => 1.26f32 }
+    let tiers = match species { 1 => 5u32, 2 => 6u32, 3 => 3u32, _ => 4u32 }
+    let spread = match species { 1 => 0.34f32, 2 => 0.51f32, 3 => 0.16f32, _ => 0.23f32 }
+    let lean = match species { 1 => -0.21f32, 2 => 0.24f32, 3 => -0.17f32, _ => 0.09f32 }
+    let sides = if far { 5u64 } else if species == 2 { 6u64 } else if species == 3 { 10u64 } else { 8u64 }
+    let core = v(lean,top-1.6,0.0)
+    tube(mut b,BARK+0x5D4437,v(0.0,-1.11,0.0),core,0.242,0.041,if far { 4u64 } else { 6u64 })
+    for j in 0u32..tiers {
+        let t = j.to_f32()/tiers.to_f32()
+        let stage = j.to_f32()/(tiers-1).to_f32()
+        let h = first+(top-first)*t*0.91
+        let r = width*(1.0-stage*(if species == 3 { 0.49f32 } else if species == 2 { 0.62f32 } else { 0.58f32 }))
+        let y = if j == tiers-1 { top-h } else { (top-first)/tiers.to_f32()*(1.88+n.hash1(j+17)*0.34) }
+        let at = v(lean*stage,h,(n.hash1(j+31)-0.5)*0.21)
+        let offset = t*2.9+n.hash1(j+202)*0.45
+        skirt(mut b,at,r,y,spread,sides,offset,j*19+species*60+32,far)
+    }
+    b
+}
+
+priv fn conifers(mut lib: Library) {
+    append(mut lib,"fir",winter_tree(0,false),false)
+    append(mut lib,"fir_far",winter_tree(0,true),false)
+    append(mut lib,"silver_fir",winter_tree(1,false),false)
+    append(mut lib,"silver_fir_far",winter_tree(1,true),false)
+    append(mut lib,"alpine_fir",winter_tree(2,false),false)
+    append(mut lib,"alpine_fir_far",winter_tree(2,true),false)
+    append(mut lib,"korean_fir",winter_tree(3,false),false)
+    append(mut lib,"korean_fir_far",winter_tree(3,true),false)
+}

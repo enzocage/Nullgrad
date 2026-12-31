@@ -3,11 +3,11 @@ import { camera, compose, lerpExp, mix, perspective, rotateX, rotateY, rotateZ, 
 import { fetchAssets, makeGround } from './assets.js';
 import { Mesh, Program, ShadowMap, Sprites, fetchShaders, texture } from './gpu.js';
 import { K } from '../host/layout.js';
-import { Stage, weaponPieces, actorPieces } from './stage.js';
+import { Stage, weaponPieces, actorPieces, conifers } from './stage.js';
 import { uplink } from './uplink.js';
 import { Homecoming } from './village.js';
 import { weather, refuge } from './weather.js';
-const foliage=['fir','fir_far','juniper','juniper_far','reedbed','reedbed_far'];
+const foliage=[...conifers.flatMap(name=>[name,name+'_far']),'juniper','juniper_far','reedbed','reedbed_far'];
 
 export function loadResources() {
   return Promise.all([fetchAssets(),fetchShaders()]);
@@ -74,6 +74,7 @@ export class Renderer {
     this.ground=makeGround(game,this.w,level===0?144:224);
     this.mesh.terrain=new Mesh(this.gl,this.ground);
     this.stage=new Stage(game,this.mesh,level);
+    this.stage.forest=this.forest||0;
     this.zoomFraction=0;
     this.shadows([1024,2048,3072][level]);
   }
@@ -93,6 +94,7 @@ export class Renderer {
     this.light=sunlight(this.atmo.sun,37);
     this.sprites.program.use().v('sun',this.atmo.sun);
     this.stage=new Homecoming(this.mesh,this.level,this.reduced);
+    this.stage.forest=this.forest||0;
     this.w=this.stage.w;
     this.zoomFraction=0;
     this.shadows([768,1024,1536][this.level]);

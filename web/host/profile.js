@@ -4,10 +4,10 @@ import { K } from './layout.js';
 const key='nullgrad.v1';
 export const defaults={
   mission:1,kit:0,difficulty:0,volume:82,music:44,speech:92,captions:true,muted:false,
-  sensitivity:100,scopeSpeed:80,assist:true,invert:false,quality:3,
+  sensitivity:100,scopeSpeed:80,assist:true,invert:false,quality:3,forest:0,
   language:0,subtitleLanguage:0,haptics:true,hints:true,reduced:false,ballistics:true,lefty:false,linked:true
 };
-const limits={mission:[1,K.LAST_MISSION],kit:[0,2],difficulty:[0,2],quality:[0,3],language:[0,1],subtitleLanguage:[0,2],
+const limits={mission:[1,K.LAST_MISSION],kit:[0,2],difficulty:[0,2],quality:[0,3],forest:[0,4],language:[0,1],subtitleLanguage:[0,2],
   volume:[0,100],music:[0,100],speech:[0,100],sensitivity:[20,200],scopeSpeed:[20,160]};
 function integer(value,max=1000000) {
   return Number.isSafeInteger(value)&&value>=0&&value<=max ? value:0;

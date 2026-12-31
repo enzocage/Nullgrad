@@ -18,6 +18,12 @@ test('Every Bloodshot model has usable bounds, vertices and indexed triangles',(
   const archive=unpack('arctic.ice');
   const models=readLibrary(archive.buffer.slice(archive.byteOffset,archive.byteOffset+archive.length));
   assert.ok(models.size>=80);
+  for(const name of ['fir','silver_fir','alpine_fir','korean_fir']){
+    const near=models.get(name),far=models.get(name+'_far');
+    assert.ok(near&&far&&near.indices.length/3<=350&&far.indices.length/3<=200,name);
+    assert.ok(near.indices.length>far.indices.length);
+    assert.ok(Math.abs(near.size[1]-far.size[1])<.001);
+  }
   let triangles=0;
   for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','rings','capsule','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door',
     'juniper','juniper_far','reedbed','reedbed_far','skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','cable_car','spillway']){

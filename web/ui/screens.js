@@ -212,6 +212,7 @@ export function settings(profile,inGame){
         ${toggle(o,'hints',tr("Control hints","Bedienhinweise"))}
         ${settingHeading(tr("Display","Bild"))}
         ${cycle(o,'quality',tr("Graphics","Grafik"),grades)}
+        ${cycle(o,'forest',tr('Winter trees','Winterwald'),tr(['Mixed forest','Nordmann fir','Silver fir','Subalpine fir','Korean fir'],['Mischwald','Nordmanntanne','Weißtanne','Felsentanne','Koreatanne']))}
         ${toggle(o,'reduced',tr("Reduce motion","Bewegung reduzieren"))}
         <p>${tr("Auto adjusts the resolution to keep the frame rate steady.","Automatisch passt die Auflösung während des Spiels an die Bildrate an.")}</p>
         ${settingHeading(tr("Storage","Speicher"))}

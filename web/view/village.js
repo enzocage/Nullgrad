@@ -1,7 +1,7 @@
 import { refuge } from './weather.js';
 import { camera, clamp, compose, mix, pose, rotateZ, TAU, translate } from './math.js';
 import { K } from '../host/layout.js';
-import { randomStream,actorPieces } from './stage.js';
+import { randomStream,actorPieces,species } from './stage.js';
 import { dialogue } from '../host/dialogue.js';
 
 const amber=[1,.51,.144], ice=[.76,.87,1], jade=[.18,.94,.81];
@@ -88,7 +88,7 @@ export class Homecoming {
     for(const tree of this.trees){
       if(!shadow&&!cam.visible(tree.x,3.7,tree.z,tree.r))continue;
       const far=shadow||this.level===0||Math.abs(tree.x)>12||tree.z< -12;
-      m[far?'fir_far':'fir'].add(tree.m);
+      m[species(this.forest,tree.x,tree.z)+(far?'_far':'')].add(tree.m);
     }
     if(shadow)return;
     if(this.level>0)m.mountains.add(pose(0,-16,0,1.52,1,.418,1));

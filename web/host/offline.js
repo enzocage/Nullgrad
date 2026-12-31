@@ -1,10 +1,12 @@
+import { packed } from './media.js';
+
 // A player can download the whole campaign from Settings. Browsing the
 // title screen alone never triggers an installation or a 15 MB transfer.
 export class Offline {
   constructor(notify){
     this.notify=notify;
     this.supported=!!(globalThis.isSecureContext&&navigator.serviceWorker&&globalThis.caches);
-    this.bundled=location.hostname==='appassets.androidplatform.net';
+    this.bundled=packed||location.hostname==='appassets.androidplatform.net';
     this.ready=this.bundled;
     this.busy=false;
     this.percent=0;
@@ -43,6 +45,7 @@ export class Offline {
     button.classList.toggle('stored',this.ready);
     label.textContent=this.ready?'Offline spielbar':this.busy?'Wird geladen · '+this.percent+' %':'Offline speichern';
     document.querySelector('#local-help').textContent=this.message||(
+      packed?'Diese Datei enthält das ganze Spiel mit allen Stimmen und Musikstücken.':
       this.bundled?'Die App enthält bereits alle Spiel- und Tondateien.':
       !this.supported?'Offline-Speichern benötigt HTTPS oder localhost und Browserzugriff auf Speicher.':
       this.ready?'Alle Einsätze, Modelle, Stimmen und Musik sind auf diesem Gerät gespeichert.':

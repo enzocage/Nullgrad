@@ -1,3 +1,4 @@
+import { media } from './media.js';
 import { K } from './layout.js';
 import { clamp } from '../view/math.js';
 import { Radio, openings, music } from './story.js';
@@ -53,7 +54,7 @@ export class Mixer {
     if(this.samples[name])return Promise.resolve(this.samples[name]);
     let request=this.pending.get(name);
     if(!request){
-      request=fetch(new URL('../assets/audio/'+name+'.mp3',import.meta.url))
+      request=media('assets/audio/'+name+'.mp3')
         .then(file=>{if(!file.ok)throw Error('Aufnahme fehlt · '+name);return file.arrayBuffer();})
         .then(bytes=>this.ctx.decodeAudioData(bytes))
         .catch(err=>{console.warn('Ton konnte nicht geladen werden',name,err.message);})

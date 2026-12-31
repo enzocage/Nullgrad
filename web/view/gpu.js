@@ -1,3 +1,4 @@
+import { media } from '../host/media.js';
 import { mul } from './math.js';
 
 // WebGL2 host. Each model shares its vertex/index buffers across the whole
@@ -7,7 +8,7 @@ const shaderFiles=['world.vert','world.frag','depth.frag','light.glsl','sky.vert
 export async function fetchShaders() {
   const sources={};
   await Promise.all(shaderFiles.map(async file=>{
-    const r=await fetch(new URL('./glsl/'+file,import.meta.url));
+    const r=await media('view/glsl/'+file);
     if(!r.ok) throw Error('Shader fehlt · '+file);
     sources[file]=await r.text();
   }));

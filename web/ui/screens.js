@@ -1,3 +1,4 @@
+import { resource } from '../host/media.js';
 import { dialogue } from '../host/dialogue.js';
 import { recordings, incidents, memories, titles } from '../host/story.js';
 import { K } from '../host/layout.js';
@@ -11,7 +12,7 @@ export const primary=(id,label)=>
   `<button class="primary" data-act="${id}"><span>${label}</span>${i('go')}</button>`;
 const tool=(id,name,label,attr='')=>
   `<button class="tool" aria-label="${label}" title="${label}" data-act="${id}" ${attr}>${i(name)}</button>`;
-const mark=`<img width="42" height="42" class="crest" src="assets/icons/mark.svg" alt="">`;
+const mark=`<img width="42" height="42" class="crest" src="${resource('assets/icons/mark.svg')}" alt="">`;
 const stars=n=>`<span class="stars" aria-label="${n} von 3 Sternen">${[1,2,3].map(v=>i('star',v<=n?'earned':'')).join('')}</span>`;
 const station=(m)=>`<span class="station">${i('pin')} ${chapters[m].area}<b>/</b>${chapters[m].clock} <b>/</b> ${chapters[m].temp} C</span>`;
 export function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
@@ -39,7 +40,7 @@ export function home(profile){
     </header>
     <div class="hero">
       <div class="eyebrow"><span></span>Operation</div>
-      <h1 class="wordmark"><img src="assets/wordmark.svg" alt="Nullgrad" width="546" height="104" draggable="false"></h1>
+      <h1 class="wordmark"><img src="${resource('assets/wordmark.svg')}" alt="Nullgrad" width="546" height="104" draggable="false"></h1>
       <nav class="actions" aria-label="Hauptmenü">
         ${primary('start','Einsatz starten')}
         ${action('missions','Aufträge','map')}
@@ -75,7 +76,7 @@ export function missions(profile){
         <div class="record">${i('star','earned')} ${profile.stars} / 15 <span>Erhaltene Sterne</span></div>
       </aside>
       <article class="brief dossier">
-        <div class="art"><img src="assets/scenes/${m}.webp" alt="${chapter.area}" draggable="false">
+        <div class="art"><img src="${resource('assets/scenes/'+m+'.webp')}" alt="${chapter.area}" draggable="false">
           <div class="plate"><div class="kicker">Auftrag ${pad(m)}</div><h2>${chapter.name}</h2></div>
           ${station(m)}
           <button class="listen" data-act="archive">${i('radio')} Funkarchiv</button>
@@ -330,7 +331,7 @@ export function archive(profile,chapter,id) {
       </section>
       <section class="radio-desk" data-id="${track||''}">
         <div class="art operator">
-          <img src="assets/mara.webp" alt="Mara in der Funkstation" draggable="false">
+          <img src="${resource('assets/mara.webp')}" alt="Mara in der Funkstation" draggable="false">
           ${track==='homecoming'?'<button class="listen" data-act="film">'+i('play')+' Szene ansehen</button>':''}
           <div class="plate"><div class="kicker">Mara · Jonas</div><h2>${selected?.title||title}</h2></div>
         </div>

@@ -9,6 +9,7 @@
     "assets": "node tools/studio.mjs && node tools/cache.mjs",
     "cache": "node tools/cache.mjs",
     "android": "bash android/build.sh",
+    "portable": "node tools/portable.mjs",
     "test": "node tests/run.mjs"
   },
   "engines": { "node": ">=20" }

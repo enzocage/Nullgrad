@@ -8,7 +8,9 @@
 
 ## Sofort spielen
 
-Für die fertige Version genügt Node.js ab Version 20 im Projektordner.
+**Als einzelne Datei** kannst du `Nullgrad.html` direkt mit einem aktuellen Desktopbrowser öffnen. Mit `npm run portable` erstellst du sie unter `target/`. Sie enthält auch die Stimmen, Musik und 3D-Modelle. Manche Geräte sperren lokale HTML-Dateien oder verwerfen deren Spielstand. Für Mobilgeräte eignen sich die Webversion oder die Android-App.
+
+**Für die Webversion** genügt Node.js ab Version 20 im Projektordner.
 
 ```sh
 npm start
@@ -19,7 +21,7 @@ npm start
 - **Mobil** läuft das Spiel in einem aktuellen Browser mit WebGL 2, WebAssembly, Web Audio und Gzip-Dekompression. Im Querformat hast du mehr Platz für die Sicht durchs Zielfernrohr.
 - **Offline** kannst du auf HTTPS oder localhost unter *Einstellungen → Speicher → Offline speichern* die gesamte Kampagne laden. Der Download ist optional. Nach dem Hinweis *Offline spielbar* kannst du die Seite wieder öffnen. Browser dürfen den lokalen Speicher bei Platzmangel löschen.
 - **Android** enthält in der [lokal gebauten Test-APK](docs/build.md#android) dieselben Daten. Die App hat keine Internetberechtigung. Sie benötigt ein aktuelles Android System WebView mit WebGL 2.
-- **Hosting** funktioniert mit einem statischen HTTPS-Server, der den Inhalt von `web/` mitsamt Unterverzeichnissen ausliefert. Die HTML-Datei braucht einen Webserver. Ein Doppelklick auf `index.html` genügt wegen der Modul- und Dateizugriffe im Browser nicht.
+- **Hosting** funktioniert mit einem statischen HTTPS-Server, der den Inhalt von `web/` mitsamt Unterverzeichnissen ausliefert. Die `index.html` im Webordner benötigt den Webserver für Modul- und Dateizugriffe.
 
 ## Der erste Einsatz
 

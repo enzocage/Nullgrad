@@ -8,6 +8,12 @@
 
 Alle Pfade funktionieren relativ zur Startseite, auch unter einem Unterverzeichnis. Der Server muss `.js` als JavaScript, `.wasm` als `application/wasm` und `.webmanifest` als `application/manifest+json` ausliefern. Die beiden `.gz`-Dateien im Modellordner sind bereits komprimiert. Der Lader erkennt auch Dateien, die der Browser anhand eines Content-Encoding-Headers schon entpackt hat.
 
+## Portable Version
+
+`npm run portable` fasst das Spiel unter `target/Nullgrad.html` in einer einzelnen Datei zusammen. Öffne sie mit einem aktuellen Desktopbrowser mit WebGL 2 und Unterstützung für Import Maps. Die Datei enthält die Daten aus `web/`, die Schriften, deren Lizenztexte und die Hinweise zu Blood und Bloodshot. Ein lokaler Server ist für diese Ausgabe entbehrlich. Der Spielstand ist an den Browser und den jeweiligen Speicherort gebunden. Bei deaktiviertem Dateispeicher funktioniert er für die aktuelle Sitzung.
+
+`node tools/portable-test.mjs` startet die lokale Datei und prüft das Spiel mit gesperrten Netzwerkanfragen. Falls der verwaltete Testbrowser lokale Dateien grundsätzlich blockiert, testet `node tools/portable-test.mjs --memory` das vollständige Dokument im Speicher. `WEBKIT` wählt alternativ eine WebKit-Installation. Die Playwright-Voraussetzungen stehen unten bei den Browsertests.
+
 ## Blood und Bloodshot
 
 Die Referenzumgebung ist Linux x86-64 mit Node.js 24, Clang und LLD 19, Git, curl und FFmpeg mit libmp3lame. Der Build braucht den Blood-Compiler 0.0.23 und den zu Bloodshot gehörenden [Paketstand](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af/pkg). Im folgenden Beispiel liegen beide Repositories nebeneinander. Starte im Nullgrad-Verzeichnis.

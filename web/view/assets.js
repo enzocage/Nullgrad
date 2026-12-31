@@ -1,12 +1,13 @@
+import { media } from '../host/media.js';
 import { clamp } from './math.js';
 
 async function binary(name) {
-  const response = await fetch(new URL('../assets/models/'+name+'.gz', import.meta.url));
+  const response = await media('assets/models/'+name+'.gz');
   if (!response.ok) throw Error('Modellbibliothek fehlt');
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes[0] !== 31 || bytes[1] !== 139) return bytes.buffer; // HTTP content decoding
   if (!globalThis.DecompressionStream) throw Error('Bitte nutze einen aktuellen Browser mit Gzip-Unterstützung.');
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).arrayBuffer();
 }
 

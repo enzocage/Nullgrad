@@ -119,3 +119,33 @@ test('The village lanterns follow two short tones, one long and the door',async(
   assert.deepEqual(quiet.view(1).matrix,still);
   assert.equal(quiet.flash,0);
 });
+test('Portable export includes every runtime model, shader, voice and score',async()=>{
+  const {portable}=await import('../tools/portable.mjs');
+  const html=portable();
+  const part=(tag)=>{
+    const start=html.indexOf(tag);
+    assert.ok(start>0);
+    return JSON.parse(html.slice(start+tag.length,html.indexOf('</script>',start)));
+  };
+  const assets=part('id="ng-media" type="application/json">');
+  const notices=part('id="ng-licenses" type="application/json">');
+  const {imports}=part('<script type="importmap">');
+  const bundle=inventory();
+  for(const name of bundle.files){
+    if(/^(?:assets\/(?:audio|models|scenes)\/|view\/glsl\/|engine\.wasm)/.test(name)){
+      assert.ok(assets[name],name);
+      assert.ok(Buffer.from(assets[name][1],'base64').equals(data(name)),name);
+    }
+    if(name.endsWith('.LICENSE'))assert.equal(notices[name],data(name).toString('utf8'));
+    if(name.endsWith('.js')&&name!=='host/worker.js'){
+      const uri=imports['nullgrad/'+name];
+      assert.ok(uri?.startsWith('data:text/javascript;base64,'),name);
+      const source=Buffer.from(uri.split(',')[1],'base64').toString('utf8');
+      for(const [,dependency] of source.matchAll(/^import .+ from '(.+)'/gm)){
+        assert.ok(Object.hasOwn(imports,dependency),name+' → '+dependency);
+      }
+    }
+  }
+  assert.ok(!html.includes('<link rel="manifest"'));
+  assert.ok(!html.includes('url(../assets/'));
+});

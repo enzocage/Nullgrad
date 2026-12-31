@@ -1,8 +1,9 @@
+import { media } from './media.js';
 import { World, bytes } from './layout.js';
 
 export class Simulation {
   static async load() {
-    const response = await fetch(new URL('../engine.wasm', import.meta.url));
+    const response = await media('engine.wasm');
     if (!response.ok) throw Error('Blood-Modul konnte nicht geladen werden');
     const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
     return new Simulation(instance);

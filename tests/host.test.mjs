@@ -88,3 +88,42 @@ test('A slow network response cannot replace a newer scene',async t=>{
   equal(r.current.id,'kaldvik');equal(r.sounding,false);
   ok(r.position()>=1);
 });
+test('Finishing during the briefing preserves the promise, the code and the first winter',t=>{
+  const {radio:r,captions}=virtual();
+  t.after(()=>r.clear());
+  const call=(mission,arg,done,total)=>r.event({kind:K.RADIO,arg},{mission,done,total});
+  r.begin(1);
+  call(1,K.CALL_EXIT,2,2);
+  equal(r.current.until,12.19);
+  r.current.start=11;
+  r.stop();r.play();equal(captions.at(-1)[0].speech,'Die Heizung ist aus.');
+  r.advance();equal(r.current.id,'kaldvik');equal(r.current.start,dialogue.kaldvik.lines[3].at);
+  r.advance();equal(r.current.id,'ridge');
+  r.begin(2);call(2,K.CALL_EXIT,3,3);
+  r.advance();equal(r.current.id,'harbor');equal(r.current.start,dialogue.harbor.lines[3].at);
+  r.advance();equal(r.current.id,'harborcode');
+  r.begin(4);call(4,K.CALL_OPEN,2,3);
+  r.advance();equal(r.current.id,'rescue');
+  r.advance();equal(r.current.id,'night');equal(r.current.start,dialogue.night.lines[2].at);
+  r.advance();equal(r.current,null);
+});
+
+test('The observatory reveal survives a warning and the power restart takes priority',t=>{
+  const {radio:r}=virtual();
+  t.after(()=>r.clear());
+  r.begin(3);
+  const call=(arg,mission=3,done=2,total=3)=>r.event({kind:K.RADIO,arg},{mission,done,total});
+  call(K.CALL_OPEN);
+  equal(r.current.id,'array');equal(r.current.until,undefined);
+  call(K.CALL_DANGER);
+  equal(r.current.id,'danger');r.advance();
+  equal(r.current.id,'array');r.advance();equal(r.current.id,'light');
+  r.begin(5);
+  call(K.CALL_OPEN,5,3,4);
+  call(K.CALL_EXIT,5,4,4);
+  equal(r.current.id,'gates');equal(r.queue.length,0);
+  r.archive('shift',6);
+  call(K.CALL_EXIT,5,4,4);
+  equal(r.current.id,'gates');r.advance();
+  equal(r.current.id,'shift');equal(r.current.start,dialogue.shift.lines[1].at);
+});

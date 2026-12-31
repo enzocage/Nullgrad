@@ -81,6 +81,52 @@ export class Radio {
     this.current=this.queue.shift();
     this.play();
   }
+  // A fast player can finish a task during the briefing. Cut only in
+  // recorded gaps so the personal part of the call still makes sense.
+  transition(m,id){
+    const cur=this.current;
+    const start=openings[m],exit=returns[m],memory=memories[m];
+    if(id===exit){
+      // Never send the player back to a console after using it.
+      this.queue=this.queue.filter(c=>c.id===memory||c.id===start&&c.personal);
+    }
+    if(!cur)return;
+    const now=this.position();
+    const lines=dialogue[cur.id].lines;
+    const row=lines.find(l=>l.end>now);
+    if(id==='gates'){
+      // The race has already started. Do not bury it under a memory.
+      this.queue=this.queue.filter(c=>c.id===memory);
+      if(cur.id===memory&&row)this.queue.unshift({id:memory,start:row.at});
+      this.stop();this.current=null;this.onCaption(null);
+      this.queue.unshift({id,start:0});this.next();
+      return;
+    }
+    if(cur.id!==start||cur.personal||cur.until)return;
+    const tail=n=>({id:start,start:lines[n].at,personal:true});
+    if(id==='ridge'&&now<12.15){
+      // "Die Heizung ist aus." is followed by 380 ms of room tone.
+      cur.until=12.19;
+      cur.shortLine={...lines[2],speech:'Die Heizung ist aus.'};
+      this.queue.unshift(tail(3));
+    }
+    if(id==='harborcode'&&now<lines[0].end){
+      cur.until=lines[0].end;
+      this.queue.unshift(tail(3));
+    }
+    if(id==='rescue'&&now<lines[0].end){
+      cur.until=lines[0].end;
+      this.queue.unshift({id,start:0},tail(2));
+    }
+    this.trim();
+  }
+  trim(){
+    // Web Audio stops on the original phrase boundary, even if a slow
+    // renderer delays the JavaScript timer servicing the queue.
+    if(this.node&&this.current?.until){
+      this.node.src.stop(this.anchor+this.current.until);
+    }
+  }
   event(e,w){
     const m=w.mission;
     if(e.kind===K.END){
@@ -89,8 +135,9 @@ export class Radio {
         this.clear();this.result=true;
         this.enqueue(e.arg===K.WON?(m?'homecoming':'coffee'):endings[e.arg]);
       }else{
-        this.queue=this.queue.filter(c=>c.id===memories[m]||c.id===returns[m]);
-        if(this.current&&this.current.id!==returns[m]&&this.current.id!==memories[m])this.advance();
+        const keep=c=>c.id===memories[m]||c.id===returns[m]||c.personal;
+        this.queue=this.queue.filter(keep);
+        if(this.current&&!keep(this.current))this.advance();
       }
       return;
     }
@@ -100,30 +147,21 @@ export class Radio {
     this.onRecord(id);
     if(fleeting.has(id)&&!urgent.has(id)&&this.current)return;
     if(id===approach[m]&&w.done===w.total)return;
-    if(id===returns[m]){
-      if(!m)return; // The training win immediately follows the last target.
-      this.queue=this.queue.filter(c=>c.id===memories[m]);
-    }
+    if(!m&&id===returns[m])return;
+    if(id===returns[m]||id===approach[m])this.transition(m,id);
     if(urgent.has(id)&&this.current){
       if(id===this.current.id||id==='danger'&&this.current.id==='hurt')return;
       if(this.current.id===returns[m]&&id!=='hurt')return;
       // Retain a discovered personal exchange to finish after the danger.
-      if(this.current.id===memories[m]) {
+      if(this.current.id===memories[m]||this.current.id===openings[m]||this.current.personal) {
         const pos=this.position();
         const lines=dialogue[this.current.id].lines;
         const line=lines.find(l=>l.end>=pos);
-        if(line)this.queue.unshift({id:this.current.id,start:line.at});
+        if(line)this.queue.unshift({...this.current,start:line.at});
       }
-      this.stop();this.current=null;
+      this.stop();this.current=null;this.onCaption(null);
       this.queue.unshift({id,start:0});
       this.next();return;
-    }
-    if(this.current&&(id===returns[m]||id===approach[m])){
-      const now=this.position();
-      const seq=dialogue[this.current.id];
-      const row=seq.lines.find(l=>l.end>now);
-      // Finish the current sentence before switching to a new objective.
-      if(this.current.id!==memories[m]||id==='gates')this.current.until=row?.end??now+.04;
     }
     this.enqueue(id);
   }
@@ -154,6 +192,7 @@ export class Radio {
       amp.gain.linearRampToValueAtTime(1,c.currentTime+.012);
       src.start(c.currentTime,Math.min(cur.start,buffer.duration));
       this.node={src,amp};
+      this.trim();
     }
     a.update();
     this.tick();
@@ -179,7 +218,8 @@ export class Radio {
       return;
     }
     const line=seq.lines.find(l=>t>=l.at&&t<l.end+.08);
-    this.onCaption(line||null,cur.id,t);
+    const caption=line&&line.at===cur.shortLine?.at?cur.shortLine:line;
+    this.onCaption(caption||null,cur.id,t);
     this.timer=setTimeout(()=>this.tick(),50);
   }
   stop(){
@@ -190,7 +230,8 @@ export class Radio {
       const {src,amp}=this.node,c=this.mixer.ctx;
       amp.gain.cancelScheduledValues(c.currentTime);
       amp.gain.setTargetAtTime(0,c.currentTime,.009);
-      src.stop(c.currentTime+.05);
+      const end=this.current?.until?this.anchor+this.current.until:Infinity;
+      src.stop(Math.min(c.currentTime+.05,end));
       this.node=null;
     }
     this.sounding=false;

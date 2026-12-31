@@ -434,6 +434,30 @@ class Game {
     }
     this.elapsed=this.samples=0;
   }
+  advance(dt,dx,dy,forward,right,buttons,zoom,assist){
+    const w=this.w=this.game.step(dt,dx,dy,forward,right,buttons,zoom,assist);
+    for(let i=0;i<w.event_count;i++){
+      const event=w.events[i];
+      this.renderer.event(event);this.hud.event(event,w);this.audio.event(event,w);
+      if(this.input.touch&&this.o.haptics&&navigator.vibrate&&[K.SHOT,K.WOUND,K.OBJECTIVE].includes(event.kind)){
+        navigator.vibrate(event.kind===K.SHOT?16:event.kind===K.WOUND?35:[10,30,15]);
+      }
+    }
+    return w.state===K.PLAY;
+  }
+  present(dt){
+    const w=this.w,r=this.renderer;
+    this.audio.pulseAt(w);
+    const cam=r.draw(dt,null,true);
+    this.hud.draw(w,cam,r.zoomFraction,dt);
+    if(w.state!==K.PLAY){
+      this.input.stop();
+      this.record=this.profile.record(w);
+      if(w.state===K.WON&&w.mission===5)this.movie('result');
+      else this.show('result');
+      return;
+    }
+  }
   run(now){
     if(this.screen!=='play')return;
     try{
@@ -444,32 +468,12 @@ class Game {
       const input=this.input.sample(dt);
       const {forward,right,buttons,dx,dy,zoom,assist}=input;
       const substeps=Math.max(1,Math.ceil(dt*60-.025));
-      const r=this.renderer;
-      let w=this.w;
       for(let j=0;j<substeps;j++){
         const held=buttons&(K.RUN|K.STEADY);
-        w=this.game.step(dt/substeps,j?0:dx,j?0:dy,forward,right,j?held:buttons,j?0:zoom,assist);
-        for(let i=0;i<w.event_count;i++){
-          const event=w.events[i];
-          r.event(event);this.hud.event(event,w);this.audio.event(event,w);
-          if(this.input.touch&&this.o.haptics&&navigator.vibrate&&[K.SHOT,K.WOUND,K.OBJECTIVE].includes(event.kind)){
-            navigator.vibrate(event.kind===K.SHOT?16:event.kind===K.WOUND?35:[10,30,15]);
-          }
-        }
-        if(w.state!==K.PLAY)break;
+        if(!this.advance(dt/substeps,j?0:dx,j?0:dy,forward,right,j?held:buttons,j?0:zoom,assist))break;
       }
-      this.w=w;
-      this.audio.pulseAt(w);
-      const cam=r.draw(dt,null,true);
-      this.hud.draw(w,cam,r.zoomFraction,dt);
-      if(w.state!==K.PLAY){
-        this.input.stop();
-        this.record=this.profile.record(w);
-        if(w.state===K.WON&&w.mission===5)this.movie('result');
-        else this.show('result');
-        return;
-      }
-      this.raf=requestAnimationFrame(this.run);
+      this.present(dt);
+      if(this.w.state===K.PLAY)this.raf=requestAnimationFrame(this.run);
     } catch(error){this.fail(error);}
   }
   async movie(from){

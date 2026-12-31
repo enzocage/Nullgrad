@@ -1,6 +1,17 @@
 import { K } from '../host/layout.js';
 import { t, german, setLanguage } from '../host/language.js';
 
+// The tier describes how the mission was designed, independent of AI tuning.
+export const tacticalTier=m=>m===0?0:m<=5?1:m<=11?2:3;
+export const tierName=m=>t(['Range','Fundamentals','Coordinated threats','Combined operations'],
+  ['Übung','Grundlagen','Vernetzte Gegner','Kombinierte Einsätze'])[tacticalTier(m)];
+export const tierDetail=m=>t(['','Original mission with optional networked patrols, sound and concealment.',
+  'Built around connected patrols, timed objectives or strict stealth. The network stays on.',
+  'Independent contracts, scarce tools, changing defenses and a return route to secure your gains.'],
+  ['','Ursprünglicher Auftrag mit optional vernetzten Patrouillen, Geräuschen und Tarnung.',
+  'Für vernetzte Wachen, Zeitfenster oder strenge Tarnung entwickelt. Das Netz bleibt aktiv.',
+  'Freie Teilaufträge, knappe Ausrüstung, wechselnde Abwehr und ein Rückweg zur Sicherung der Erfolge.'])[tacticalTier(m)];
+
 const locations=[
   ['11:05','−08°'],['06:12','−17°'],['16:48','−11°'],
   ['10:23','−24°'],['23:31','−28°'],['07:42','−20°'],

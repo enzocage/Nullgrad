@@ -3,7 +3,7 @@ import { resource } from '../host/media.js';
 import { dialogue } from '../host/dialogue.js';
 import { recordings, incidents, memories, titleFor } from '../host/story.js';
 import { K } from '../host/layout.js';
-import { chapters, guns, robots, keyNames, grades, pad, clock, points, decimal, targetName, helpPC, helpTouch, fieldOrder, nodeName } from './content.js';
+import { chapters, guns, robots, keyNames, grades, pad, clock, points, decimal, targetName, helpPC, helpTouch, fieldOrder, nodeName, tacticalTier, tierName, tierDetail } from './content.js';
 import { icon as i } from './icons.js';
 
 export const action=(id,label,mark='',extra='')=>
@@ -17,7 +17,7 @@ const mark=`<img width="42" height="42" class="crest" src="${resource('assets/ic
 const stars=n=>`<span class="stars" aria-label="${n} ${tr("of 3 stars","von 3 Sternen")}">${[1,2,3].map(v=>i('star',v<=n?'earned':'')).join('')}</span>`;
 const station=(m)=>`<span class="station">${i('pin')} ${chapters[m].area}<b>/</b>${chapters[m].clock} <b>/</b> ${chapters[m].temp} C</span>`;
 export function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
-const fullTool=()=>location.hostname!=='appassets.androidplatform.net'&&
+const fullTool=()=>globalThis.document&&location.hostname!=='appassets.androidplatform.net'&&
   (document.fullscreenEnabled||document.webkitFullscreenEnabled)?
   tool('fullscreen',isFull()?'restore':'fullscreen',isFull()?tr("Exit full screen","Vollbild beenden"):tr("Full screen","Vollbild")):'';
 const audioTool=o=>tool('audio',o.muted||o.volume===0?'mute':'sound',o.muted||o.volume===0?tr("Unmute","Ton einschalten"):tr("Mute","Stummschalten"));
@@ -33,6 +33,8 @@ const campaigns=[
   {name:()=>tr('Silent Current','Stille Strömung'),ids:[6,7,8]},
   {name:()=>tr('Glass Horizon','Glashorizont'),ids:[9,10,11]},
 ];
+const rank=m=>`<span class="rank" data-tier="${tacticalTier(m)}" aria-label="${tr('Tactical tier','Taktikstufe')} ${tacticalTier(m)}" title="${tierName(m)}">T${tacticalTier(m)}<b></b><b></b><b></b></span>`;
+const tierText=m=>tr('Tactics ','Taktik ')+tacticalTier(m)+' / 3';
 const campaignFor=m=>campaigns.find(c=>c.ids.includes(m))||campaigns[0];
 function campaignTabs(p,selected,action){
   return `<nav class="campaign-tabs" aria-label="${tr('Campaigns','Kampagnen')}">
@@ -40,7 +42,7 @@ function campaignTabs(p,selected,action){
       const wins=c.ids.filter(j=>p.best[j].wins).length;
       const start=c.ids.find(j=>!p.best[j].wins)||c.ids[0];
       return `<button data-act="${action}" data-value="${start}" data-campaign="${i+1}" aria-pressed="${c===selected}">
-        <em>${['I','II','III'][i]}</em>${c.name()}<small>${wins} / ${c.ids.length}</small></button>`;
+        ${rank(c.ids[0])}${c.name()}<small>${wins} / ${c.ids.length}</small></button>`;
     }).join('')}
   </nav>`;
 }
@@ -80,7 +82,7 @@ export function home(profile,paused){
 
 const chapterLine=(mission,j,selected,record)=>`<button class="entry ${j===selected?'selected':''}"
   aria-pressed="${j===selected}" data-act="choose" data-value="${j}">
-  <span class="entry-index">${pad(j)}</span>
+  <span class="entry-index">${pad(j)}${rank(j)}</span>
   <span class="entry-data"><strong>${mission.name}</strong><small>${mission.area}</small></span>${stars(record.stars)}</button>`;
 const join=items=>items.join('');
 
@@ -106,7 +108,7 @@ export function missions(profile){
       </aside>
       <article class="brief dossier">
         <div class="art"><img src="${resource('assets/scenes/'+m+'.webp')}" alt="${chapter.area}" draggable="false">
-          <div class="plate"><div class="kicker">${tr("Mission","Auftrag")} ${pad(m)}</div><h2>${chapter.name}</h2></div>
+          <div class="plate"><div class="kicker">${tr("Mission","Auftrag")} ${pad(m)} · ${tierText(m)}</div><h2>${chapter.name}</h2></div>
           ${station(m)}
           <button class="listen" data-act="archive">${i('radio')} ${tr("Comms archive","Funkarchiv")}</button>
         </div>
@@ -115,6 +117,7 @@ export function missions(profile){
           <span class="order-text ${profile.orders[m]?'achieved':''}">${linked?i(profile.orders[m]?'check':'order')+fieldOrder(m):tr('Classic rules','Klassische Regeln')}</span>
         </div>
         <div class="scroll details" tabindex="0">
+          <div class="tier-detail">${rank(m)}<span><b>${tierText(m)} · ${tierName(m)}</b> · ${tierDetail(m)}</span></div>
           <p>${chapter.story}</p>
           <ul class="tasks">${join(chapter.goals.map(t=>`<li>${t}</li>`))}</ul>
           <div class="bonus">${i('star')} Bonus <span>${tr("Recover the black box · Stay undetected","Blackbox bergen · Unentdeckt bleiben")}</span></div>
@@ -272,7 +275,7 @@ export function pause(profile,w,mark){
     ${header(tr("Mission paused","Einsatz pausiert"),profile.options,replay+optionTool())}
     <div class="split paused">
       <div class="pauseside">
-        <div class="kicker">${m?tr('Mission ','Auftrag ')+pad(m):'Training'} · ${keyNames[w.difficulty]}</div>
+        <div class="kicker">${m?tr('Mission ','Auftrag ')+pad(m):'Training'} · ${keyNames[w.difficulty]}${m?' · '+tierText(m):''}</div>
         <h2>${chapter.name}</h2>
         <p>${w.done} / ${w.total} ${tr("objectives","Ziele")} · ${clock(w.time)}</p>
         ${w.tactics?.linked?`<div class="pause-order" data-status="${w.tactics.order}">${i('order')}<span>${orderStatus(w)}</span></div>`:''}
@@ -349,7 +352,7 @@ export function confirmDialog(actionId){
 export function loading(m){
   const chapter=chapters[m];
   return `<section class="loading">
-    <div class="kicker">${m?tr("Mission ","Auftrag ")+pad(m):'Training'} · ${chapter.area}</div>
+    <div class="kicker">${m?tr("Mission ","Auftrag ")+pad(m):'Training'} · ${chapter.area}${m?' · '+tierText(m):''}</div>
     <h1>${chapter.name}</h1>
     <p>${chapter.cue}</p>
     <div class="progress"><div></div></div>

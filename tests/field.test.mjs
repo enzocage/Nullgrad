@@ -78,3 +78,20 @@ test('A mistimed archive raid has a distinct failure and the two shields enforce
     assert.equal(p.w.done,0);
   }
 });
+test('The tactical tier reflects mission design, separate from the AI setting',async()=>{
+  const {tacticalTier,tierName,tierDetail}=await import('../web/ui/content.js');
+  const {missions}=await import('../web/ui/screens.js');
+  const p=new Profile({getItem(){},setItem(){}});
+  assert.equal(tacticalTier(0),0);
+  for(let m=1;m<=K.LAST_MISSION;m++){
+    const tier=m<=5?1:m<=11?2:3;
+    assert.equal(tacticalTier(m),tier);
+    p.options.mission=m;
+    for(const difficulty of [0,1,2]){
+      p.options.difficulty=difficulty;
+      const ui=missions(p);
+      assert.ok(ui.includes('Tactics '+tier+' / 3')&&ui.includes(tierName(m))&&ui.includes(tierDetail(m)));
+      assert.ok(ui.includes('data-tier="'+tier+'"'));
+    }
+  }
+});

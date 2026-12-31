@@ -1,0 +1,320 @@
+/// LOW TIDE. Hall shells are composed from the simulation's panels. The
+/// trim mesh has no solid door, window or roof geometry of its own.
+namespace bloodshot.arctic
+
+priv fn bulkhead(roof: bool, gate: bool) -> Model {
+    let b = Model {}
+    block(mut b,if roof { IRON } else if gate { OCHRE } else { HULL },v(0.0,0.5,0.0),v(2.0,1.0,2.0))
+    if roof {
+        block(mut b,SNOW,v(0.0,0.95,0.0),v(2.012,0.135,2.012))
+        for d in [-1.0f32,1.0f32] {
+            for j in -2i32..3i32 {
+                let x = j.to_f32()*0.377
+                block(mut b,STEEL,v(x,-0.05,0.0),v(0.021,0.12,1.968))
+                block(mut b,ZINC,v(0.0,-0.13,x),v(1.95,0.13,0.013))
+            }
+            block(mut b,ORANGE,v(0.0,0.33,d),v(1.98,0.24,0.025))
+            block(mut b,ZINC,v(d,0.33,0.0),v(0.024,0.23,1.98))
+        }
+        return b
+    }
+    block(mut b,STEEL,v(0.0,0.052,0.0),v(2.014,0.089,2.014))
+    for d in [-1.0f32,1.0f32] {
+        block(mut b,IRON,v(0.0,0.81,d),v(2.005,0.13,0.026))
+        block(mut b,IRON,v(d,0.81,0.0),v(0.026,0.13,2.005))
+        block(mut b,if gate { SIGNAL } else { OCHRE },v(0.0,0.82,d*1.019),v(1.98,0.045,0.021))
+        block(mut b,ZINC,v(d*0.973,0.49,0.0),v(0.035,0.98,2.04))
+        block(mut b,BASE,v(0.0,0.49,d*0.974),v(2.034,0.98,0.03))
+        for i in -3i32..4i32 {
+            let f = i.to_f32()*0.24
+            if gate {
+                beam(mut b,BLACK,v(f-0.09,0.01,d*1.02),v(f+0.07,0.69,d*1.02),0.105)
+            } else {
+                block(mut b,IRON,v(f,0.405,d),v(0.009,0.656,0.031))
+                block(mut b,STEEL,v(d,0.405,f),v(0.031,0.656,0.009))
+            }
+        }
+    }
+    if gate {
+        block(mut b,SNOW,v(0.0,1.016,0.0),v(2.05,0.08,2.12))
+        block(mut b,GREEN,v(0.0,0.113,1.045),v(0.4,0.052,0.05))
+    }
+    b
+}
+
+priv fn roof_ladder() -> Model {
+    let b = Model {}
+    for d in [-1.0f32,1.0f32] {
+        let x = d*0.466
+        block(mut b,IRON,v(x,0.5,0.0),v(0.119,1.01,0.128))
+        block(mut b,OCHRE,v(x,0.53,0.068),v(0.076,1.054,0.051))
+        block(mut b,ORANGE,v(x,1.046,0.0),v(0.135,0.16,0.158))
+        block(mut b,BULB,v(x,1.113,0.0),v(0.146,0.027,0.173))
+        block(mut b,GREEN,v(x,0.192,0.099),v(0.081,0.089,0.028))
+        for j in 0..4 {
+            block(mut b,ZINC,v(x,0.064+j.to_f32()*0.283,-0.395),v(0.123,0.022,0.83))
+        }
+    }
+    for j in 0..18 {
+        let y = 0.045+j.to_f32()*0.055
+        block(mut b,if j%4 == 0 { OCHRE } else { ZINC },v(0.0,y,0.023),v(0.98,0.012,0.129))
+        block(mut b,SNOW,v(0.0,y+0.005,0.041),v(0.89,0.005,0.099))
+    }
+    b
+}
+
+priv fn hall_trim(style: u32) -> Model {
+    let b = Model {}
+    let x = if style == 0 { 10.0f32 } else if style == 1 { 13.0f32 } else { 11.5f32 }
+    let h = if style == 0 { 4.85f32 } else if style == 1 { 7.8f32 } else { 6.25f32 }
+    let z = if style == 1 { 10.0f32 } else { 8.0f32 }
+    let band = if style == 0 { ORANGE } else if style == 1 { 0x014A99A9u32 } else { OCHRE }
+    let light = if style == 1 { 0x03ACEAF2u32 } else { BULB }
+    // A recessed, illuminated floor, with a guide strip across the doors.
+    block(mut b,BASE,v(0.0,-0.005,0.0),v(x*1.986,0.04,z*2.013))
+    for j in -4i32..5i32 {
+        let off = j.to_f32()*z/5.0
+        block(mut b,IRON,v(0.0,0.017,off),v(1.97*x,0.009,0.035))
+        if j%2 == 0 { block(mut b,STEEL,v(0.0,h-0.163,off),v(1.96*x,0.155,0.158)) }
+        for d in [-1.0f32,1.0f32] {
+            block(mut b,band,v(d*2.77,0.021,off),v(0.128,0.009,z*0.114))
+        }
+    }
+    for d in [-1.0f32,1.0f32] {
+        // South and north loading doors. No solid panel in either opening.
+        block(mut b,IRON,v(0.0,3.54,z*d),v(8.54,0.23,1.12))
+        block(mut b,band,v(0.0,3.82,z*d),v(8.64,0.31,1.05))
+        block(mut b,SNOW,v(0.0,4.004,z*d),v(8.79,0.09,1.23))
+        for q in [-1.0f32,1.0f32] {
+            block(mut b,IRON,v(3.97*q,1.8,z*d),v(0.23,3.6,0.95))
+            block(mut b,band,v(3.99*q,1.35,z*d),v(0.245,1.38,1.01))
+            block(mut b,light,v(2.99*q,3.55,(z+0.56)*d),v(1.12,0.11,0.17))
+            block(mut b,BLACK,v(q*(x-1.6),h*0.57,z*d),v(1.81,h*0.58,0.99))
+            block(mut b,band,v(q*(x-1.6),h*0.57,z*d),v(1.54,h*0.51,1.032))
+            for j in 0..=style {
+                block(mut b,ZINC,v(q*(x-1.6),(h*0.54+j.to_f32()*0.31),z*d),v(1.09,0.168,1.06))
+            }
+            // Stiffeners and corner buttresses. Keep the ladder approach clear.
+            block(mut b,IRON,v(q*x,h*0.5,d*z),v(0.89,h,0.99))
+            block(mut b,band,v(q*x,1.33,d*z),v(0.93,0.73,1.04))
+            block(mut b,ZINC,v(q*x,h*0.5,d*(z-2.17)),v(0.84,h,0.12))
+            let u = (x-0.58)*d
+            block(mut b,BASE,v(u,h-0.99,q*3.47),v(0.29,1.96,0.17))
+            block(mut b,IRON,v(u,2.67,q*3.47),v(0.31,0.18,0.18))
+            block(mut b,BLACK,v(3.06*q,h-0.27,d*3.94),v(2.92,0.22,0.39))
+            block(mut b,light,v(3.06*q,h-0.396,d*3.94),v(2.55,0.06,0.25))
+            // Raised roof edges with short warning stripes.
+            block(mut b,STEEL,v(q*(x-0.38),h+0.57,d*(z-1.51)),v(0.36,0.29,3.0))
+            block(mut b,SNOW,v(q*(x-0.38),h+0.749,d*(z-1.51)),v(0.4,0.09,2.88))
+        }
+        block(mut b,IRON,v(x*d,1.10,0.0),v(1.04,0.11,6.42))
+        block(mut b,SNOW,v((x+0.39)*d,1.18,0.0),v(0.37,0.09,6.42))
+        block(mut b,band,v(x*d,2.57,0.0),v(1.01,0.22,6.32))
+        for j in -2i32..3i32 {
+            let p = j.to_f32()
+            block(mut b,STEEL,v(x*d,h-0.67,p*2.5),v(0.813,0.15,2.21))
+        }
+        if style == 1 {
+            for k in 0..4 {
+                let q = -5.7+k.to_f32()*3.8
+                block(mut b,BLACK,v(q,h-1.21,d*z),v(3.31,1.79,0.88))
+                block(mut b,GLASS,v(q,h-1.21,d*z),v(3.17,1.64,0.912))
+                block(mut b,light,v(q,h-1.89,d*z),v(3.11,0.08,0.957))
+                block(mut b,STEEL,v(q,h-1.21,d*z),v(0.09,1.66,0.96))
+            }
+        } else if style == 2 {
+            for j in 0..4 {
+                block(mut b,IRON,v(x*d,h-1.4+j.to_f32()*0.29,0.0),v(0.914,0.18,3.96))
+            }
+            block(mut b,STEEL,v((x+0.426)*d,2.53,-5.7),v(0.24,5.08,0.28))
+        }
+    }
+    b
+}
+priv fn racking() -> Model {
+    let b = Model {}
+    for d in [-1.0f32,1.0f32] {
+        for s in [-1.0f32,1.0f32] {
+            block(mut b,OCHRE,v(d*1.48,1.05,0.531*s),v(0.083,2.1,0.084))
+        }
+    }
+    for k in 0..3 {
+        let y = 0.06+k.to_f32()*0.671
+        block(mut b,STEEL,v(0.0,y,0.0),v(3.016,0.137,1.09))
+        for j in 0..3 {
+            let x = -0.934+j.to_f32()*0.934
+            block(mut b,if (j+k)%2 == 0 { IRON } else { HULL },v(x,y+0.32,0.0),v(0.892,0.50,0.994))
+            block(mut b,BLACK,v(x,y+0.45,0.0),v(0.902,0.054,1.014))
+            block(mut b,ZINC,v(x+0.2,y+0.26,0.0),v(0.235,0.105,1.034))
+        }
+    }
+    block(mut b,IRON,v(0.0,2.04,0.0),v(3.04,0.12,1.14))
+    b
+}
+
+priv fn dock_winch() -> Model {
+    let b = Model {}
+    block(mut b,BASE,v(0.0,0.31,0.0),v(4.8,0.62,3.1))
+    let l = v(-1.68,1.65,0.0)
+    let r = v(1.68,1.65,0.0)
+    tube(mut b,IRON,l,r,0.88,0.88,12)
+    for i in 0..11 {
+        let x = -1.32+0.264*i.to_f32()
+        rod(mut b,STEEL,v(x,1.65,0.0),v(x+0.12,1.65,0.0),0.93)
+    }
+    for q in [-1.0f32,1.0f32] {
+        block(mut b,OCHRE,v(1.72*q,1.37,0.0),v(0.32,1.66,2.44))
+        block(mut b,IRON,v(q*1.74,2.24,0.0),v(0.71,0.19,2.46))
+        block(mut b,SNOW,v(q*1.74,2.39,0.0),v(0.75,0.14,2.51))
+        rod(mut b,BLACK,v(q*1.36,1.65,0.0),v(q*2.345,1.65,0.0),0.34)
+    }
+    block(mut b,SNOW,v(0.0,2.58,0.0),v(2.74,0.16,0.89))
+    b
+}
+
+priv fn sentry_camera() -> Model {
+    let b = Model {}
+    block(mut b,BASE,v(0.0,0.19,0.0),v(0.83,0.48,0.82))
+    rod(mut b,STEEL,v(0.0,0.34,0.0),v(0.0,3.17,0.0),0.124)
+    tube(mut b,OCHRE,v(0.0,1.74,0.0),v(0.0,2.21,0.0),0.14,0.14,9)
+    soft(mut b,ZINC,at(v(0.0,3.18,0.0)),v(0.827,0.62,1.021),0.09)
+    block(mut b,IRON,v(0.0,3.17,0.479),v(0.81,0.529,0.24))
+    rod(mut b,BLACK,v(0.0,3.16,0.52),v(0.0,3.16,0.71),0.228)
+    rod(mut b,SIGNAL,v(0.0,3.16,0.71),v(0.0,3.16,0.733),0.167)
+    block(mut b,SNOW,v(0.0,3.502,0.02),v(0.836,0.129,1.216))
+    b
+}
+
+priv fn turret_head(big: bool) -> Model {
+    let b = Model {}
+    let s = if big { 2.26f32 } else { 1.0f32 }
+    let y = if big { 1.76f32 } else { 1.19f32 }
+    tube(mut b,IRON,v(0.0,-0.09,0.0),v(0.0,0.47,0.0),0.98*s,0.84*s,10)
+    ring(mut b,ORANGE,at(v(0.0,0.37,0.0)),0.911*s,0.09,0.109,10)
+    tube(mut b,STEEL,v(0.0,0.41,0.0),v(0.0,y,0.0),0.55*s,0.45*s,9)
+    soft(mut b,IRON,at(v(0.0,y,0.0)),v(1.22*s,0.85*s,1.31*s),0.14)
+    block(mut b,SNOW,v(0.0,y+0.449*s,-0.16*s),v(1.16*s,0.09,0.92*s))
+    for sign in [-1.0f32,1.0f32] {
+        let x = sign*0.571*s
+        soft(mut b,HULL,at(v(x,y,0.0)),v(0.46*s,1.024*s,1.25*s),0.09)
+        block(mut b,BLACK,v(x,y,0.55*s),v(0.39*s,0.53*s,0.24*s))
+        for j in 0..3 {
+            block(mut b,RED,v(x,y+0.138*s*(j.to_f32()-1.0),0.688*s),v(0.28*s,0.066*s,0.061*s))
+        }
+        rod(mut b,STEEL,v(x,y-0.1,0.0),v(x,y+0.69*s,-0.418*s),0.05*s)
+    }
+    for i in 0..4 {
+        let t = i.to_f32()*std.f32.HALF_PI
+        let p = v(std.f32.cos(t)*0.154*s,y+std.f32.sin(t)*0.154*s,0.542*s)
+        rod(mut b,BLACK,p,p.add(v(0.0,0.0,0.456*s)),0.111*s)
+        rod(mut b,SIGNAL,p.add(v(0.0,0.0,0.423*s)),p.add(v(0.0,0.0,0.46*s)),0.09*s)
+    }
+    b
+}
+
+priv fn artillery() -> Model {
+    let b = Model {}
+    tube(mut b,IRON,v(0.0,-0.1,0.0),v(0.0,0.56,0.0),1.31,0.74,8)
+    for d in [-1.0f32,1.0f32] {
+        let p = v(d*0.38,0.53,-0.31)
+        let q = v(d*0.38,2.21,0.72)
+        tube(mut b,STEEL,p,q,0.36,0.26,10)
+        rod(mut b,BLACK,q,q.add(v(0.0,0.44,0.262)),0.329)
+        rod(mut b,OCHRE,q,q.add(v(0.0,0.116,0.071)),0.337)
+        rod(mut b,ZINC,v(1.08*d,0.0,1.11),p.lerp(q,0.59),0.109)
+    }
+    block(mut b,SIGNAL,v(0.0,0.83,0.26),v(0.27,0.31,0.22))
+    b
+}
+
+priv fn proximity_charge() -> Model {
+    let b = Model {}
+    tube(mut b,IRON,v(0.0,-0.09,0.0),v(0.0,0.19,0.0),0.417,0.331,8)
+    ring(mut b,RED,at(v(0.0,0.166,0.0)),0.369,0.143,0.06,8)
+    tube(mut b,SIGNAL,v(0.0,0.17,0.0),v(0.0,0.214,0.0),0.075,0.087,6)
+    b
+}
+
+priv fn service_console(mode: u32) -> Model {
+    let b = Model {}
+    let theme = if mode == 0 { RED } else if mode == 1 { OCHRE } else if mode == 2 { STEEL } else { HULL }
+    block(mut b,BASE,v(0.0,0.165,0.0),v(1.65,0.33,1.28))
+    soft(mut b,IRON,at(v(0.0,1.04,0.0)),v(1.25,1.57,0.85),0.083)
+    for d in [-1.0f32,1.0f32] {
+        block(mut b,theme,v(0.629*d,1.0,0.0),v(0.173,1.53,0.79))
+        block(mut b,theme,v(0.0,1.59,0.39*d),v(1.21,0.27,0.147))
+        block(mut b,if mode == 0 { SIGNAL } else { GREEN },v(0.0,1.62,0.477*d),v(0.89,0.061,0.043))
+    }
+    block(mut b,SNOW,v(0.0,1.859,0.0),v(1.38,0.12,0.99))
+    if mode == 0 {
+        for j in 0..2 {
+            let x = j.to_f32()*0.58-0.29
+            rod(mut b,RED,v(x,0.51,0.5),v(x,1.41,0.5),0.15)
+            rod(mut b,BULB,v(x,0.62,0.5),v(x,0.95,0.5),0.16)
+        }
+    } else if mode == 1 {
+        rod(mut b,STEEL,v(0.0,1.0,0.33),v(0.0,1.0,0.84),0.115)
+        for i in 0..10 {
+            let a = i.to_f32()*std.f32.TAU/10.0
+            let p = v(0.438*std.f32.cos(a),1.0+0.438*std.f32.sin(a),0.842)
+            rod(mut b,ORANGE,p,v(0.438*std.f32.cos(a+0.6283),1.0+0.438*std.f32.sin(a+0.6283),0.842),0.069)
+            if i%2 == 0 { rod(mut b,RED,p,v(0.0,1.0,0.84),0.054) }
+        }
+    } else {
+        block(mut b,BLACK,v(0.0,1.09,0.43),v(1.16,0.686,0.128))
+        block(mut b,GLASS,v(0.0,1.09,0.51),v(1.1,0.646,0.05))
+        for j in 0..4 {
+            block(mut b,if mode == 2 { GREEN } else { 0x038FD9FFu32 },v(-0.09,0.92+j.to_f32()*0.106,0.55),v(0.467+0.29*std.f32.sin(j.to_f32()),0.036,0.026))
+        }
+    }
+    b
+}
+
+priv fn safe_point() -> Model {
+    let b = Model {}
+    tube(mut b,BASE,v(0.0,-0.149,0.0),v(0.0,0.035,0.0),2.69,2.58,10)
+    ring(mut b,GREEN,at(v(0.0,0.047,0.0)),2.29,0.106,0.047,20)
+    block(mut b,ZINC,v(0.0,0.068,0.0),v(1.27,0.075,0.39))
+    block(mut b,ZINC,v(0.0,0.069,0.0),v(0.39,0.079,1.27))
+    for d in [-1.0f32,1.0f32] {
+        block(mut b,BLACK,v(d*2.09,0.78,-1.23),v(0.36,1.52,0.41))
+        block(mut b,GREEN,v(d*2.09,1.45,-1.23),v(0.381,0.38,0.43))
+        block(mut b,SNOW,v(d*2.09,1.72,-1.23),v(0.396,0.163,0.46))
+    }
+    b
+}
+
+priv fn field_emitter() -> Model {
+    let b = Model {}
+    for j in 0..3 {
+        let a = std.f32.TAU*j.to_f32()/3.0
+        rod(mut b,IRON,v(0.0,1.17,0.0),v(0.57*std.f32.sin(a),0.0,0.57*std.f32.cos(a)),0.043)
+    }
+    block(mut b,STEEL,v(0.0,1.28,0.0),v(0.32,0.27,0.65))
+    rod(mut b,BLACK,v(0.0,1.4,0.0),v(0.0,1.4,-0.78),0.055)
+    block(mut b,GREEN,v(0.0,1.32,0.33),v(0.09,0.09,0.036))
+    b
+}
+
+priv fn low_tide_models(mut lib: Library) {
+    append(mut lib,"cladding",bulkhead(false,false),false)
+    append(mut lib,"ceiling",bulkhead(true,false),false)
+    append(mut lib,"crawl",bulkhead(false,true),false)
+    append(mut lib,"ladder",roof_ladder(),true)
+    append(mut lib,"shelves",racking(),true)
+    append(mut lib,"bunker",hall_trim(0),true)
+    append(mut lib,"laboratory",hall_trim(1),true)
+    append(mut lib,"maintenance",hall_trim(2),true)
+    append(mut lib,"winch",dock_winch(),true)
+    append(mut lib,"cctv",sentry_camera(),true)
+    append(mut lib,"turret",turret_head(false),true)
+    append(mut lib,"battery",turret_head(true),true)
+    append(mut lib,"mortar",artillery(),true)
+    append(mut lib,"mine",proximity_charge(),true)
+    append(mut lib,"fuse",service_console(0),true)
+    append(mut lib,"valve",service_console(1),true)
+    append(mut lib,"service",service_console(2),true)
+    append(mut lib,"ledger",service_console(3),true)
+    append(mut lib,"pad",safe_point(),true)
+    append(mut lib,"tripod",field_emitter(),true)
+}

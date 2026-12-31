@@ -94,7 +94,7 @@ export class Mixer {
       this.radio.restore(m,resume.calls);
     }else this.radio.begin(m);
     this.pulse=0;
-    if((m===5||m===11)&&this.options.music)this.prefetch('music/deadline');
+    if((m===5||m===11||m===15)&&this.options.music)this.prefetch('music/deadline');
     this.atmosphere(m);
     this.selectScore();
     this.update();

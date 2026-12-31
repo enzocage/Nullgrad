@@ -6,12 +6,18 @@ namespace nullgrad
 priv const SIDE: u64 = 192
 priv const CLOSED: u16 = 65535
 
-@inline priv fn tile_point(k: u64) -> Point {
+@inline priv fn tile_point(k: u64, large: bool) -> Point {
+    if large { return point(((k%SIDE).to_f32()-96.0)*3.2,0.0,((k/SIDE).to_f32()-96.0)*3.2) }
     point((k%SIDE).to_f32()-94.0,0.0,(k/SIDE).to_f32()-96.0)
 }
 
-@inline priv fn grid_index(x: f32, z: f32) -> u64 {
+@inline priv fn grid_index(x: f32, z: f32, large: bool) -> u64 {
+    if large { return std.f32.clamp(x/3.2+96.5,0.0,191.0).to_u64()+SIDE*std.f32.clamp(z/3.2+96.5,0.0,191.0).to_u64() }
     std.f32.clamp(x+94.5,0.0,191.0).to_u64()+SIDE*std.f32.clamp(z+96.5,0.0,191.0).to_u64()
+}
+
+@inline priv fn obstacle(b: Prop) -> bool {
+    b.solid == 1 && b.kind != DECK && b.kind != LINTEL
 }
 
 // Use a 2D swept box for shortcuts. A head-height ray misses low crates
@@ -27,7 +33,7 @@ priv fn corridor(w: World, a: Point, b: Point, pad: f32) -> bool {
         let hz = 20.6f32
         if j != 0 {
             let item = w.props[j-1]
-            if item.solid == 0 { continue }
+            if !obstacle(item) { continue }
             p = item.pos
             hx = item.half.x+pad
             hz = item.half.z+pad
@@ -73,37 +79,41 @@ priv fn plot(mut w: World, pin: Point, link: u32) -> bool {
 
 // Pursuit reuses the same obstacle test, without writing the player's pin.
 priv fn plan_route(w: World, source: Point, pin: Point, link: u32, mut result: Route) -> bool {
-    if outside(w.mission,pin) || gap(source,pin) < 2.15 { return false }
+    if outside(w.mission,pin) || gap(source,pin) < 2.15f32 { return false }
     if corridor(w,source,pin,0.5) {
         result = Route { pin, link, origin: source, check_at: w.time+0.22, count: 1, distance: gap(source,pin) }
         result.turns[0] = pin
         return true
     }
+    let large = w.mission >= T3
     let parent: [u16; 36864] = [0u16; 36864]
     let queue: [u16; 36864] = [0u16; 36864]
     for k in 0..36864 {
-        let p = tile_point(k)
+        let p = tile_point(k,large)
         if outside(w.mission,p) || k < SIDE { parent[k] = CLOSED }
     }
     for i in 0..w.prop_count.to_u64() {
         let b = w.props[i]
-        if b.solid == 0 { continue }
-        let hx = b.half.x+0.58
-        let hz = b.half.z+0.58
-        let lo = grid_index(b.pos.x-hx,b.pos.z-hz)
-        let hi = grid_index(b.pos.x+hx,b.pos.z+hz)
+        if !obstacle(b) { continue }
+        // Any solid within a grid edge must cover at least one endpoint.
+        // Doors over 6.4 m wide still leave a clear lane in a 3.2 m grid.
+        let pad = if large { 1.99f32 } else { 0.58f32 }
+        let hx = b.half.x+pad
+        let hz = b.half.z+pad
+        let lo = grid_index(b.pos.x-hx,b.pos.z-hz,large)
+        let hi = grid_index(b.pos.x+hx,b.pos.z+hz,large)
         for z in lo/SIDE..hi/SIDE+1 {
             for x in lo%SIDE..hi%SIDE+1 {
                 let k = z*SIDE+x
-                let p = tile_point(k)
+                let p = tile_point(k,large)
                 if std.f32.abs(p.x-b.pos.x) < hx && std.f32.abs(p.z-b.pos.z) < hz {
                     parent[k] = CLOSED
                 }
             }
         }
     }
-    let first = grid_index(source.x,source.z)
-    let dist = 3.3f32
+    let first = grid_index(source.x,source.z,large)
+    let dist = if large { 8.6f32 } else { 3.3f32 }
     let root = 36864u64
     let iz = first/SIDE
     let ix = first%SIDE
@@ -111,7 +121,7 @@ priv fn plan_route(w: World, source: Point, pin: Point, link: u32, mut result: R
         for x in std.num.max(ix,3u64)-3..std.num.min(ix+4,192u64) {
             let k = z*SIDE+x
             if parent[k] != 0 { continue }
-            let p = tile_point(k)
+            let p = tile_point(k,large)
             let d = gap(source,p)
             if d < dist && corridor(w,source,p,0.3599) {
                 dist = d
@@ -126,15 +136,16 @@ priv fn plan_route(w: World, source: Point, pin: Point, link: u32, mut result: R
     let cursor = 0u64
     let end = root
     let best = 1000000.0f32
-    let target = grid_index(pin.x,pin.z)
+    let target = grid_index(pin.x,pin.z,large)
     while cursor < count {
         let k = queue[cursor].to_u64()
         cursor += 1
-        let p = tile_point(k)
+        let p = tile_point(k,large)
         let square = (pin.x-p.x)*(pin.x-p.x)+(pin.z-p.z)*(pin.z-p.z)
-        if square < best {
+        let close = if large && square < 260.0 && !corridor(w,p,pin,0.37) { square+128.0 } else { square }
+        if close < best {
             end = k
-            best = square
+            best = close
             if k == target { break }
         }
         for d in [1u64,SIDE,2*SIDE+1,SIDE+2,0u64,2u64,2*SIDE,2*SIDE+2] {
@@ -150,17 +161,17 @@ priv fn plan_route(w: World, source: Point, pin: Point, link: u32, mut result: R
             count += 1
         }
     }
-    if best > 100.0 { return false }
-    let corner = tile_point(end)
+    if best > (if large { 260.0f32 } else { 100.0f32 }) { return false }
+    let corner = tile_point(end,large)
     if corridor(w,corner,pin,0.42) { corner = pin }
     if gap(corner,source) < 2.15 { return false }
     let path = Route { pin, link, origin: source, check_at: w.time+0.22 }
     path.turns[0] = surface(w,corner.x,corner.z)
     path.count = 1
-    let last = tile_point(end)
+    let last = tile_point(end,large)
     while end != root {
         end = parent[end].to_u64()-1
-        let p = tile_point(end)
+        let p = tile_point(end,large)
         if !corridor(w,corner,p,0.50) {
             if path.count == 47 { return false }
             corner = last
@@ -180,13 +191,26 @@ priv fn plan_route(w: World, source: Point, pin: Point, link: u32, mut result: R
 @export("ng_waypoint")
 pub fn waypoint(mut w: World, x: f32, z: f32, link: u32) -> u32 {
     if w.state != PLAY { return 0 }
-    if !(x >= -93.0 && x <= 93.0 && z >= -96.0 && z <= 94.0) { return 0 }
+    if w.mission >= T3 {
+        if !(std.f32.abs(x) <= 300.0 && std.f32.abs(z) <= 300.0) { return 0 }
+    } else if !(x >= -93.0 && x <= 93.0 && z >= -96.0 && z <= 94.0) { return 0 }
     if link > 0 {
         if link > w.actor_count { return 0 }
         let a = w.actors[link.to_u64()-1]
-        if a.hp <= 0.0 || (a.goal == 0 && !device(a.kind)) { return 0 }
+        if a.hp <= 0.0 || w.ops.systems[(link-1).to_u64()].dormant != 0 || (a.goal == 0 && !device(a.kind) && w.mission < T3) { return 0 }
     }
-    if plot(mut w,surface(w,x,z),link) { 1 } else { 0 }
+    let pin = surface(w,x,z)
+    if w.mission >= T3 && link > 0 {
+        let a = w.actors[(link-1).to_u64()]
+        if a.kind == TERMINAL && w.ops.perched == 0 {
+            for j in 0..w.actor_count.to_u64() {
+                let b = w.actors[j]
+                if b.kind == LADDER && gap(a.pos,b.pos) < 21.0 { pin = b.pos; break }
+            }
+        }
+        if a.kind == BATTERY { pin = surface(w,79.0,-271.0) }
+    }
+    if plot(mut w,pin,link) { 1 } else { 0 }
 }
 
 @export("ng_clear_route")

@@ -58,12 +58,14 @@ try {
       const campaign=n=>page.locator('[data-campaign="'+n+'"]').click();
       await click('group','5');await snap('archive','tape');
       await campaign(3);await click('group','11');await snap('archive','last-tape');
-      await click('group','12');await snap('archive','incidents');
+      await campaign(4);await click('group','15');await snap('archive','channel-tape');
+      await click('group','16');await snap('archive','incidents');
       await click('back');
       await click('missions');await snap('missions');
       await click('choose','4');await snap('missions','night');
       await campaign(2);await click('choose','7');await snap('missions','hush');
       await campaign(3);await click('choose','11');await snap('missions','last');
+      await campaign(4);await snap('missions','mirror');await click('choose','15');await snap('missions','channel');
       await campaign(1);await click('choose','1');
       await click('back');
       await click('settings');await snap('settings');await click('back');

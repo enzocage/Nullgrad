@@ -1,0 +1,84 @@
+/// Teams use the same path, with individual progress and staggered pauses.
+/// A lure can peel off one member. The leader does not drag the other
+/// along when either is investigating, stunned or disabled.
+namespace nullgrad
+
+priv fn formation_target(w: World, i: u64) -> Point {
+    let member = w.ops.systems[i]
+    let lane = w.site.lanes[(member.lane-1).to_u64()]
+    if member.pause > 0.0 { return w.actors[i].pos }
+    if member.mate > 0 {
+        let j = (member.mate-1).to_u64()
+        let other = w.actors[j]
+        let delta = gap(w.actors[i].pos,other.pos)
+        if other.hp > 0.0 && other.investigate <= 0.0 && !sleeping(w,j) && delta < 17.0 {
+            if member.follower != 0 && delta < 4.12 { return w.actors[i].pos }
+            if member.follower == 0 && delta > 7.0 { return w.actors[i].pos }
+        }
+    }
+    if w.field.mind[i].detour > 0.0 { return w.field.mind[i].turn }
+    lane.stops[member.stop.to_u64()]
+}
+
+priv fn formation_clock(mut w: World, i: u64, dt: f32) {
+    let member = w.ops.systems[i]
+    let a = w.actors[i]
+    if member.lane == 0 || a.investigate > 0.0 { return }
+    let lane = w.site.lanes[(member.lane-1).to_u64()]
+    let target = lane.stops[member.stop.to_u64()]
+    member.pause = cool(member.pause,dt)
+    let memory = w.field.mind[i]
+    memory.detour = cool(memory.detour,dt)
+    if gap(a.pos,memory.turn) < 0.41 { memory.detour = 0.0 }
+    if gap(a.pos,target) < 0.19 {
+        memory.detour = 0.0
+        if member.stop%3 == 0 && member.follower == 0 {
+            member.pause = 1.18+0.29*a.phase
+        }
+        member.stop = (member.stop+1)%lane.count
+        member.wait = 0.0
+    } else if memory.detour == 0.0 && member.wait == 0.0 && w.field.search_delay <= 0.0 {
+        member.wait = 1.0+a.phase*0.26
+        // The authored lane is clear. A chase may have ended off-route.
+        if !corridor(w,a.pos,target,0.37) {
+            let path = Route {}
+            w.field.search_delay = 0.09
+            if plan_route(w,a.pos,target,0,mut path) && path.count > 0 {
+                memory.turn = path.turns[(path.count-1).to_u64()]
+                memory.detour = 1.94
+            } else {
+                member.stop = (member.stop+1)%lane.count
+            }
+        }
+    }
+    w.field.mind[i] = memory
+    w.ops.systems[i] = member
+}
+
+priv fn lane_speed(w: World, i: u64) -> f32 {
+    let sys = w.ops.systems[i]
+    if sys.lane == 0 { return 1.22 }
+    let lane = w.site.lanes[(sys.lane-1).to_u64()]
+    let speed = if w.ops.vigilant > 0.0 { lane.speed*1.22 } else { lane.speed }
+    if sys.follower != 0 && sys.mate != 0 {
+        let leader = w.actors[(sys.mate-1).to_u64()]
+        if leader.hp>0.0 && gap(w.actors[i].pos,leader.pos)>4.47 { speed *= 1.32 }
+    }
+    speed
+}
+
+priv fn regroup(mut w: World, i: u64) {
+    let a = w.actors[i]
+    let s = w.ops.systems[i]
+    if s.mate > 0 {
+        let j = (s.mate-1).to_u64()
+        let other = w.actors[j]
+        if other.hp > 0.0 && !sleeping(w,j) && gap(a.pos,other.pos) < 18.0 &&
+            line(w,eye_of(a),eye_of(other)) {
+            w.actors[j].investigate = 11.0
+            w.actors[j].noise = a.pos
+            w.actors[j].suspicion = std.f32.max(other.suspicion,0.71)
+            w.field.mind[j].detour = 0.0
+        }
+    }
+}

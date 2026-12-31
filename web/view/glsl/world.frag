@@ -34,6 +34,14 @@ vec3 perturb(vec3 p,vec3 n,float field,float amount){
 }
 
 float road(vec2 p,float random){
+    if(sector>=12. && sector<=15.){
+        float spine=abs(p.x+11.*sin(p.y*.041+sector*.72));
+        float spoke=abs(p.y-147.-sin(.042*p.x)*4.);
+        float d=min(spine,spoke+max(abs(p.x)-216.,0.));
+        float tire=abs(d-1.42);
+        return (1.-smoothstep(2.4,5.4,d+1.79*random))*.54+
+            (1.-smoothstep(.085,.44,tire))*.28;
+    }
     float x=p.x-10.*sin(p.y*.066+sector);
     float nearBase=1.-smoothstep(-2.,30.,p.y);
     float main=abs(mix(x,p.x,nearBase));
@@ -226,7 +234,7 @@ void main(){
         float charge=1.-smoothstep(.0,.13,abs(arrival-gridTime));
         lit+=charge*vec3(.04,.31,.26)*(.24+.76*mid);
     }
-    if(sector==12. && !hand && surface!=11 && surface!=22) {
+    if(sector==16. && !hand && surface!=11 && surface!=22) {
         vec3 win=position-vec3(1.11,1.84,.39);
         vec3 light=position-vec3(-2.44,2.35,.86);
         vec3 fence=position-vec3(position.x>-.95?.185:-3.445,1.29,5.2);

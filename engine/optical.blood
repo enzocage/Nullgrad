@@ -96,8 +96,13 @@ priv fn remote_view(mut w: World, controls: Input) {
     let r = controls.right
     let direction = plus(times(turn(w.ops.bearing,0.0),f),times(turn(w.ops.bearing+std.f32.HALF_PI,0.0),r))
     let next = plus(a,times(direction,dt*11.0/std.f32.max(1.0,length(direction))))
-    next.x = std.f32.clamp(next.x,-96.0,96.0)
-    next.z = std.f32.clamp(next.z,-99.0,95.0)
+    if w.mission >= T3 {
+        next.x = std.f32.clamp(next.x,-300.0,300.0)
+        next.z = std.f32.clamp(next.z,-300.0,300.0)
+    } else {
+        next.x = std.f32.clamp(next.x,-96.0,96.0)
+        next.z = std.f32.clamp(next.z,-99.0,95.0)
+    }
     next.y = approach(a.y,land(w.mission,next.x,next.z)+13.0,dt*10.0)
     if line(w,a,next) { w.ops.optic = next }
     for i in 0..w.actor_count.to_u64() {
@@ -115,16 +120,17 @@ priv fn systems_clock(mut w: World, dt: f32) {
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
         let sys = w.ops.systems[i]
-        sys.disrupted = cool(sys.disrupted,dt)
+        if w.ops.grid_cut == 1 && (a.kind == TURRET || a.kind == AEGIS || a.kind == CAMERA || a.kind == MORTAR || a.kind == JAMMER) { sys.disrupted = 86400.0 }
+        else { sys.disrupted = cool(sys.disrupted,dt) }
         sys.tagged = cool(sys.tagged,dt)
         sys.wait = cool(sys.wait,dt)
         sys.age = cool(sys.age,dt)
-        if sys.age <= 0.0 && walker(a.kind) && a.hp > 0.0 && a.draw > 0.1 {
+        if sys.age == 0.0 && walker(a.kind) && a.hp > 0.0 && a.draw > 0.1 {
             sys.trail = a.pos
             sys.age = 2.8
         }
         w.ops.systems[i] = sys
-        if w.mission >= 12 && a.kind == JAMMER && a.hp > 0.0 && sys.disrupted <= 0.0 &&
+        if w.mission >= T3 && a.kind == JAMMER && a.hp > 0.0 && sys.disrupted <= 0.0 &&
             w.ops.grid_cut == 0 && w.tactics.jam <= 0.0 { jammed = 1 }
     }
     if jammed != 0 {

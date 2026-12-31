@@ -7,6 +7,7 @@ priv fn complete(mut w: World, i: u64) {
     let k = w.actors[i].kind
     let remaining = w.total-w.done
     emit(mut w,OBJECTIVE,pos,k,remaining.to_f32())
+    if w.mission >= T3 { advance_tide(mut w,i) }
     radio_progress(mut w)
     objective_change(mut w,pos)
     if w.mission == 5 && remaining == 0 { w.deadline = 90.0 }
@@ -39,6 +40,7 @@ priv fn finish(mut w: World, state: u32) {
                 let quick = w.deadline >= 20.0 && w.picked == 1
                 resolve_order(mut w,quick)
             }
+            if w.mission >= T3 { tide_score(mut w) }
             if w.tactics.order == ORDER_MET { w.score += ORDER_BONUS }
         }
     }
@@ -81,6 +83,7 @@ priv fn shutdown(mut w: World, i: u64, sensor: u32, distance: f32, origin: Point
     w.best_range = std.f32.max(distance,w.best_range)
     emit(mut w,POWER_DOWN,a.pos,a.kind,distance)
     complete(mut w,i)
+    if w.mission >= T3 { regroup(mut w,i); tide_loss(mut w,i,distance) }
     report_loss(mut w,i,origin)
 }
 
@@ -129,7 +132,8 @@ priv fn impact(mut w: World, shot: Ball, hit: Strike, p: Point, charge: Charge) 
         return
     }
     let weak = if hit.sensor == 1 { 3.40f32 } else { 1.0f32 }
-    let power = if charge.mode == PIERCER { 267.0f32 } else { profile(shot.weapon).power*weak }
+    let armor = if a.kind == TURRET && hit.sensor == 0 { 0.39f32 } else { 1.0f32 }
+    let power = if charge.mode == PIERCER { 267.0f32 } else { profile(shot.weapon).power*weak*armor }
     if charge.through == 0 && charge.sync == 0 { w.hits += 1 }
     w.player.sensor_flag = hit.sensor
     w.player.hit_flash = 0.32
@@ -231,8 +235,8 @@ priv fn use_equipment(mut w: World, dt: f32) {
     w.player.decoy_time = cool(w.player.decoy_time,dt)
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
-        if !device(a.kind) || a.hp <= 0.0 { continue }
-        let can_use = gap(a.pos,here) < 3.2 && line(w,here,plus(a.pos,point(0.0,1.05,0.0)))
+        if !device(a.kind) || a.hp <= 0.0 || a.kind == LADDER || a.kind == SERVICE || a.kind == PAD || w.ops.systems[i].dormant != 0 { continue }
+        let can_use = gap(a.pos,here) < 3.2 && std.f32.abs(a.pos.y+1.05-here.y)<2.9 && line(w,here,plus(a.pos,point(0.0,1.05,0.0)))
         let quiet_access = w.mission == 7 && a.kind == TERMINAL
         let sealed = !quiet_access && (a.kind == GUIDE_BOT || a.kind == TERMINAL) && w.done+1 < w.total
         let unsafe = quiet_access && (w.player.stance < 0.95 || w.alarm > 0.0 || w.tactics.sweep > 0.0 || w.field.heard > 0.0)
@@ -244,13 +248,14 @@ priv fn use_equipment(mut w: World, dt: f32) {
             w.actors[i].progress = cool(a.progress,dt)
             continue
         }
-        let seconds = if a.kind == TERMINAL || a.kind == GUIDE_BOT { 2.25f32 } else { 0.32f32 }
+        let seconds = if a.kind == TERMINAL || a.kind == GUIDE_BOT || a.goal != 0 { 2.25f32 } else { 0.32f32 }
         if a.progress == 0.0 { emit(mut w,CONTACT_START,a.pos,a.kind,seconds) }
         w.actors[i].progress = sat(a.progress+dt/seconds)
         if w.actors[i].progress < 1.0 { continue }
         w.actors[i].hp = 0.0
         if a.kind == INTEL {
             w.picked = 1
+            if w.ops.rogue != 0 { emit(mut w,BOUNTY,a.pos,0,750.0) }
             transmit(mut w,CALL_INTEL)
         }
         if a.kind == SUPPLY {

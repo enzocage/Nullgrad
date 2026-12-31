@@ -1,3 +1,4 @@
+import {stageLabel} from './objectives.js';
 import { fieldKit } from './gear.js';
 import { t as tr, lineText, lineRole } from '../host/language.js';
 import { resource } from '../host/media.js';
@@ -33,6 +34,7 @@ const campaigns=[
   {name:()=>tr('Northern Command','Nordkommando'),ids:[1,2,3,4,5]},
   {name:()=>tr('Silent Current','Stille Strömung'),ids:[6,7,8]},
   {name:()=>tr('Glass Horizon','Glashorizont'),ids:[9,10,11]},
+  {name:()=>tr('Low Tide','Ebbe'),ids:[12,13,14,15]},
 ];
 const rank=m=>`<span class="rank" data-tier="${tacticalTier(m)}" aria-label="${tr('Tactical tier','Taktikstufe')} ${tacticalTier(m)}" title="${tierName(m)}">T${tacticalTier(m)}<b></b><b></b><b></b></span>`;
 const tierText=m=>tr('Tactics ','Taktik ')+tacticalTier(m)+' / 3';
@@ -95,7 +97,9 @@ function orderStatus(w){
 const linkHelp=()=>tr('Witnesses call in shutdowns. Repeated fire can reveal your position. Jam the link or disable the sector nodes.',
   'Zeugen melden Ausfälle. Wiederholte Schüsse können dich verraten. Störe den Funk oder schalte die Netzknoten aus.');
 
-export function missions(profile){
+const fromPad=(m,saved)=>saved&&saved.world.mission===m?
+  `<button class="action from-pad" data-act="fromPad" data-value="${m}">${i('pin')}<span>${tr('Checkpoint','Sicherung')} ${saved.world.done}/${saved.world.total}</span></button>`:'';
+export function missions(profile,saved){
   const o=profile.options,m=o.mission,chapter=chapters[m],record=profile.best[m];
   const campaign=campaignFor(m),linked=o.linked||m>5;
   return `<section class="page tour">
@@ -119,11 +123,15 @@ export function missions(profile){
         </div>
         <div class="scroll details" tabindex="0">
           <div class="tier-detail">${rank(m)}<span><b>${tierText(m)} · ${tierName(m)}</b> · ${tierDetail(m)}</span></div>
+          ${fromPad(m,saved)}
           <p>${chapter.story}</p>
+          ${m>=K.T3?`<p class="field-summary">${tr('600 × 600 m · 8 halls · 21 patrol routes · 5 stages','600 × 600 m · 8 Hallen · 21 Routen · 5 Phasen')}</p>`:''}
           <ul class="tasks">${join(chapter.goals.map(t=>`<li>${t}</li>`))}</ul>
           <div class="bonus">${i('star')} Bonus <span>${tr("Recover the black box · Stay undetected","Blackbox bergen · Unentdeckt bleiben")}</span></div>
           ${linked?`<div class="bonus">${i('radio')} ${tr('Nodes','Netz')} <span>${nodeName(m)}</span></div>
           <div class="bonus">${i('order')} +${K.ORDER_BONUS} <span>${tr('Extract after completing the field order','Zusatzauftrag erfüllen und abziehen')} · ${profile.orders.filter(Boolean).length} / ${K.LAST_MISSION}</span></div>`:''}
+          ${m>=K.T3?`<div class="bonus">${i('pin')} +250 <span>${tr('Per extra objective secured together. Use a green pad for a checkpoint.','Je gemeinsam gesichertem weiteren Ziel. Grüne Punkte speichern den Einsatz.')}</span></div>
+          <div class="bonus">${i('robot')} +750 <span>${tr('Recover the box before disabling the rogue interceptor.','Erst die Blackbox bergen, dann den abtrünnigen Bot stoppen.')}</span></div>`:''}
           ${record.wins?`<div class="bonus">${i('clock')} ${tr("Best time","Bestzeit")} <span>${clock(record.time)} · ${points(record.score)} ${tr("points","Punkte")}</span></div>`:''}
         </div>
         <footer class="launch">${action('armory',guns[o.kit].name,'briefcase','ghost')}${primary('start',tr("Start mission","Einsatz starten"))}</footer>
@@ -212,7 +220,7 @@ export function settings(profile,inGame){
         ${cycle(o,'difficulty',tr("Difficulty","Schwierigkeit"),keyNames)}
         <p id="difficulty-hint">${difficultyHint(o.difficulty,inGame)}</p>
         ${toggle(o,'linked','CROWN Link')}
-        <p>${linkHelp()} ${tr('Optional in missions 1–5. Always active in the two reserve campaigns.','Optional in Einsatz 1–5. Bei den beiden Reservekampagnen immer aktiv.')}${inGame?tr(' Applies on your next deployment.',' Gilt ab dem nächsten Start.'):''}</p>
+        <p>${linkHelp()} ${tr('Optional in missions 1–5. Always active in missions 6–15.','Optional in Einsatz 1–5. In Einsätzen 6–15 immer aktiv.')}${inGame?tr(' Applies on your next deployment.',' Gilt ab dem nächsten Start.'):''}</p>
         ${toggle(o,'ballistics',tr("Impact dot","Treffpunkt im Visier"))}
         ${toggle(o,'hints',tr("Control hints","Bedienhinweise"))}
         ${settingHeading(tr("Display","Bild"))}
@@ -253,8 +261,8 @@ export function guide(profile,touch){
         <h3>${i('eye')} ${tr('Cover and noise','Tarnung und Geräusche')}</h3>
         <p>${tr('The eye shows your visibility relative to standing in the open. Drop prone in a juniper bush or a reed bed. The mint circles on the map mark these hiding places. A muzzle flash briefly exposes you. Only solid cover stops incoming fire.',
           'Das Auge zeigt deine Sichtbarkeit relativ zum aufrechten Stand im Freien. Lege dich ins Gebüsch oder Schilf. Mintfarbene Kreise markieren Verstecke auf der Karte. Das Mündungslicht verrät dich kurz. Nur feste Deckung stoppt Beschuss.')}</p>
-        <p>${tr('In daylight with CROWN Link on, sentries see 104 m and patrols 51 m. At standard difficulty, sprinting carries 30 m, walking 13 m, crouching 3 m and crawling 1 m. Solid obstacles muffle steps. The dashed white ring shows how far a step can carry.',
-          'Mit CROWN Link sehen Turmwachen bei Tag 104 m weit, Patrouillen 51 m. Auf Standard hört man Sprinten 30 m weit, Gehen 13 m, Schleichen 3 m und Kriechen 1 m. Hindernisse dämpfen Schritte. Der weiße gestrichelte Ring zeigt ihre Reichweite.')}</p>
+        <p>${tr('In daylight with CROWN Link on, sentries see 104 m (136 m in T3) and patrols 51 m. At standard difficulty, sprinting carries 30 m, walking 13 m, crouching 3 m and crawling 1 m. Solid obstacles muffle steps. The dashed white ring shows how far a step can carry.',
+          'Mit CROWN Link sehen Turmwachen bei Tag 104 m (136 m in T3) weit, Patrouillen 51 m. Auf Standard hört man Sprinten 30 m weit, Gehen 13 m, Schleichen 3 m und Kriechen 1 m. Hindernisse dämpfen Schritte. Der weiße gestrichelte Ring zeigt ihre Reichweite.')}</p>
         <h3>${i('radio')} CROWN Link</h3>
         <p>${tr('Within 11 m of a shutdown, a partner with a clear view calls the whole sector immediately. They converge on the firing point if the partner can see it. Jam before the shot or disable the node first. A tower stays on its platform and covers the search.',
           'Bis 11 m Abstand alarmiert eine Wache mit freier Sicht beim Ausfall ihres Partners sofort den Sektor. Sieht sie den Abschussort, rücken die Einheiten dorthin vor. Störe vor dem Schuss oder trenne zuerst den Netzknoten. Turmwachen sichern die Suche von oben.')}</p>
@@ -264,6 +272,13 @@ export function guide(profile,touch){
           'Während des Countdowns kannst du den sendenden Roboter ausschalten oder auf Stören (X) tippen. Sonst suchen die Patrouillen beim ausgefallenen Roboter. Den Tarnstern verlierst du erst bei Sichtkontakt.')}</p>
         <p>${tr('A full trace sends patrols to your firing position. The M5 adds three bars, the K10 two and the suppressed weapons one. Move 9 m from the first shot, wait 12 s or jam the link. Jamming costs 60% of your battery. It blocks reports for 6 s. Robots still see and hear you.',
           'Bei voller Ortungsanzeige suchen die Roboter an deiner Feuerposition. Die M5 füllt drei Balken, die K10 zwei und die leisen Waffen einen. Wechsle den Standort um 9 m, warte 12 s oder störe den Funk. Stören kostet 60 % Akku und blockiert 6 s lang Meldungen. Roboter sehen und hören dich weiter.')}</p>
+        <h3>${i('briefcase')} T3 · Low Tide</h3>
+        <p>${tr('Orange ladders lead to the roofs. Use E or the action beside Kit at the top or bottom. Crawl under striped gates. Shoot the fuse to shut down cameras, turrets and the jammer, or keep power on to access camera feeds from a service panel.',
+          'Orange Leitern führen aufs Dach. Nutze oben oder unten E oder die Aktion neben Kit. Krieche unter gestreiften Toren durch. Ein Treffer auf die Sicherung deaktiviert Kameras, Geschütze und Störsender. Mit Strom kannst du die Kameras über eine Wartungskonsole kapern.')}</p>
+        <p>${tr('At a green pad, use E once the area is clear. Recover the checkpoint from Missions, Pause or after failure. Deliver several objectives together for a bonus. N transfers to another secured pad if you carry no objectives. Your next save replaces the old checkpoint for this mission.',
+          'Am grünen Punkt in Sicherheit E drücken. Lade den Stand unter Aufträge, in der Pause oder nach dem Scheitern. Mehrere Ziele gemeinsam abgeben bringt einen Bonus. Ohne offene Fracht wechselt N zu einem anderen gesicherten Punkt. Die nächste Sicherung ersetzt die letzte dieser Mission.')}</p>
+        <p>${tr('A search calls in a reserve squad. Jam or disable the caller in five seconds. A sighting can bring mortar fire. Get under a roof or leave the 11 m impact area. Use the scan mask to find mines. Approach carefully to disarm them with E.',
+          'Bei einer Suche wird Verstärkung gerufen. Störe den Funk oder stoppe den Sender in fünf Sekunden. Bei Sichtkontakt droht Mörserfeuer. Suche ein Dach oder verlasse den Radius von 11 m. Scanne nach Minen und entschärfe sie vorsichtig mit E.')}</p>
         <h3>${i('map')} ${tr("Objectives and extraction","Rückweg")}</h3>
         <p>${tr("Disable all orange targets first. Approach the blue marker and hold your position there. When all objectives are complete, follow the green marker to extraction.","Orange Rauten markieren Ziele. Sichere zuerst alle orange markierten Ziele. Geh danach zum blauen Ziel und bleib kurz in seiner Nähe. Sobald alle Ziele erfüllt sind, folge der grünen Markierung zum Abholpunkt.")}</p>
         <p>${tr("Tap the map while paused to set a waypoint. Follow the violet route and the turn arrow on your compass. Tap the waypoint again to clear it.","Tippe auf die Karte in der Pause. Eine violette Route führt zum gewählten Punkt. Der Pfeil am Kompass zeigt die nächste Kurve. Tippe erneut auf den Punkt, um ihn zu entfernen.")}</p>
@@ -274,16 +289,16 @@ export function guide(profile,touch){
   </section>`;
 }
 
-export function pause(profile,w,mark){
+export function pause(profile,w,mark,saved){
   const m=w.mission, chapter=chapters[m];
   const replay=mark?action('replay',tr("Slow motion","Zeitlupe"),'play','models-open watch'):'';
   return `<section class="page">
-    ${header(tr("Mission paused","Einsatz pausiert"),profile.options,replay+optionTool())}
+    ${header(tr("Mission paused","Einsatz pausiert"),profile.options,fromPad(m,saved)+replay+optionTool())}
     <div class="split paused">
       <div class="pauseside">
         <div class="kicker">${m?tr('Mission ','Auftrag ')+pad(m):'Training'} · ${keyNames[w.difficulty]}${m?' · '+tierText(m):''}</div>
         <h2>${chapter.name}</h2>
-        <p>${w.done} / ${w.total} ${tr("objectives","Ziele")} · ${clock(w.time)}</p>
+        <p>${m>=K.T3?stageLabel(w)+' · '+w.ops.banked+'/'+w.total+' '+tr('banked','gesichert'):w.done+' / '+w.total+' '+tr("objectives","Ziele")} · ${clock(w.time)}</p>
         ${w.tactics?.linked?`<div class="pause-order" data-status="${w.tactics.order}">${i('order')}<span>${orderStatus(w)}</span></div>`:''}
         <nav class="actions">
           ${primary('resume',tr("Resume","Fortsetzen"))}
@@ -315,7 +330,7 @@ const failures=()=>['','',tr("Agent killed in action.","Du bist im Einsatz gefal
   tr("Archive reset. Disable both red cells within 12 seconds.","Archiv gelöscht. Deaktiviere beide roten Speicher innerhalb von 12 Sekunden.")];
 const stat=(label,value)=>`<div class="stat"><strong>${value}</strong><span>${label}</span></div>`;
 
-export function result(profile,w,record,mark){
+export function result(profile,w,record,mark,saved){
   const win=w.state===K.WON,m=w.mission;
   const campaign=profile.best.slice(1).every(r=>r.wins);
   const title=win?m?tr("Mission complete","Auftrag erfüllt"):tr("Training complete","Training beendet"):tr("Mission failed","Einsatz gescheitert");
@@ -328,6 +343,7 @@ export function result(profile,w,record,mark){
         `<p>${failures()[w.state]||tr("Mission ended","Einsatz beendet")}</p>`}
       ${win&&m&&campaign?`<p>${tr("CROWN is offline. Special Agent Enzo Cage has restored human control of robots around the world.","CROWN ist offline. Spezialagent Enzo Cage hat die Roboter weltweit wieder unter menschliche Kontrolle gebracht.")}</p>`:''}
       <div id="result-caption" role="status" aria-live="polite"></div>
+      ${win&&m>=K.T3?`<p>${tr('Bounty','Prämie')} +${w.ops.bounty*750} · ${tr('Combined objectives','Gemeinsame Ziele')} +${w.ops.combined*250}</p>`:''}
       <div class="stats">
         ${stat(tr("Time","Zeit"),clock(w.time))}${stat(tr("Objectives","Ziele"),w.done+' / '+w.total)}
         ${stat(tr("Hits","Treffer"),w.hits+' / '+w.shots)}
@@ -340,8 +356,9 @@ export function result(profile,w,record,mark){
         tr("5 shots for three stars · Up to 8 for two","5 Schüsse für drei Sterne · Bis 8 Schüsse für zwei Sterne")}</p>
       <footer class="buttons">
         ${action('home',tr("Main menu","Hauptmenü"),'back','ghost')}
+        ${win?'':fromPad(m,saved)}
         ${win?action('again',tr("Replay","Wiederholen"),'retry','ghost'):''}
-        ${next?primary('next',m===5||m===8?tr("Next campaign","Nächste Kampagne"):tr("Next mission","Nächster Auftrag")):win?primary(m?'missions':'start',m?tr("Missions","Aufträge"):tr("Start mission","Einsatz starten")):primary('again',tr("Retry","Neuer Versuch"))}
+        ${next?primary('next',m===5||m===8||m===11?tr("Next campaign","Nächste Kampagne"):tr("Next mission","Nächster Auftrag")):win?primary(m?'missions':'start',m?tr("Missions","Aufträge"):tr("Start mission","Einsatz starten")):primary('again',tr("Retry","Neuer Versuch"))}
       </footer>
     </article>
   </section>`;

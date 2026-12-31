@@ -10,7 +10,7 @@ function memory(data=''){
 }
 
 test('Invalid or unavailable storage leaves controls and scoring usable',()=>{
-  for(const store of [memory('['),memory('null'),memory('{"heard":[7,"bad"],"best":[{"stars":5}],"options":{"music":-5,"mission":12,"kit":3}}'),{
+  for(const store of [memory('['),memory('null'),memory('{"heard":[7,"bad"],"best":[{"stars":5}],"options":{"music":-5,"mission":99,"kit":3}}'),{
     getItem(){throw Error('denied');},setItem(){throw Error('denied');}}]){
     const p=new Profile(store);
     deepEqual(p.options,defaults);equal(p.heard.size,0);equal(p.stars,0);

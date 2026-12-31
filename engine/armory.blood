@@ -112,7 +112,8 @@ priv fn optics(mut w: World, dt: f32, buttons: u32, zoom: f32) {
         let scope = w.player.scoped
         emit(mut w,TOGGLE,eye,scope,0.0)
     }
-    if (buttons & PRONE) != 0 {
+    if w.mission >= T3 && w.player.crouching == 2 && under_gate(w,eye) { w.player.crouching = 2 }
+    else if (buttons & PRONE) != 0 {
         w.player.crouching = if w.player.crouching == 2 { 0u32 } else { 2u32 }
         emit(mut w,GEAR,eye,4,0.0)
     } else if (buttons & CROUCH) != 0 {
@@ -131,6 +132,8 @@ priv fn optics(mut w: World, dt: f32, buttons: u32, zoom: f32) {
 }
 
 priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
+    if w.ops.ladder != 0 { climb_step(mut w,dt); return }
+    let before = w.player.stance
     let scoped = w.player.scoped != 0
     let run = !scoped && (buttons & RUN) != 0 && w.player.crouching == 0
     let max_speed = if run { 6.85f32 } else if scoped { 1.76f32 } else { 4.2f32 }
@@ -142,7 +145,9 @@ priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
     let s = std.f32.sin(w.player.yaw)
     let a = w.player.pos
     let ground = surface(w,a.x,a.z)
-    let dest = walk_to(w,ground,(s*f+c*r)*distance,(s*r-c*f)*distance)
+    let dx = (s*f+c*r)*distance
+    let dz = (s*r-c*f)*distance
+    let dest = if w.mission >= T3 { operator_step(mut w,before,dx,dz,dt) } else { walk_to(w,ground,dx,dz) }
     let step = gap(a,dest)
     let last = (w.player.walk/std.f32.PI).to_u32()
     w.player.walk = std.f32.rem_euclid(w.player.walk+step*(if run { 1.86f32 } else { 2.66f32 }),std.f32.TAU)
@@ -185,7 +190,7 @@ priv fn rangefinder(mut w: World, dt: f32) {
     let remote = w.ops.lens != 0
     let pos = if remote { w.ops.optic } else { w.player.pos }
     let dir = if remote { turn(w.ops.bearing,w.ops.elevation) } else { turn(w.player.look_yaw,w.player.look_pitch) }
-    let maximum = if w.mission == 15 { 530.0f32 } else { 330.0f32 }
+    let maximum = if w.mission >= T3 { 860.0f32 } else { 330.0f32 }
     let result = trace_payload(w,pos,times(dir,maximum),Charge { through: w.ops.camera })
     let dist = std.f32.max(0.5,result.t*maximum)
     let speed = profile(w.player.weapon).speed
@@ -208,7 +213,7 @@ priv fn rangefinder(mut w: World, dt: f32) {
             w.actors[i].marked = if (w.ops.perks & TRACKER) != 0 { 88.0f32 } else { 28.0f32 }
             if w.player.tag_time >= 1.35 && w.ops.systems[i].identified == 0 {
                 w.ops.systems[i].identified = 1
-                if w.mission == 12 && w.actors[i].kind == DIRECTOR {
+                if w.mission == T3 && w.actors[i].kind == DIRECTOR {
                     let p = w.actors[i].pos
                     emit(mut w,TARGET_LOCK,p,result.actor,0.0)
                 }

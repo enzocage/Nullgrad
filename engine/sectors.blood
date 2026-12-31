@@ -194,6 +194,7 @@ priv fn turbine(mut w: World) {
 
 priv fn sector(mut w: World) {
     let m = w.mission
+    if m >= T3 { expedition(mut w); return }
     let x = if m == 2 { -12.0f32 } else if m == 3 { 12.0f32 } else { 0.0f32 }
     w.player.pos = surface(w,x,75.0)
     w.player.pos.y += 1.64

@@ -106,6 +106,7 @@ priv fn interact(mut w: World, buttons: u32) {
     let use = (buttons & USE) != 0
     let here = w.player.pos
     w.ops.near = 0
+    w.ops.travel = 0
     if w.ops.drag != 0 {
         carry(mut w)
         if use {
@@ -117,24 +118,38 @@ priv fn interact(mut w: World, buttons: u32) {
     let best = 2.8f32
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
-        if w.ops.systems[i].dormant != 0 || gap(here,a.pos) > best { continue }
+        if w.ops.systems[i].dormant != 0 { continue }
+        if a.kind == LADDER {
+            if by_ladder(w,a) { w.ops.near = i.to_u32()+1; break }
+            continue
+        }
+        if gap(here,a.pos) > best { continue }
         let wreck = a.hp <= 0.0
         if wreck && !walker(a.kind) { continue }
-        if !walker(a.kind) && a.kind != SERVICE && a.kind != TURRET && a.kind != MINE && a.kind != LADDER { continue }
+        if !walker(a.kind) && a.kind != SERVICE && a.kind != TURRET && a.kind != MINE && a.kind != PAD { continue }
         let at = plus(a.pos,point(0.0,if wreck { 0.43f32 } else { target_height(a.kind) },0.0))
         if length(minus(at,here)) > 3.4 || !line(w,here,at) { continue }
         w.ops.near = i.to_u32()+1
         best = gap(here,a.pos)
     }
-    if !use || w.ops.near == 0 { return }
+    if w.ops.near == 0 { return }
     let i = (w.ops.near-1).to_u64()
     let a = w.actors[i]
-    if a.hp <= 0.0 {
+    if a.kind == PAD && w.ops.systems[i].identified == 1 && w.ops.carried == 0 && clearance(w) {
+        w.ops.travel = pad_destination(w,w.ops.near)
+        if (buttons & TRAVEL) != 0 { transfer(mut w); return }
+    }
+    if !use { return }
+    if a.kind == PAD {
+        save_pad(mut w,i)
+    } else if a.kind == LADDER {
+        let id = w.ops.near
+        take_ladder(mut w,id)
+    } else if a.hp <= 0.0 {
         w.ops.drag = w.ops.near
         emit(mut w,TOOL,here,USE,1.0)
     } else if a.kind == SERVICE {
-        w.ops.feed = 1
-        emit(mut w,TOOL,here,CAMERA_VIEW,0.0)
+        read_service(mut w,i)
     } else if a.kind == MINE {
         w.actors[i].hp = 0.0
         emit(mut w,TOOL,here,MINE,0.0)
@@ -154,7 +169,7 @@ priv fn interact(mut w: World, buttons: u32) {
 priv fn equipment(mut w: World, controls: Input) {
     systems_clock(mut w,std.f32.clamp(controls.dt,0.001,0.05))
     trap_clock(mut w)
-    if w.state != PLAY { return }
+    if w.state != PLAY || w.ops.ladder != 0 || w.ops.falling > 0.0 { return }
     chamber(mut w,controls.buttons)
     let was_remote = w.ops.lens != 0
     observation(mut w,controls)

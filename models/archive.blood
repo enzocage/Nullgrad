@@ -100,4 +100,5 @@ priv fn forges(mut lib: Library) {
     append(mut lib,"case",supply_box(),true)
     append(mut lib,"sled",snowmobile(),true)
     home_assets(mut lib)
+    low_tide_models(mut lib)
 }

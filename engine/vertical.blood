@@ -1,0 +1,139 @@
+/// The same slabs stop a projectile, hide a sentry and support the operator.
+/// Positions passed to contact are the feet. The public camera is the eye.
+namespace nullgrad
+
+priv fn contact(w: World, p: Point, radius: f32, height: f32) -> bool {
+    if outside(w.mission,p) { return true }
+    let count = if w.site.solids == 0 { w.prop_count } else { w.site.solids }
+    for i in 0..count.to_u64() {
+        let b = w.props[i]
+        if b.solid == 0 || std.f32.abs(p.x-b.pos.x) >= b.half.x+radius ||
+            std.f32.abs(p.z-b.pos.z) >= b.half.z+radius { continue }
+        if p.y+0.035 < b.pos.y+b.half.y && p.y+height > b.pos.y-0.085 { return true }
+    }
+    false
+}
+
+priv fn under_gate(w: World, eye: Point) -> bool {
+    for i in 0..w.site.blocks.to_u64() {
+        let b = w.props[i]
+        if b.kind == CRAWL && eye.y < b.pos.y+0.18 &&
+            std.f32.abs(b.pos.x-eye.x) < b.half.x+0.39 && std.f32.abs(b.pos.z-eye.z) < b.half.z+0.39 { return true }
+    }
+    false
+}
+
+priv fn platform(w: World, feet: Point) -> u32 {
+    for i in 0..w.site.blocks.to_u64() {
+        let b = w.props[i]
+        if b.kind != DECK || b.pos.y+b.half.y > feet.y+0.09 { continue }
+        if std.f32.abs(b.pos.x-feet.x) < b.half.x+0.06 && std.f32.abs(b.pos.z-feet.z) < b.half.z+0.06 {
+            return i.to_u32()+1
+        }
+    }
+    0
+}
+
+priv fn operator_step(mut w: World, before: f32, dx: f32, dz: f32, dt: f32) -> Point {
+    let a = w.player.pos
+    let dest = minus(a,point(0.0,eye_height(before),0.0))
+    let low = w.player.crouching == 2 && w.player.stance > 1.94
+    let height = if low { 0.62f32 } else { 1.89f32 }
+    if dx != 0.0 {
+        dest.x += dx
+        if contact(w,dest,0.36,height) { dest.x = a.x }
+    }
+    if dz != 0.0 {
+        dest.z += dz
+        if contact(w,dest,0.36,height) { dest.z = a.z }
+    }
+    let base = land(w.mission,dest.x,dest.z)
+    if w.ops.perched != 0 || w.ops.falling > 0.0 {
+        w.ops.perched = platform(w,dest)
+        if w.ops.perched != 0 {
+            let b = w.props[(w.ops.perched-1).to_u64()]
+            base = b.pos.y+b.half.y
+        } else {
+            // A crate can arrest a fall. Continue falling from the crate
+            // when the next step leaves it.
+            for i in 0..w.site.blocks.to_u64() {
+                let b = w.props[i]
+                let top = b.pos.y+b.half.y
+                if b.solid == 0 || top <= base || top > dest.y+0.06 || b.kind == WALL_PANEL || b.kind == LINTEL { continue }
+                if std.f32.abs(b.pos.x-dest.x) < b.half.x+0.05 && std.f32.abs(b.pos.z-dest.z) < b.half.z+0.05 {
+                    w.ops.perched = i.to_u32()+1
+                    base = top
+                }
+            }
+        }
+        if base < dest.y-0.06 {
+            if w.ops.falling == 0.0 { w.ops.drop_from = dest.y }
+            w.ops.falling += dt*13.8
+            dest.y -= dt*w.ops.falling
+            if dest.y > base { return dest }
+        }
+        if w.ops.falling > 0.0 {
+            let drop = w.ops.drop_from-base
+            w.ops.falling = 0.0
+            if drop > 3.45 { wound(mut w,dest,(drop-3.45)*13.0) }
+            attract(mut w,dest,22.0,false)
+        }
+    }
+    dest.y = base
+    dest
+}
+
+priv fn by_ladder(w: World, a: Actor) -> bool {
+    if w.ops.falling > 0.0 { return false }
+    let p = w.player.pos
+    if w.ops.perched != 0 {
+        let b = w.props[(w.ops.perched-1).to_u64()]
+        return b.kind == DECK && std.f32.abs(p.x-a.pos.x)<2.06 && std.f32.abs(p.z-a.pos.z)<3.74 &&
+            std.f32.abs(b.pos.y+b.half.y-a.pos.y-a.route)<0.18
+    }
+    gap(a.pos,p)<2.76 && std.f32.abs(p.y-a.pos.y)<2.55 && line(w,p,plus(a.pos,point(0.0,1.25,0.0)))
+}
+
+priv fn take_ladder(mut w: World, id: u32) {
+    let a = w.actors[(id-1).to_u64()]
+    if !by_ladder(w,a) { return }
+    let down = w.ops.perched != 0
+    w.ops.climb_from = minus(w.player.pos,point(0.0,eye_height(w.player.stance),0.0))
+    let top = plus(a.pos,point(0.0,a.route,-2.36))
+    w.ops.landing = if down { plus(a.pos,point(0.0,0.0,0.91)) } else { top }
+    w.ops.ladder = id
+    w.ops.ascent = 0.0
+    w.ops.drag = 0
+    w.ops.near = 0
+    w.player.scoped = 0
+    w.player.crouching = 0
+    w.player.speed = 0.0
+    emit(mut w,LIFT,a.pos,if down { 0u32 } else { 1u32 },a.route)
+}
+
+priv fn climb_step(mut w: World, dt: f32) {
+    let a = w.actors[(w.ops.ladder-1).to_u64()]
+    let down = w.ops.perched != 0
+    let t = sat(w.ops.ascent+dt/(0.76+a.route/3.2))
+    w.ops.ascent = t
+    let enter = fade(0.0,0.17,t)
+    let leave = fade(0.81,1.0,t)
+    let rung = plus(a.pos,point(0.0,a.route,0.0))
+    let vertical = if down { 1.0-fade(0.19,0.90,t) } else { fade(0.10,0.81,t) }
+    rung.y = a.pos.y+vertical*a.route
+    let feet = plus(times(w.ops.climb_from,1.0-enter),times(rung,enter))
+    feet = plus(times(feet,1.0-leave),times(w.ops.landing,leave))
+    let lift = approach(w.player.stance,0.0,dt*4.8)
+    w.player.stance = lift
+    w.player.pos = plus(feet,point(0.0,eye_height(lift),0.0))
+    w.player.walk = t*std.f32.TAU*3.0
+    update_cover(mut w,dt)
+    if t >= 1.0 {
+        w.ops.ladder = 0
+        w.ops.ascent = 0.0
+        w.ops.perched = platform(w,feet)
+        w.player.walk = 0.0
+        emit(mut w,FOOT,feet,0,2.2)
+        foot_noise(mut w,feet,false)
+    }
+}

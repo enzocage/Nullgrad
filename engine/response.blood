@@ -1,0 +1,134 @@
+/// A sweep has a center. A pursuit has a last contact. Neither can
+/// transmit a moving operator's location without a fresh observation.
+namespace nullgrad
+
+priv fn reinforcements(mut w: World, dt: f32, alert: bool) {
+    if w.ops.sortie != 0 || w.ops.reserve == 0 { return }
+    let p = if w.alarm > 0.0 { w.field.last_contact } else { w.tactics.search }
+    if w.ops.reinforcements <= 0.0 {
+        if !alert || !online(w) { return }
+        let call = 0u32
+        let dist = 168.0f32
+        for i in 0..w.actor_count.to_u64() {
+            let a = w.actors[i]
+            if !enemy(a.kind) || sleeping(w,i) || a.hp <= 0.0 { continue }
+            let d = gap(a.pos,p)
+            if d < dist { dist = d; call = i.to_u32()+1 }
+        }
+        if call == 0 { return }
+        w.ops.rearguard = call
+        w.ops.reinforcements = 5.0
+        emit(mut w,REINFORCE,p,call,5.0)
+        return
+    }
+    let caller = (w.ops.rearguard-1).to_u64()
+    if !online(w) || w.actors[caller].hp <= 0.0 || sleeping(w,caller) {
+        w.ops.reinforcements = 0.0
+        w.ops.rearguard = 0
+        w.ops.sortie = 2
+        emit(mut w,INTERRUPT,p,REINFORCE,0.0)
+        return
+    }
+    w.ops.reinforcements = cool(w.ops.reinforcements,dt)
+    if w.ops.reinforcements > 0.0 { return }
+    let source = p
+    let dist = 601.0f32
+    for n in 0u32..8u32 {
+        let c = district(w.mission,n)
+        let post = plus(c,point(0.0,0.0,-37.5))
+        let d = gap(p,post)
+        if d < dist && gap(w.player.pos,post) > 42.0 { source = post; dist = d }
+    }
+    let first = (w.ops.reserve-1).to_u64()
+    for i in first..first+4 {
+        let dx = (i-first).to_f32()*4.4-6.6
+        let at = plus(source,point(dx,0.0,0.0))
+        w.actors[i].pos = at
+        w.actors[i].home = at
+        w.actors[i].noise = p
+        w.actors[i].investigate = 43.0
+        w.actors[i].suspicion = 0.81
+        w.ops.systems[i].dormant = 0
+    }
+    w.ops.sortie = 1
+    w.ops.rearguard = 0
+    emit(mut w,REINFORCE,source,0,0.0)
+}
+
+priv fn indirect_fire(mut w: World, dt: f32) {
+    w.ops.shell_wait = cool(w.ops.shell_wait,dt)
+    if w.ops.shell > 0.0 {
+        w.ops.shell = cool(w.ops.shell,dt)
+        if w.ops.shell == 0.0 {
+            let p = w.ops.strike
+            emit(mut w,SURGE,p,MORTAR,0.0)
+            let dist = gap(p,w.player.pos)
+            if dist < 11.0 && architecture(w,w.player.pos,point(0.0,30.0,0.0)) >= 1.0 {
+                wound(mut w,p,84.0*(1.0-dist/11.0))
+            }
+        }
+        return
+    }
+    if w.alarm <= 0.0 || w.ops.shell_wait > 0.0 || !online(w) { return }
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.kind != MORTAR || a.hp <= 0.0 || sleeping(w,i) { continue }
+        w.ops.strike = w.field.last_contact
+        w.ops.shell = 5.25
+        w.ops.shell_wait = 23.0
+        let p = w.ops.strike
+        emit(mut w,BARRAGE,p,0,5.25)
+        return
+    }
+}
+
+priv fn hazards(mut w: World, dt: f32) {
+    let p = w.player.pos
+    let flooded = w.mission == 13 && w.ops.hazard != 0 && gap(w.site.east,p) < 43.0 && w.ops.perched == 0
+    let cold = w.mission == 14 && p.x < -236.0 && p.y-eye_height(w.player.stance)<1.02
+    let type = if flooded { 1u32 } else if cold { 2u32 } else { 0u32 }
+    if type != 0 {
+        if w.ops.danger == 0 { emit(mut w,TIDE_ALERT,p,type,0.0) }
+        w.ops.exposure += dt
+        if w.ops.exposure > 2.25 {
+            w.ops.exposure = 1.28
+            wound(mut w,p,if cold { 5.0f32 } else { 3.0f32 })
+        }
+    } else { w.ops.exposure = cool(w.ops.exposure,dt*1.6) }
+    w.ops.danger = type
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.kind != MINE || a.hp <= 0.0 || sleeping(w,i) { continue }
+        if gap(p,a.pos) < 1.8 && std.f32.abs(p.y-a.pos.y) < 2.4 && line(w,p,plus(a.pos,point(0.0,0.22,0.0))) {
+            w.actors[i].hp = 0.0
+            emit(mut w,SURGE,a.pos,MINE,0.0)
+            attract(mut w,a.pos,108.0,true)
+            wound(mut w,a.pos,if w.difficulty == 1 { 96.0f32 } else { 58.0f32 })
+        }
+    }
+}
+
+priv fn response(mut w: World, dt: f32) {
+    let alert = w.alarm > 0.0 || w.tactics.sweep > 0.0
+    if alert {
+        w.ops.vigilant = 49.0
+        if w.mission == 13 { draw_controller(mut w,true) }
+    } else { w.ops.vigilant = cool(w.ops.vigilant,dt) }
+    if w.spotted_count > 0 && (w.mission == 12 || w.mission == 13) || w.mission == 14 && w.ops.hurt != 0 {
+        resolve_order(mut w,false)
+    }
+    if w.mission == 12 && w.ops.stage == 1 && (w.ops.grid_cut != 0 || w.tactics.nodes == 0 || w.picked == 1) {
+        w.ops.revealed = 1
+        phase_change(mut w,2)
+    }
+    if w.mission >= 14 && w.ops.stage == 1 && (w.ops.panel != 0 || w.tactics.nodes == 0 ||
+        w.picked != 0 || w.player.pos.z < 92.0) { phase_change(mut w,2) }
+    if w.mission >= 14 && w.done == w.total { w.drift = std.f32.min(186.0,w.drift+dt*4.8) }
+    if w.ops.rogue != 0 && w.picked == 1 {
+        let i = (w.ops.rogue-1).to_u64()
+        if w.actors[i].hp > 0.0 && w.ops.disrupted == 0 { w.actors[i].marked = 5.0 }
+    }
+    reinforcements(mut w,dt,alert)
+    indirect_fire(mut w,dt)
+    if w.state == PLAY { hazards(mut w,dt) }
+}

@@ -18,6 +18,7 @@ pub fn pack(mut w: World, first: u32, second: u32, tools: u32, perks: u32, seed:
     w.ops.tools = tools & 63
     w.ops.perks = perks & 63
     w.ops.seed = seed % 65536
+    if w.mission >= T3 { choose_roles(mut w) }
     update_cover(mut w,0.0)
 }
 

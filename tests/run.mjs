@@ -8,3 +8,5 @@ import './navigation.test.mjs';
 import './interruption.test.mjs';
 import './field.test.mjs';
 import './logistics.test.mjs';
+import './expeditions.test.mjs';
+import './t3.test.mjs';

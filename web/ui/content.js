@@ -16,26 +16,31 @@ const locations=[
   ['11:05','−08°'],['06:12','−17°'],['16:48','−11°'],
   ['10:23','−24°'],['23:31','−28°'],['07:42','−20°'],
   ['17:19','−19°'],['01:43','−31°'],['09:52','−23°'],
-  ['06:26','−16°'],['22:54','−25°'],['17:31','−12°']
+  ['06:26','−16°'],['22:54','−25°'],['17:31','−12°'],
+  ['18:24','−16°'],['00:49','−21°'],['10:08','−14°'],['16:32','−10°']
 ];
 // The node descriptions and optional orders correspond to engine/network.blood.
 export function fieldOrder(m){
   return t(['','Relay before command unit','All three targets within 25 s of the first','Reach the terminal without a sweep or alarm',
     'Only disable the two sentries','Extract with the black box and 30 s to spare',
     'No sweep or sighting','No shots, heard steps, sweeps or sightings','Disable the cells within 6 s',
-    'Two shots for both towers','Extract undetected','Extract with the black box and 20 s to spare'],
+    'Two shots for both towers','Extract undetected','Extract with the black box and 20 s to spare',
+    'Leave the decoy active and stay unseen','Use a panel and stay unseen','Finish without taking damage','Disable the battery from 400 m or more'],
     ['','Relais vor dem Leitroboter','Alle drei Ziele in 25 s ab dem ersten Ausfall','Ohne Suchtrupp oder Alarm zum Terminal',
     'Nur die beiden Turmbots ausschalten','Mit Blackbox und 30 s Restzeit abziehen',
     'Keine Suche oder Entdeckung','Keine Schüsse, hörbaren Schritte, Suche oder Entdeckung','Beide Speicher in 6 s',
-    'Zwei Schüsse für beide Türme','Unentdeckt abziehen','Mit Blackbox und 20 s Restzeit abziehen'])[m];
+    'Zwei Schüsse für beide Türme','Unentdeckt abziehen','Mit Blackbox und 20 s Restzeit abziehen',
+    'Attrappe verschonen und unentdeckt bleiben','Konsole nutzen und unentdeckt bleiben','Ohne Schaden abziehen','Batterie aus mindestens 400 m abschalten'])[m];
 }
 export function nodeName(m){
+  if(m>=K.T3)return t('Jammer by the gatehouse or fuse inside the service hall','Störsender am Torhaus oder Sicherung in der Wartungshalle');
   return t(['','dish relay','cargo bot','jammer','both sentries','both relays',
     'west relay','jammer by the dome','jammer by the archive','both sentries','both drones','both relays'],
     ['','Relais an der Schüssel','Ladebot','Störsender','beide Turmbots','beide Relais',
     'Westrelais','Störsender bei der Kuppel','Störsender am Archiv','beide Turmbots','beide Drohnen','beide Relais'])[m];
 }
 export function isNode(m,k){
+  if(m>=K.T3)return k===K.JAMMER||k===K.FUSE;
   return [0,K.RELAY,K.DIRECTOR,K.JAMMER,K.SENTRY,K.RELAY,K.RELAY,K.JAMMER,K.JAMMER,K.SENTRY,K.DRONE,K.RELAY][m]===k;
 }
 const operations=[
@@ -74,7 +79,19 @@ const operations=[
    goals:['Tag both drones through your scope','Disable both drones','Read the receiver terminal','Extract to the northwest'],cue:'Tag both drones before firing'},
   {name:'Last Light',area:'Sund Spillway',weather:'Sunset',
    story:'The last CROWN transmitter has queued a command to restart every idle machine on Earth. Two relays shield its controller. Break the link and cancel the order before the fleet comes back online. Transmission seals the spillway.',
-   goals:['Disable both relays first','Disable the command unit','Cancel the order at the console','Reach the east pass within 65 seconds'],cue:'Relays first, then command unit'}
+   goals:['Disable both relays first','Disable the command unit','Cancel the order at the console','Reach the east pass within 65 seconds'],cue:'Relays first, then command unit'},
+  {name:'Mirror Code',area:'Kvitnes Switchyard',weather:'Last sun',
+   story:'CROWN is down. Its last local orders still bar the rescue fleet from the coast. Laura has traced two halves of the harbor code. One is moving. Both directors look identical, but only the carrier flashes twice. The other will trigger a lockdown.',
+   goals:['Jam the gatehouse mast or cut the west fuse to restore tags','Watch both twins in the west yard and disable the double flash','Get the other code inside the east lab, in either order','Climb the north roof, upload both codes and extract northeast'],cue:'Trace the two codes'},
+  {name:'Pressure Drop',area:'Rauk Pump Works',weather:'Polar night',
+   story:'The locks have reversed the coolant pumps. Their controller is sealed in the west bay. A service panel will call it out quietly. An alarm forces it out too, but floods the east hall with coolant. Closing the valve first buys a safer approach.',
+   goals:['Close the valve inside the east hall','Use a service panel or trigger a search','Intercept the controller in the west yard','Upload on the north roof, then extract northwest'],cue:'Valve or service panel'},
+  {name:'Ice Run',area:'Selvik Slipway',weather:'Sea ice',
+   story:'An icebreaker is ready to cut the first passage. The yard has mined the slipway. Use the mask to check the ground, go prone under the striped barriers or risk the freezing shallows along the west edge.',
+   goals:['Recover the route inside the west depot','Disable the east slipway relay','Scan the mine belt below the north gate','Release the ship from the roof and extract northeast'],cue:'Route chart and relay'},
+  {name:'Open Water',area:'North Channel',weather:'Copper sky',
+   story:'The rescue convoy is at the last lock. Two sentries cover the shore. Beyond them a battery on a ship controls the channel. The eastern ridge offers a long shot. Opening the lock starts the flood warning. Plan the return before you climb.',
+   goals:['Silence the west and east sentries','Disable the offshore battery','Climb to the lock controls on the north roof','Reach the northwest sled within 80 seconds'],cue:'Sentries and offshore battery'}
 ];
 const einsaetze=[
   {name:'Übungsplatz',area:'Station Nord',weather:'Klar',
@@ -112,7 +129,19 @@ const einsaetze=[
    goals:['Beide Drohnen im Visier markieren','Beide Drohnen deaktivieren','Terminal am Empfänger auslesen','Im Nordwesten abziehen'],cue:'Erst beide Drohnen markieren'},
   {name:'Letztes Licht',area:'Stauwehr Sund',weather:'Abendrot',
    story:'Der letzte CROWN-Sender soll alle ruhenden Maschinen weltweit reaktivieren. Zwei Relais schützen die Leiteinheit. Trenne die Verbindung und lösche den Befehl, bevor die Flotte wieder online geht. Danach schließt sich das Wehr.',
-   goals:['Zuerst beide Relais abschalten','Leitroboter deaktivieren','Den Befehl am Terminal löschen','In 65 Sekunden zum Ostpass'],cue:'Relais vor dem Leitroboter'}
+   goals:['Zuerst beide Relais abschalten','Leitroboter deaktivieren','Den Befehl am Terminal löschen','In 65 Sekunden zum Ostpass'],cue:'Relais vor dem Leitroboter'},
+  {name:'Spiegelcode',area:'Umschlagplatz Kvitnes',weather:'Abendsonne',
+   story:'CROWN ist aus. Der letzte lokale Befehl sperrt der Rettungsflotte den Zugang zur Küste. Laura hat zwei Hälften des Hafencodes geortet. Eine ist in Bewegung. Nur der Leitroboter mit dem Doppelblitz trägt den Code. Die Attrappe löst eine Abriegelung aus.',
+   goals:['Für Markierungen den Störmast oder die Sicherung im Westen abschalten','Im Westhof den Zwilling mit Doppelblitz ausschalten','Den zweiten Code im Ostlabor holen, Reihenfolge frei','Beide Codes am Norddach hochladen und im Nordosten abziehen'],cue:'Beide Codes orten'},
+  {name:'Druckabfall',area:'Pumpwerk Rauk',weather:'Polarnacht',
+   story:'Die Schleusen pumpen Kühlmittel zurück ins Werk. Der Leitroboter ist im Westen eingeschlossen. Eine Wartungskonsole lockt ihn leise heraus. Auch ein Alarm öffnet die Halle, flutet aber den Osten. Schließe zuerst das Ventil für einen sichereren Rückweg.',
+   goals:['Ventil in der Osthalle schließen','Wartungskonsole nutzen oder Suche auslösen','Roboter im Westhof abfangen','Am Norddach bestätigen und im Nordwesten abziehen'],cue:'Ventil oder Wartungskonsole'},
+  {name:'Eispassage',area:'Werft Selvik',weather:'Packeis',
+   story:'Der Eisbrecher wartet auf die Freigabe. Die Werft hat die Rampe vermint. Scanne den Boden, krieche unter den gestreiften Sperren hindurch oder wage dich am Westrand ins eiskalte Wasser.',
+   goals:['Kurskarte im Westlager bergen','Rampenrelais im Osten deaktivieren','Minengürtel am Nordtor scannen','Schiff am Norddach freigeben und im Nordosten abziehen'],cue:'Kurskarte und Relais'},
+  {name:'Offene See',area:'Nordkanal',weather:'Kupferhimmel',
+   story:'Der Rettungskonvoi wartet an der letzten Schleuse. Zwei Turmwachen sichern das Ufer. Eine Schiffsbatterie bewacht die Fahrrinne. Vom Ostkamm bietet sich ein Fernschuss an. Beim Öffnen des Tors läuft die Flutwarnung an. Plane vor dem Aufstieg den Rückweg.',
+   goals:['Turmwachen im Osten und Westen ausschalten','Batterie vor der Küste deaktivieren','Am Norddach die Schleuse öffnen','In 80 Sekunden zum Schlitten im Nordwesten'],cue:'Wachen und Schiffsbatterie'}
 ];
 
 export const guns=[
@@ -134,10 +163,10 @@ const ausruestung=[
   ['Impulspistole']
 ];
 export let chapters,targets,keyNames,grades,helpTouch,helpPC;
-export const targetName=(m,k)=>k===K.DIRECTOR&&m===2?t('Cargo bot','Ladebot'):k===K.DIRECTOR&&m===5?t('Central unit','Hauptroboter'):targets[k]||t('Target','Ziel');
-export const isUse=k=>k>=K.TERMINAL && k<=K.SUPPLY;
+export const targetName=(m,k)=>m===12&&k===K.DIRECTOR?t('Twin unit','Zwilling'):m===13&&k===K.DIRECTOR?t('Pump controller','Pumpensteuerung'):k===K.DIRECTOR&&m===2?t('Cargo bot','Ladebot'):k===K.DIRECTOR&&m===5?t('Central unit','Hauptroboter'):targets[k]||t('Target','Ziel');
+export const isUse=k=>k>=K.TERMINAL && k<=K.SUPPLY||k>=K.PAD&&k<=K.CHART;
 export const isWalker=k=>k===K.PATROL||k===K.SENTRY||k===K.WARDEN||k===K.DIRECTOR;
-export const sensor=k=>isWalker(k)?2.44:k===K.GUIDE_BOT?1.69:k===K.DRONE?.41:k===K.DISK?2.16:k===K.SUPPLY||k===K.INTEL?.75:k===K.CELL?1.14:2.06;
+export const sensor=k=>k===K.MINE?.32:k===K.CAMERA?3.7:k===K.BATTERY?3.2:k===K.PAD?.65:isWalker(k)?2.44:k===K.GUIDE_BOT?1.69:k===K.DRONE?.41:k===K.DISK?2.16:k===K.SUPPLY||k===K.INTEL?.75:k===K.CELL?1.14:2.06;
 export const pad=n=>String(n).padStart(2,'0');
 export const clock=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t%60));
 export const decimal=n=>german?n.toFixed(1).replace('.',','):n.toFixed(1);
@@ -245,6 +274,8 @@ export function localize(value){
   chapters=t(operations,einsaetze).map((text,i)=>({...text,clock:locations[i][0],temp:locations[i][1]}));
   targets=t(['','Patrol bot','Command unit','Sentry','Relay','Power cell','Drone','Plate','Terminal','Lumo','Black box','Supplies','Warden','Jammer'],
     ['','Suchbot','Leitroboter','Turmbot','Relais','Speicher','Drohne','Scheibe','Terminal','Lumo','Blackbox','Nachschub','Panzerbot','Störsender']);
+  [t('Camera','Kamera'),t('Turret','Geschützturm'),t('Mortar','Mörser'),t('Fuse','Sicherung'),t('Mine','Mine'),'Aegis',t('Battery','Batterie')].forEach((v,i)=>targets[K.CAMERA+i]=v);
+  [t('Safe pad','Sicherungspunkt'),t('Service panel','Wartungskonsole'),t('Ladder','Leiter'),t('Code vault','Codetresor'),t('Valve','Ventil'),t('Route chart','Kurskarte')].forEach((v,i)=>targets[K.PAD+i]=v);
   keyNames=t(['Standard','Veteran','Rookie'],['Standard','Veteran','Einstieg']);
   grades=t(['Power saver','Balanced','High','Auto'],['Sparmodus','Ausgewogen','Hoch','Automatisch']);
   helpTouch=t(touch,beruehrung);

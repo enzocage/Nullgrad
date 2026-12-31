@@ -16,6 +16,7 @@ priv fn radio_progress(mut w: World) {
         transmit(mut w,CALL_EXIT)
         return
     }
+    if w.mission >= T3 && w.mission != 15 { return }
     if w.done+1 == w.total && w.mission >= 3 { transmit(mut w,CALL_OPEN) }
 }
 

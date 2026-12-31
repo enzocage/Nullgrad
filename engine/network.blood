@@ -5,7 +5,7 @@ namespace nullgrad
 priv fn node(m: u32, kind: u32) -> bool {
     if m == 1 || m == 5 || m == 6 || m == 11 { return kind == RELAY }
     if m == 2 { return kind == DIRECTOR }
-    if m == 3 || m == 7 || m == 8 { return kind == JAMMER }
+    if m == 3 || m == 7 || m == 8 || m >= T3 { return kind == JAMMER }
     if m == 10 { return kind == DRONE }
     (m == 4 || m == 9) && kind == SENTRY
 }
@@ -46,7 +46,7 @@ priv fn reset_trace(mut w: World) {
 }
 
 priv fn online(w: World) -> bool {
-    w.tactics.nodes > 0 && w.tactics.jam <= 0.0
+    w.tactics.nodes > 0 && w.tactics.jam <= 0.0 && w.ops.grid_cut == 0 && (w.mission < T3 || w.ops.disrupted != 0)
 }
 
 priv fn sweep(mut w: World, location: Point, from_shots: u32) {
@@ -60,6 +60,7 @@ priv fn sweep(mut w: World, location: Point, from_shots: u32) {
     for i in 0..w.actor_count.to_u64() {
         let a = w.actors[i]
         if !enemy(a.kind) || a.hp <= 0.0 || sleeping(w,i) { continue }
+        if w.mission >= T3 && gap(a.pos,location)>SEARCH_RADIUS.to_f32() { continue }
         w.field.mind[i].detour = 0.0
         w.actors[i].noise = location
         w.actors[i].investigate = 11.0

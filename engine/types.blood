@@ -9,7 +9,7 @@ pub const LINK_LOST: u32 = 3
 pub const EXPIRED: u32 = 4
 pub const DEPARTED: u32 = 5
 pub const SYNC_LOST: u32 = 6
-pub const LAST_MISSION: u32 = 11
+pub const LAST_MISSION: u32 = 15
 
 pub const FIRE: u32 = 1
 pub const ADS: u32 = 2

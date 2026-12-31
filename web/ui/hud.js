@@ -1,3 +1,4 @@
+import {missionCue,markerName,priority,stageLabel} from './objectives.js';
 import { commands, prompt, payloadName } from './gear.js';
 import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
@@ -119,6 +120,16 @@ export class Hud {
   event(e,w) {
     const arg=e.arg;
     switch(e.kind){
+      case K.AREA_CLEAR:this.notify(w,stageLabel(w),mint,3.8,4);break;
+      case K.TARGET_LOCK:this.notify(w,markerName(w,arg-1),mint,2.4,4);break;
+      case K.DECOY_HIT:this.notify(w,tr('Decoy hit · carrier escaping','Attrappe · Träger flieht'),red,4.6,6);break;
+      case K.CHECKPOINT:this.notify(w,tr('Checkpoint · ','Gesichert · ')+arg+'/'+w.total,mint,2.4,4);break;
+      case K.RELOCATED:this.notify(w,tr('Transfer complete','Transfer erfolgt'),mint);break;
+      case K.BOUNTY:this.notify(w,arg?tr('Bounty secured · +750','Prämie · +750'):tr('Bounty · interceptor','Prämie · Abfangbot'),mint,3.1,4);break;
+      case K.REINFORCE:if(!arg)this.notify(w,tr('Backup deployed','Verstärkung vor Ort'),red,3.7,4);break;
+      case K.POWER_CUT:this.notify(w,tr('Grid off · defenses dark','Strom aus · Abwehr aus'),mint,3.1,4);break;
+      case K.TIDE_ALERT:this.notify(w,arg===2?tr('Freezing water · get out','Eiswasser · Land suchen'):tr('Coolant · close valve','Kühlmittel · Ventil zu'),red,3,5);break;
+      case K.EXPOSED:this.notify(w,tr('Leak in the east hall','Leck in der Osthalle'),amber,3.4,4);break;
       case K.PAYLOAD:this.notify(w,payloadName(arg)+(arg?' ×'+e.value:''),mint);break;
       case K.TOOL:{
         const msg=arg===K.ZERO?tr('Zero · ','Visier · ')+e.value+'m':
@@ -131,7 +142,7 @@ export class Hud {
       }
       case K.HACK:this.notify(w,tr('Hack complete','Zugriff erfolgreich'),mint);break;
       case K.MASKED:this.notify(w,tr('Tags offline · jam or cut power','Markierungen gestört · Funk oder Strom kappen'),amber,3,2);break;
-      case K.WRONG_WAY:this.notify(w,arg===K.EMITTER?tr('Emitter blocked','Sender blockiert'):tr('Crouch and approach from behind','Geduckt von hinten nähern'),amber);break;
+      case K.WRONG_WAY:this.notify(w,arg===K.PAD?tr('Area unsafe or clock running','Gefahr oder Zeitlimit aktiv'):arg===K.EMITTER?tr('Emitter blocked','Sender blockiert'):tr('Crouch and approach from behind','Geduckt von hinten nähern'),amber);break;
       case K.ABORT_VIEW:if(arg)this.notify(w,arg===K.SERVICE?tr('Use a service panel first','Erst Wartungskonsole nutzen'):
         arg===K.AEGIS?tr('Drone denied · Aegis','Drohne abgewehrt · Aegis'):
         arg===K.JAMMER?tr('Feed jammed','Funk gestört'):tr('Feed lost','Signal verloren'),red);break;
@@ -152,6 +163,7 @@ export class Hud {
         const msg=['',tr("Channel open","Verbindung steht"),tr("Freighter stopped","Frachter gestoppt"),tr("Signal clear  ·  Reach terminal","Signal frei  ·  Zum Terminal"),tr("Lumo linked","Lumo folgt dir"),tr("Override sent","Werkscode gesendet"),
           tr('Key secured','Schlüssel gesichert'),tr('Recordings secured','Aufnahmen gesichert'),tr('Flight plan secured','Flugplan gesichert'),
           tr('Towers offline','Türme offline'),tr('Airspace clear  ·  Reach terminal','Luftraum frei  ·  Zum Terminal'),tr('Fleet grounded','Flotte gestoppt')];
+        if(arg>=K.T3)break;
         const text=msg[arg]+(arg!==3&&arg!==10?tr("  ·  Extract","  ·  Zur Abholung"):'');
         this.notify(w,text,mint,3.8,4);
         break;
@@ -268,6 +280,11 @@ export class Hud {
       this.exit=back;
       text(e.cue,back?tr("Reach extraction","Abholpunkt erreichen"):chapters[w.mission].cue);
     }
+    if(w.mission>=K.T3){
+      text(e.cue,missionCue(w));
+      text(e.count,w.ops.stage+'/5');
+      return;
+    }
     if(w.mission===10&&!back&&w.done<2)text(e.cue,w.field.verified===2?tr('Disable both drones','Drohnen ausschalten'):
       tr('Tag drones','Drohnen markieren')+'  '+w.field.verified+' / 2');
     if(w.mission===11&&!back&&w.done===2)text(e.cue,tr('Disable the command unit','Leitroboter abschalten'));
@@ -368,15 +385,22 @@ export class Hud {
         this.progress=a.progress;
         this.intent=k===K.TERMINAL?tr("Accessing terminal","Daten laden"):k===K.GUIDE_BOT?tr("Linking","Code empfangen"):tr("Collecting","Aufnehmen");
       }
-      const tx=w.tactics.transmitter===i+1;
+      const tx=w.tactics.transmitter===i+1||w.ops.rearguard===i+1;
+      const goal=priority(w,i);
       const node=w.tactics.nodes&&isNode(w.mission,k);
       const marked=!!a.marked||w.ops.systems[i].tagged>0;
-      if(!a.goal&&!marked&&!isUse(k)&&!tx&&!node)continue;
+      if(!goal&&!marked&&!isUse(k)&&!tx&&!node)continue;
       const d=distance(p.pos,a.pos);
-      if(!tx&&!node&&!a.goal&&!marked&&(k===K.SUPPLY?d>38:d>74))continue;
-      const color=tx?red:markerColor(k);
-      const label=tx?tr('Uplink','Sender'):node&&!a.goal?tr('Optional node','Optionaler Knoten'):targetName(w.mission,k);
-      this.marker(cam,a.pos,k,sensor(k),a.visible,!!a.goal||tx,marked,scope,r,
+      if(!tx&&!node&&!goal&&!marked&&(k===K.SUPPLY?d>38:d>74))continue;
+      if(w.mission>=K.T3){
+        if(!goal&&!marked&&!tx&&!node&&d>48)continue;
+        if(k===K.TERMINAL&&w.done+1<w.total&&d>25)continue;
+        if(k===K.DIRECTOR&&w.mission===12&&!w.ops.revealed&&!marked&&d>104)continue;
+        if(k===K.LADDER&&w.ops.perched&&Math.abs(a.pos.y+a.route-p.pos.y)>3.0)continue;
+      }
+      const color=tx?red:w.picked&&w.ops.rogue===i+1?'#e7c56e':markerColor(k);
+      const label=tx?tr('Uplink','Sender'):node&&!goal&&w.mission<K.T3?tr('Optional node','Optionaler Knoten'):markerName(w,i);
+      this.marker(cam,a.pos,k,sensor(k),a.visible,goal||tx,marked,scope,r,
         label,color,(k===K.GUIDE_BOT||k===K.TERMINAL)&&w.mission!==7&&w.done+1<w.total,tx,node);
     }
   }
@@ -496,6 +520,18 @@ export class Hud {
     let status=this.intent,progress=this.progress;
     if(p.reload>0){progress=1-p.reload/p.reload_time;status=tr("Reload","Nachladen");}
     else if(p.switch_time>0){progress=1-p.switch_time/.48;status=tr("Switching","Waffenwechsel");}
+    const o=w.ops;
+    if(o.ladder){progress=o.ascent;status=tr('Ladder','Leiter');}
+    if(o.shell>0){
+      const meters=Math.round(Math.hypot(p.pos.x-o.strike.x,p.pos.z-o.strike.z));
+      this.label(tr('INCOMING ','EINSCHLAG ')+o.shell.toFixed(1)+'s  ·  '+meters+' / 11m',cx,cy-r*.34,meters<11?red:mint,'center',font,true);
+    }
+    if(o.reinforcements>0)this.label(tr('BACKUP ','HILFE ')+o.reinforcements.toFixed(1)+'s  ·  '+tr('JAM','STÖREN'),cx,cy+r*.31,amber,'center',font,true);
+    if(w.mission===12&&p.aiming_at&&w.actors[p.aiming_at-1].kind===K.DIRECTOR&&(o.lens||p.scoped)){
+      const sys=o.systems[p.aiming_at-1];
+      const id=sys.identified?markerName(w,p.aiming_at-1):o.disrupted?tr('Jammed · count flashes','Gestört · Blitze zählen'):tr('ID ','ID ')+Math.round(Math.min(1,p.tag_time/1.35)*100)+'%';
+      this.label(id,cx,cy+r*.22,mint,'center',font,true);
+    }
     const t=w.tactics;
     const remaining=w.deadline||w.departure||w.field.pair;
     if(remaining>0){
@@ -508,7 +544,8 @@ export class Hud {
       this.label(tr('UPLINK  ','MELDUNG  ')+t.countdown.toFixed(1)+'s  ·  '+action,cx,cy-r*.29,'#ffb386','center',font,true);
     }else if(this.until>w.time) {
       c.save();c.globalAlpha=clamp((this.until-w.time)*4);
-      this.label(this.message.toUpperCase(),cx,lens?cy-r*.62:cy-r*.51,this.color,'center',font,true);
+      const size=Math.max(9,Math.min(font,(this.width-18)/(this.message.length*.63)));
+      this.label(this.message.toUpperCase(),cx,lens?cy-r*.62:cy-r*.51,this.color,'center',size,true);
       c.restore();
     }
     if(status){
@@ -523,7 +560,7 @@ export class Hud {
     }
   }
   tip(w,lens){
-    if(!this.options.hints)return '';
+    if(!this.options.hints||w.ops.lens||w.ops.ladder)return '';
     const p=w.player,I=this.input,t=w.time;
     const touch=I.touch,left=this.options.lefty?tr("Right","Rechts"):tr("Left","Links"),right=this.options.lefty?tr("Left","Links"):tr("Right","Rechts");
     if(!touch&&!I.mouseReady&&!I.seenShot&&!this.hideHint&&w.alarm<=0)return tr("Click to aim  ·  First click is safe","Zielen aktivieren  ·  Erster Klick ohne Schuss");

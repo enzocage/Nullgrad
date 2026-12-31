@@ -68,10 +68,10 @@ export class Renderer {
     this.level=level;
     this.w=game.world;
     this.atmo=weather(this.w.mission);
-    this.light=sunlight(this.atmo.sun);
+    this.light=sunlight(this.atmo.sun,this.w.mission>=K.T3?430:147);
     this.sprites.program.use().v('sun',this.atmo.sun);
     this.mesh.terrain?.dispose();
-    this.ground=makeGround(game,this.w,level===0?144:224);
+    this.ground=makeGround(game,this.w,this.w.mission>=K.T3?240:level===0?144:224);
     this.mesh.terrain=new Mesh(this.gl,this.ground);
     this.stage=new Stage(game,this.mesh,level);
     this.stage.forest=this.forest||0;
@@ -241,7 +241,7 @@ export class Renderer {
     this.flush(main,cam);
     this.backdrop(cam);
     this.stage.particles(this.sprites,cam,dt,this.reduced);
-    if(!lens&&!w.ops?.lens&&this.zoomFraction<.39 && !this.hideWeapon){
+    if(!lens&&!w.ops?.lens&&!w.ops?.ladder&&this.zoomFraction<.39 && !this.hideWeapon){
       gl.clear(gl.DEPTH_BUFFER_BIT);
       main.use();
       main.int('weaponView',1);

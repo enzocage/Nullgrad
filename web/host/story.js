@@ -2,10 +2,10 @@ import { t } from './language.js';
 import { K } from './layout.js';
 import { dialogue } from './dialogue.js';
 
-const reserve=['pair','quiet','vault','tower','orbit','last'];
+const reserve=['pair','quiet','vault','tower','orbit','last','mirror','sluice','floe','channel'];
 export const openings=['check','kaldvik','harbor','array','night','power',...reserve];
 export const music=['theme','music/kaldvik','music/harbor','music/array','music/night','music/power',
-  ...reserve.map((_,i)=>i<3?'music/current':'music/horizon')];
+  ...reserve.map((_,i)=>i<3?'music/current':i<6?'music/horizon':'music/tide')];
 export const returns=['coffee','ridge','harborcode','coordinates','key','gates',...reserve.map(id=>id+'out')];
 export const approach=[null,null,null,'light','rescue','restart',...reserve.map(id=>id+'key')];
 export const memories=[null,'lanterns','sketch','blueprint','film','shift',...reserve.map(id=>id+'box')];
@@ -27,6 +27,14 @@ const labels={
   orbitbox:['Reactivation','Reaktivierung'],orbitout:['Backup signal','Reservesignal'],
   last:['Protected core','Geschützter Kern'],lastkey:['Spillway','Stauwehr'],
   lastbox:['Receiver only','Nur Empfang'],lastout:['All sectors clear','Sektoren frei'],
+  mirror:['Two codes','Zwei Codes'],mirrorkey:['First half','Erste Hälfte'],
+  mirrorbox:['Service log','Wartungsbuch'],mirrorout:['Backflow','Rückstrom'],
+  sluice:['Pressure line','Druckleitung'],sluicekey:['Controller released','Steuerung frei'],
+  sluicebox:['Unknown patrol','Fremde Streife'],sluiceout:['Pumps stable','Pumpen stabil'],
+  floe:['Mine belt','Minengürtel'],floekey:['Under the gate','Unter dem Tor'],
+  floebox:['Registry','Werftliste'],floeout:['Underway','In Fahrt'],
+  channel:['Last lock','Letzte Schleuse'],channelkey:['High tide','Flutwarnung'],
+  channelbox:['Harbor radar','Hafenradar'],channelout:['Clear passage','Freie Fahrt'],
   reset:['Archive reset','Archiv gelöscht'],
   check:["Radio check","Funkprobe"],
   lead:["Moving plates","Vorhalt"],

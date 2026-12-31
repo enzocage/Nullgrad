@@ -4,6 +4,7 @@
 namespace nullgrad
 
 priv fn land(m: u32, x: f32, z: f32) -> f32 {
+    if m >= T3 { return low_tide(m,x,z) }
     let v = m.to_f32()
     let hill = std.f32.sin(x*0.058 + v) * 4.5 + std.f32.cos(z*0.053) * 2.0
     let edge = std.f32.max(std.f32.abs(x)*0.99, std.f32.abs(z+6.0))
@@ -52,6 +53,12 @@ priv fn dimensions(kind: u32) -> Point {
         23 => point(3.2,0.98,0.56)
         25 => point(0.44,0.71,0.44)
         26 => point(0.83,1.43,1.85)
+        WALL_PANEL => point(1.0,1.0,1.0)
+        DECK => point(1.0,1.0,1.0)
+        LINTEL => point(1.0,1.0,1.0)
+        CRAWL => point(1.0,1.0,1.0)
+        RACK_UNIT => point(1.52,2.1,0.57)
+        WINCH => point(2.4,2.8,1.55)
         _ => Point {}
     }
 }
@@ -126,7 +133,7 @@ priv fn scatter(mut w: World) {
 
 priv fn enemy(k: u32) -> bool { k == PATROL || k == DIRECTOR || k == SENTRY || k == WARDEN || k == DRONE || k == CAMERA || k == TURRET }
 priv fn walker(k: u32) -> bool { enemy(k) && k != DRONE && k != CAMERA && k != TURRET }
-priv fn device(k: u32) -> bool { k == TERMINAL || k == GUIDE_BOT || k == INTEL || k == SUPPLY || k == PAD || k == SERVICE || k == LADDER }
+priv fn device(k: u32) -> bool { k == TERMINAL || k == GUIDE_BOT || k == INTEL || k == SUPPLY || k == PAD || k == SERVICE || k == LADDER || k == CODE || k == VALVE || k == CHART }
 priv fn target_height(k: u32) -> f32 {
     if k == MINE { 0.13 } else if k == BATTERY { 1.75 } else if k == CAMERA { 3.18 } else if walker(k) { 1.58 } else if k == DRONE { 0.0 } else if k == DISK { 1.66 }
     else if k == CELL || k == INTEL || k == SUPPLY { 0.55 } else { 1.18 }

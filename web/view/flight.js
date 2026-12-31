@@ -27,7 +27,7 @@ export class Recorder {
     const frames=this.frames;
     if(!best&&!flying){this.live=false;frames.length=0;return;}
     if(!best&&time-(frames.at(-1)?.time??-1)<.032)return;
-    const actors=Array.from({length:w.actor_count},(_,j)=>copyActor(w.actors[j]));
+    const actors=Array.from({length:w.actor_count},(_,j)=>({...copyActor(w.actors[j]),dormant:w.ops?.systems[j].dormant}));
     frames.push({time,actors});
     while(time-frames[0].time>2.53)frames.shift();
     if(best){

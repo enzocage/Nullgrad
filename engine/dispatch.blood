@@ -1,0 +1,162 @@
+/// Long-form objectives. Installations are local controllers left behind
+/// after CROWN falls. Their hard-wired interlocks survive a network outage.
+namespace nullgrad
+
+priv fn phase_change(mut w: World, stage: u32) {
+    if w.ops.stage >= stage { return }
+    w.ops.stage = stage
+    let pos = w.player.pos
+    emit(mut w,AREA_CLEAR,pos,stage,0.0)
+}
+
+priv fn draw_controller(mut w: World, loud: bool) {
+    if w.mission != 13 || w.ops.revealed != 0 { return }
+    w.ops.revealed = 1
+    let i = (w.ops.primary-1).to_u64()
+    let a = w.actors[i]
+    w.ops.systems[i].dormant = 0
+    // Route the pump robot through the south doors, not through the roof.
+    w.actors[i].home = plus(w.site.west,point(29.0,0.0,17.0))
+    w.actors[i].investigate = 7.0
+    w.actors[i].noise = plus(w.site.west,point(0.0,0.0,16.0))
+    if loud {
+        resolve_order(mut w,false)
+        w.ops.diverted = 1
+        for j in 0..w.actor_count.to_u64() {
+            if w.actors[j].kind == VALVE && w.actors[j].hp > 0.0 { w.ops.hazard = 1 }
+        }
+        emit(mut w,EXPOSED,a.pos,VALVE,0.0)
+    }
+    transmit(mut w,CALL_OPEN)
+    phase_change(mut w,2)
+}
+
+priv fn read_service(mut w: World, i: u64) {
+    let a = w.actors[i]
+    w.ops.feed = 1
+    w.ops.panel = i.to_u32()+1
+    if w.mission == 12 {
+        w.ops.revealed = 1
+        phase_change(mut w,2)
+    }
+    if w.mission == 13 { draw_controller(mut w,false) }
+    emit(mut w,TOOL,a.pos,CAMERA_VIEW,0.0)
+}
+
+priv fn clearance(w: World) -> bool {
+    w.alarm <= 0.0 && w.tactics.sweep <= 0.0 && w.tactics.transmitter == 0 &&
+        w.detection < 0.12 && w.ops.shell <= 0.0 && w.ops.reinforcements <= 0.0 && w.deadline <= 0.0
+}
+
+priv fn pad_destination(w: World, start: u32) -> u32 {
+    for k in 1u32..w.actor_count {
+        let j = ((start-1+k)%w.actor_count).to_u64()
+        if w.actors[j].kind == PAD && w.ops.systems[j].identified != 0 { return j.to_u32()+1 }
+    }
+    0
+}
+
+priv fn save_pad(mut w: World, i: u64) {
+    let at = w.actors[i].pos
+    if !clearance(w) { emit(mut w,WRONG_WAY,at,PAD,0.0); return }
+    if w.ops.carried > 1 { w.ops.combined += w.ops.carried-1 }
+    w.ops.banked += w.ops.carried
+    w.ops.carried = 0
+    w.ops.checkpoint = i.to_u32()+1
+    w.ops.systems[i].identified = 1
+    let saved = w.ops.banked
+    emit(mut w,CHECKPOINT,at,saved,0.0)
+}
+
+priv fn transfer(mut w: World) {
+    if w.ops.travel == 0 || w.ops.near == 0 || w.ops.carried != 0 || !clearance(w) { return }
+    let from = (w.ops.near-1).to_u64()
+    let i = (w.ops.travel-1).to_u64()
+    if w.actors[from].kind != PAD || w.actors[i].kind != PAD ||
+        w.ops.systems[from].identified == 0 || w.ops.systems[i].identified == 0 { return }
+    let to = w.actors[i].pos
+    w.player.pos = plus(to,point(0.0,eye_height(w.player.stance),0.0))
+    w.ops.near = 0
+    w.ops.travel = 0
+    w.ops.perched = 0
+    w.ops.falling = 0.0
+    w.path = Route {}
+    emit(mut w,RELOCATED,to,PAD,0.0)
+}
+
+priv fn advance_tide(mut w: World, i: u64) {
+    let a = w.actors[i]
+    w.ops.carried += 1
+    if a.kind == VALVE { w.ops.hazard = 0 }
+    if w.done == w.total {
+        phase_change(mut w,5)
+        if w.mission == 15 { w.deadline = 80.0 }
+        // The roof upload leaves a trace at the antenna. Even when the
+        // exit is known nobody receives live coordinates of a retreat.
+        if online(w) { sweep(mut w,a.pos,0) }
+        return
+    }
+    if w.done == 1 && (w.mission == 12 || w.mission == 14) { transmit(mut w,CALL_OPEN) }
+    if w.done == w.ops.required {
+        phase_change(mut w,4)
+        w.ops.vigilant = 55.0
+    } else if w.mission == 13 && w.ops.revealed == 0 { phase_change(mut w,1) }
+    else if w.mission == 15 && w.done == 1 { phase_change(mut w,2) }
+    else { phase_change(mut w,3) }
+}
+
+priv fn grid_failure(mut w: World, pos: Point) {
+    w.ops.grid_cut = 1
+    w.ops.disrupted = 0
+    w.tactics.nodes = 0
+    cancel_uplink(mut w)
+    reset_trace(mut w)
+    for j in 0..w.actor_count.to_u64() {
+        let k = w.actors[j].kind
+        if k == TURRET || k == AEGIS || k == MORTAR || k == CAMERA || k == JAMMER {
+            w.ops.systems[j].disrupted = 86400.0
+        }
+    }
+    emit(mut w,POWER_CUT,pos,0,0.0)
+}
+
+priv fn tide_loss(mut w: World, i: u64, distance: f32) {
+    let a = w.actors[i]
+    if a.kind == FUSE { grid_failure(mut w,a.pos) }
+    if a.kind == MINE { emit(mut w,SURGE,a.pos,MINE,0.0) }
+    if w.ops.rogue == i.to_u32()+1 && w.picked == 1 {
+        w.ops.bounty = 1
+        emit(mut w,BOUNTY,a.pos,1,750.0)
+    }
+    if w.mission == 12 && a.kind == DIRECTOR && a.goal == 0 {
+        resolve_order(mut w,false)
+        let j = (w.ops.primary-1).to_u64()
+        if w.actors[j].hp > 0.0 {
+            w.ops.systems[j].lane = 0
+            w.ops.systems[j].mate = 0
+            w.actors[j].home = plus(w.site.west,point(-37.0,0.0,31.0))
+            w.actors[j].noise = w.actors[j].home
+            w.actors[j].investigate = 29.0
+            w.ops.diverted = 1
+        }
+        w.ops.vigilant = 62.0
+        emit(mut w,DECOY_HIT,a.pos,DIRECTOR,0.0)
+        sweep(mut w,a.pos,2)
+    }
+    if w.mission == 15 && a.kind == BATTERY {
+        if distance >= 400.0 { w.ops.long_shot = 1 }
+        else { resolve_order(mut w,false) }
+    }
+}
+
+priv fn tide_score(mut w: World) {
+    if w.ops.carried>1 { w.ops.combined += w.ops.carried-1 }
+    w.ops.banked += w.ops.carried
+    w.ops.carried = 0
+    let order = if w.mission == 12 { w.ops.diverted == 0 && w.spotted_count == 0 }
+        else if w.mission == 13 { w.ops.diverted == 0 && w.ops.feed != 0 && w.spotted_count == 0 }
+        else if w.mission == 14 { w.ops.hurt == 0 }
+        else { w.ops.long_shot != 0 }
+    resolve_order(mut w,order)
+    w.score += w.ops.bounty*750+w.ops.combined*250
+}

@@ -25,6 +25,8 @@ class Game {
     this.offline=new Offline(message=>this.notify(message));
     this.profile=new Profile();
     this.slot=new Interruption();
+    this.safeSlot=m=>new Interruption(null,'nullgrad.pad.'+m);
+    this.checkpoint=m=>m>=K.T3&&this.safeSlot(m).read();
     this.recovery=this.slot.read();
     this.o=this.profile.options;
     this.language();
@@ -157,15 +159,15 @@ class Game {
       case 'home': html=screens.home(p,this.recovery?.world); break;
       case 'archive': html=screens.archive(p,this.group,this.tape);break;
       case 'settings': html=screens.settings(p,this.inMatch);break;
-      case 'missions': html=screens.missions(p);break;
+      case 'missions': html=screens.missions(p,this.checkpoint(this.o.mission));break;
       case 'pack': html=screens.pack(p);break;
       case 'armory': html=screens.armory(p);break;
       case 'robots': html=screens.machines(p,this.unit,this.magnification);break;
       case 'help': html=screens.guide(p,this.touchHelp);break;
-      case 'pause': html=screens.pause(p,this.w,this.recorder.best);break;
+      case 'pause': html=screens.pause(p,this.w,this.recorder.best,this.checkpoint(this.w.mission));break;
       case 'replay': html=screens.replay(this.o,this.recorder.best);break;
       case 'film': html=screens.epilogue(this.o);break;
-      case 'result': html=screens.result(p,this.w,this.record,this.recorder.best);break;
+      case 'result': html=screens.result(p,this.w,this.record,this.recorder.best,this.checkpoint(this.w.mission));break;
       case 'loading': html=screens.loading(this.chapter);break;
     }
     if(scene.parentElement!==field)field.prepend(scene);
@@ -303,6 +305,12 @@ class Game {
       case 'recover':if(this.recovery)this.start(this.recovery.world.mission,this.recovery);break;
       case 'start':this.start(this.o.mission);break;
       case 'training':this.start(0);break;
+      case 'fromPad':{
+        const entry=this.checkpoint(value);
+        if(entry)this.start(value,entry);
+        else this.notify(tr('Checkpoint unavailable','Sicherung nicht verfügbar'));
+        break;
+      }
       case 'again':this.start(this.chapter);break;
       case 'next':this.start(Math.min(K.LAST_MISSION,this.chapter+1));break;
       case 'resume':this.resume();break;
@@ -452,6 +460,7 @@ class Game {
   async start(mission,resume=null){
     if(this.screen==='loading')return;
     this.input.stop();
+    this.confirming=false;
     this.chapter=mission;
     this.trail=[];
     this.inMatch=false;
@@ -541,6 +550,9 @@ class Game {
     for(let i=0;i<w.event_count;i++){
       const event=w.events[i];
       this.renderer.event(event);this.hud.event(event,w);this.audio.event(event,w);
+      if(event.kind===K.CHECKPOINT&&!this.safeSlot(w.mission).save(w,this.audio.radio)){
+        this.hud.notify(w,tr('Storage unavailable','Speicher nicht verfügbar'),'#ffb386',3,6);
+      }
       if(this.input.touch&&this.o.haptics&&navigator.vibrate&&[K.SHOT,K.WOUND,K.OBJECTIVE].includes(event.kind)){
         navigator.vibrate(event.kind===K.SHOT?16:event.kind===K.WOUND?35:[10,30,15]);
       }
@@ -555,6 +567,7 @@ class Game {
     if(w.state!==K.PLAY){
       this.input.stop();
       if(w.mission)this.slot.clear();
+      if(w.mission>=K.T3&&w.state===K.WON)this.safeSlot(w.mission).clear();
       this.record=this.profile.record(w);
       if(w.state===K.WON&&w.mission===5)this.movie('result');
       else this.show('result');

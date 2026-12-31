@@ -26,11 +26,12 @@ priv fn solids(w: World, a: Point, d: Point, penetrating: bool) -> f32 {
     let z1 = std.f32.max(a.z,a.z+d.z)
     let y0 = std.f32.min(a.y,a.y+d.y)
     let best = 1.0f32
-    for i in 0..w.prop_count.to_u64() {
+    let count = if w.site.solids != 0 { w.site.solids } else { w.prop_count }
+    for i in 0..count.to_u64() {
         let p = w.props[i]
         if p.solid == 0 || p.pos.x+p.half.x < x0 || p.pos.x-p.half.x > x1 ||
             p.pos.z+p.half.z < z0 || p.pos.z-p.half.z > z1 || p.pos.y+p.half.y < y0 { continue }
-        if penetrating && (p.kind == WALL || p.kind == BOX || p.kind == CONTAINER || p.kind == BARRIER || p.kind == CRAWL) { continue }
+        if penetrating && (p.kind == WALL || p.kind == BOX || p.kind == CONTAINER || p.kind == BARRIER || p.kind == CRAWL || p.kind == WALL_PANEL || p.kind == RACK_UNIT) { continue }
         let b = minus(p.pos,a)
         let ax = (b.x-p.half.x)*v.x
         let bx = (b.x+p.half.x)*v.x
@@ -54,7 +55,7 @@ priv fn earth(w: World, a: Point, d: Point, limit: f32, interval: f32) -> f32 {
     for i in 1..=n {
         let t = step*i.to_f32()
         let p = plus(a,times(d,t))
-        if p.y > 44.0 { continue }
+        if p.y > 65.0 { continue }
         if p.y <= std.f32.max(-0.45,land(w.mission,p.x,p.z)) {
             let lo = t-step
             let hi = t
@@ -140,11 +141,13 @@ priv fn trace_payload(w: World, a: Point, d: Point, payload: Charge) -> Strike {
 }
 
 priv fn outside(mission: u32, p: Point) -> bool {
+    if mission >= T3 { return std.f32.abs(p.x) > BORDER.to_f32() || std.f32.abs(p.z) > BORDER.to_f32() }
     std.f32.abs(p.x) > 93.0 || p.z > 94.0 || p.z < -96.0 ||
         (mission == 2 && p.z < -77.4 && std.f32.abs(p.x) < 70.0)
 }
 
 priv fn blocked(w: World, p: Point, radius: f32) -> bool {
+    if w.mission >= T3 { return contact(w,p,radius,2.44) }
     if outside(w.mission,p) { return true }
     for i in 0..w.prop_count.to_u64() {
         let b = w.props[i]

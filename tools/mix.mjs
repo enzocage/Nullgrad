@@ -19,6 +19,12 @@ const packet=slice(signals,3,3.24);
 const tick=slice(signals,0,.087);
 const ping=slice(signals,16.5,16.714);
 const pilotCuts={
+  'cage7/0.5':[1.95,2.76],
+  'cage7/5.6':[7.18,7.81],
+  'cage7/10.3':[12.12,12.7],
+  'cage7/15.4':[16.84,17.41],
+  'cage7/20.55':[21.98,22.86],
+  'cage7/25.45':[28.21,28.52],
   // Tighten long pauses inside a readback, retaining final consonants.
   'cage2/0.65':[1.98,2.31],
   'cage2/4.2':[5.77,6.23],

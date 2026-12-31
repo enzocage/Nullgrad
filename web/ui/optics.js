@@ -1,3 +1,4 @@
+import {K} from '../host/layout.js';
 import { t as tr } from '../host/language.js';
 import { clamp, TAU } from '../view/math.js';
 import { routeColor } from './map.js';
@@ -161,7 +162,7 @@ export function drawLens(h,w,cam,r,zoom){
     const format=cross<0?'← '+amount+' m/s':amount+' m/s →';
     const spread=h.caption&&!h.portrait;
     const y=r*(spread?.576:.659),sz=clamp(font,10,19);
-    const d=p.range>329?'–––':Math.round(p.range)+' m';
+    const d=p.range>(w.mission>=K.T3?859:329)?'–––':Math.round(p.range)+' m';
     h.label(d,-r*.171,y,white,'center',sz+1,true);
     h.label(format,r*.171,y,white,'center',sz,true);
     if(spread)h.label(decimal(p.zoom)+'×',-r*.49,y,white,'center',sz,true);
@@ -171,6 +172,10 @@ export function drawLens(h,w,cam,r,zoom){
     c.fillStyle='#06121dbf';c.fillRect(-width*.5,yy,width,3);
     c.fillStyle=p.exhausted>0?'#f77d4e':p.steady?'#8df3de':'#eaf3fa';
     c.fillRect(-width*.5,yy,width*p.breath,3);
+    if(w.ops?.active&&(w.ops.zeroing||w.ops.bipod)){
+      const value=[w.ops.zeroing?w.ops.zeroing+' m':'',w.ops.bipod?tr('BIPOD','ZWEIBEIN'):''].filter(Boolean).join(' · ');
+      h.label(value,0,r*.643,white,'center',font,true);
+    }
     if(p.steady||p.exhausted>0) h.label(p.exhausted>0?tr('RECOVER','ERHOLEN'):tr('STEADY','ATEM RUHIG'),0,yy+font*1.6,white,'center',font,true);
   }
   c.restore();

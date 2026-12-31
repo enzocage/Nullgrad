@@ -1047,5 +1047,253 @@ export const dialogue = {
         "de": "Archiv zurückgesetzt. Flugdaten verloren. Abbruch."
       }
     ]
+  },
+  "mirror": {
+    "duration": 10.61,
+    "lines": [
+      {
+        "at": 0,
+        "end": 6.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Cage, CROWN is down. The rescue convoy is still locked out by local orders. Get both codes. Only the double flash carries one.",
+        "de": "Cage, CROWN ist aus. Lokale Befehle sperren den Rettungskonvoi noch aus. Sichere beide Codes. Nur der Doppelblitz trägt einen."
+      },
+      {
+        "at": 6.496,
+        "end": 10.45,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Two matching units. I’ll wait for the double flash.",
+        "de": "Zwei gleiche Einheiten. Ich warte auf den Doppelblitz."
+      }
+    ]
+  },
+  "mirrorkey": {
+    "duration": 3.826,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.666,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "I have the first code. Moving to the next sector.",
+        "de": "Erster Code gesichert. Rücke zum nächsten Sektor vor."
+      }
+    ]
+  },
+  "mirrorout": {
+    "duration": 4.36,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Codes accepted. The pumps are running in reverse. Get to extraction.",
+        "de": "Codes akzeptiert. Die Pumpen laufen rückwärts. Zum Abholpunkt."
+      }
+    ]
+  },
+  "mirrorbox": {
+    "duration": 4.66,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.5,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Maintenance tracks match a rogue interceptor. I have its signature. Optional bounty authorized.",
+        "de": "Wartungsspuren passen zu einem abtrünnigen Abfangroboter. Signatur erfasst. Zusatzprämie freigegeben."
+      }
+    ]
+  },
+  "sluice": {
+    "duration": 9.875,
+    "lines": [
+      {
+        "at": 0,
+        "end": 5.9,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The pump controller is inside the bay. Trip the alarm or access the service panel. Shut down the coolant line before it floods.",
+        "de": "Die Pumpensteuerung ist in der Halle. Löse Alarm aus oder nutze das Wartungspult. Sperr die Kühlleitung vor der Flutung."
+      },
+      {
+        "at": 5.996,
+        "end": 9.715,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "An alarm will draw it out. I need a second route.",
+        "de": "Ein Alarm lockt ihn raus. Ich brauche eine zweite Route."
+      }
+    ]
+  },
+  "sluicekey": {
+    "duration": 4.46,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Controller outside. It's moving to the backup station. Watch the pressure line.",
+        "de": "Steuerung draußen. Sie bewegt sich zur Ersatzstation. Achte auf die Druckleitung."
+      }
+    ]
+  },
+  "sluiceout": {
+    "duration": 4.76,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Pump pressure stable. We need the icebreaker to clear a path through the inlet. Extract.",
+        "de": "Pumpendruck stabil. Der Eisbrecher muss die Einfahrt räumen. Absetzen."
+      }
+    ]
+  },
+  "sluicebox": {
+    "duration": 4.56,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Logged an unscheduled patrol. Interceptor coordinates on your display. Recover the bounty if clear.",
+        "de": "Ungeplante Patrouille registriert. Koordinaten übermittelt. Sichere bei freiem Weg die Prämie."
+      }
+    ]
+  },
+  "floe": {
+    "duration": 9.955,
+    "lines": [
+      {
+        "at": 0,
+        "end": 5.5,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The icebreaker needs its route and a clear slipway. Mines on the shore. Sweep with the mask or go around.",
+        "de": "Der Eisbrecher braucht Kursdaten und eine freie Rampe. Minen am Ufer. Nutze den Maskenscan oder umgehe sie."
+      },
+      {
+        "at": 5.596,
+        "end": 9.795,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Cold water to the west. I can see the loading ramp.",
+        "de": "Kaltes Wasser im Westen. Ich sehe die Laderampe."
+      }
+    ]
+  },
+  "floekey": {
+    "duration": 4.36,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "One system online. Watch the gate. There is a gap under the crossbar.",
+        "de": "Ein System online. Vorsicht am Tor. Unter der Strebe gibt es einen Durchlass."
+      }
+    ]
+  },
+  "floeout": {
+    "duration": 4.76,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Icebreaker underway. The last lock is covered by an offshore battery. Get clear.",
+        "de": "Eisbrecher unterwegs. Eine Batterie vor der Küste deckt die letzte Schleuse. Absetzen."
+      }
+    ]
+  },
+  "floebox": {
+    "duration": 4.46,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Found an interceptor in the shipyard records. Bounty live. Your call.",
+        "de": "Abfangroboter in der Werftliste gefunden. Prämie aktiv. Deine Entscheidung."
+      }
+    ]
+  },
+  "channel": {
+    "duration": 10.766,
+    "lines": [
+      {
+        "at": 0,
+        "end": 6.3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Last lock. Silence the offshore battery and both sentries. Release the convoy at the terminal. The tide will cut off your exit.",
+        "de": "Letzte Schleuse. Schalte die Batterie vor der Küste und beide Turmwachen aus. Gib den Konvoi am Terminal frei. Die Flut sperrt den Rückweg."
+      },
+      {
+        "at": 6.396,
+        "end": 10.606,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "I have the harbor in sight. No room for error.",
+        "de": "Hafen in Sicht. Kein Platz für Fehler."
+      }
+    ]
+  },
+  "channelkey": {
+    "duration": 4.76,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Defenses offline. When you open the gates, you have eighty seconds to extract.",
+        "de": "Abwehr abgeschaltet. Nach Öffnen der Tore bleiben achtzig Sekunden zum Rückzug."
+      }
+    ]
+  },
+  "channelout": {
+    "duration": 9.183,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Last vessel inside the channel. The entire rescue fleet has a clear route to the mainland.",
+        "de": "Letztes Schiff im Kanal. Die gesamte Rettungsflotte hat freie Fahrt zum Festland."
+      },
+      {
+        "at": 4.696,
+        "end": 9.023,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "The channel is open. The convoy can cross. Cage out.",
+        "de": "Fahrwasser frei. Der Konvoi kann passieren. Cage Ende."
+      }
+    ]
+  },
+  "channelbox": {
+    "duration": 4.66,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.5,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Harbor radar caught a rogue machine on your flank. Its recorder is worth a bounty.",
+        "de": "Hafenradar meldet eine abtrünnige Maschine in deiner Flanke. Für ihren Rekorder gibt es eine Prämie."
+      }
+    ]
   }
 };

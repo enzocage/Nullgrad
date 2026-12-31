@@ -95,8 +95,15 @@ function decode(state){
     require(o.zoom>=1&&o.zoom<=14&&o.perks<=63&&o.tools<=63&&o.ammo<3);
     require(o.type_a>=1&&o.type_b>=1&&o.type_a<=K.GUIDED&&o.type_b<=K.GUIDED&&o.type_a!==o.type_b);
     require(o.count_a<=3&&o.count_b<=3&&o.drone>=0&&o.drone<=45&&o.seed<=65535);
-    require([o.near,o.drag,o.lock,o.primary,o.rogue,o.reserve,o.ladder,o.rearguard].every(v=>v<=w.actor_count));
+    require([o.near,o.drag,o.lock,o.primary,o.rogue,o.reserve,o.ladder,o.rearguard,o.checkpoint,o.panel,o.travel].every(v=>v<=w.actor_count));
     require(o.systems.every(s=>s.lane<=32&&s.mate<=w.actor_count&&s.stop<8&&s.dormant<=1&&s.identified<=1&&s.concealed<=1));
+    require(o.perched<=w.prop_count&&o.ascent>=0&&o.ascent<=1&&o.falling>=0&&o.falling<=100);
+    require(!o.reserve||o.reserve+3<=w.actor_count);
+    require(o.reinforcements>=0&&o.reinforcements<=5&&!!o.reinforcements===!!o.rearguard);
+    require(o.stage<=5&&o.sortie<3&&o.danger<=2&&o.shell>=0&&o.shell<=5.25);
+    require(!o.ladder||w.actors[o.ladder-1].kind===K.LADDER);
+    require(!o.checkpoint||w.actors[o.checkpoint-1].kind===K.PAD);
+    require(!o.camera||w.actors[o.camera-1].kind===K.CAMERA);
     require(o.payloads.every(s=>s.mode<=K.GUIDED&&s.through<=w.actor_count&&s.sync<=1));
     require(o.banked<=w.done&&o.carried<=w.done&&o.banked+o.carried<=w.done);
   }
@@ -104,13 +111,14 @@ function decode(state){
 }
 
 export class Interruption{
-  constructor(storage){
+  constructor(storage,slot=key){
+    this.slot=slot;
     this.storage=null;
     try{this.storage=storage||globalThis.localStorage;}catch{}
   }
   read(){
     try{
-      const data=this.storage?.getItem(key);
+      const data=this.storage?.getItem(this.slot);
       if(!data||data.length>85000)return null;
       const state=JSON.parse(data);
       const world=decode(state);
@@ -121,18 +129,25 @@ export class Interruption{
     if(w.state!==K.PLAY||!w.mission)return false;
     try{
       if(!this.storage)return false;
-      this.storage.setItem(key,JSON.stringify({version:bytes,blocks:snapshot(w),calls:radio.interrupted()}));
+      this.storage.setItem(this.slot,JSON.stringify({version:bytes,blocks:snapshot(w),calls:radio.interrupted()}));
       return true;
     }catch{return false;}
   }
   clear(){
-    try{this.storage?.removeItem(key);}catch{}
+    try{this.storage?.removeItem(this.slot);}catch{}
   }
   restore(game,entry){
     const w=entry.world;
     const fresh=game.begin(w.mission,w.player.kit,w.difficulty,!!w.tactics.linked,entry.version===bytes?w.ops:null);
     const count=fresh.prop_count;
     require(fresh.actor_count===w.actor_count&&(entry.legacy?fresh.field.cover_start===w.prop_count:count===w.prop_count&&fresh.field.cover_start===w.field.cover_start)&&fresh.total===w.total);
+    if(w.mission>=K.T3){
+      require(w.ops.primary===fresh.ops.primary&&w.ops.rogue===fresh.ops.rogue&&w.ops.reserve===fresh.ops.reserve);
+      require(w.ops.banked+w.ops.carried===w.done&&w.ops.stage>=1&&w.ops.active===1);
+      const deck=fresh.props[w.ops.perched-1];
+      require(!w.ops.perched||!!deck?.solid);
+      for(const sys of w.ops.systems)if(sys.lane)require(sys.lane<=fresh.site.count&&sys.stop<fresh.site.lanes[sys.lane-1].count);
+    }
     let complete=0;
     for(let i=0;i<w.actor_count;i++){
       const actor=w.actors[i],expected=fresh.actors[i];

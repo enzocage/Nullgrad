@@ -1,3 +1,4 @@
+import { K } from '../host/layout.js';
 import { t as tr } from '../host/language.js';
 import { media } from '../host/media.js';
 import { clamp } from './math.js';
@@ -47,7 +48,7 @@ export async function fetchAssets() {
 // All surface heights come from the same Blood function used for collisions.
 // A height grid is re-used by the local map and the transient shadow decals.
 export function makeGround(sim, w, subdivisions=224) {
-  const n=subdivisions, row=n+1, extent=131, cell=extent*2/n;
+  const n=subdivisions, row=n+1, extent=w.mission>=K.T3?K.OUTER:131, cell=extent*2/n;
   const h=new Float32Array(row*row);
   const ao=new Float32Array(row*row).fill(1);
   const data=new Uint8Array(row*row*16), words=new Uint16Array(data.buffer);

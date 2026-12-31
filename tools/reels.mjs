@@ -210,4 +210,57 @@ export const sequences={
   reset:[
     ["data",3.2,"Archive reset. Flight data lost. Abort.","Archiv zurückgesetzt. Flugdaten verloren. Abbruch."],
   ],
+  mirror:[
+    ["data",6.4,"Cage, CROWN is down. The rescue convoy is still locked out by local orders. Get both codes. Only the double flash carries one.","Cage, CROWN ist aus. Lokale Befehle sperren den Rettungskonvoi noch aus. Sichere beide Codes. Nur der Doppelblitz trägt einen."],
+    ["cage7",0.5,4.6,"Two matching units. I’ll wait for the double flash.","Zwei gleiche Einheiten. Ich warte auf den Doppelblitz."],
+  ],
+  mirrorkey:[
+    ["cage7",20.55,24.45,"I have the first code. Moving to the next sector.","Erster Code gesichert. Rücke zum nächsten Sektor vor."],
+  ],
+  mirrorout:[
+    ["data",4.2,"Codes accepted. The pumps are running in reverse. Get to extraction.","Codes akzeptiert. Die Pumpen laufen rückwärts. Zum Abholpunkt."],
+  ],
+  mirrorbox:[
+    ["data",4.5,"Maintenance tracks match a rogue interceptor. I have its signature. Optional bounty authorized.","Wartungsspuren passen zu einem abtrünnigen Abfangroboter. Signatur erfasst. Zusatzprämie freigegeben."],
+  ],
+  sluice:[
+    ["data",5.9,"The pump controller is inside the bay. Trip the alarm or access the service panel. Shut down the coolant line before it floods.","Die Pumpensteuerung ist in der Halle. Löse Alarm aus oder nutze das Wartungspult. Sperr die Kühlleitung vor der Flutung."],
+    ["cage7",5.6,9.3,"An alarm will draw it out. I need a second route.","Ein Alarm lockt ihn raus. Ich brauche eine zweite Route."],
+  ],
+  sluicekey:[
+    ["data",4.3,"Controller outside. It's moving to the backup station. Watch the pressure line.","Steuerung draußen. Sie bewegt sich zur Ersatzstation. Achte auf die Druckleitung."],
+  ],
+  sluiceout:[
+    ["data",4.6,"Pump pressure stable. We need the icebreaker to clear a path through the inlet. Extract.","Pumpendruck stabil. Der Eisbrecher muss die Einfahrt räumen. Absetzen."],
+  ],
+  sluicebox:[
+    ["data",4.4,"Logged an unscheduled patrol. Interceptor coordinates on your display. Recover the bounty if clear.","Ungeplante Patrouille registriert. Koordinaten übermittelt. Sichere bei freiem Weg die Prämie."],
+  ],
+  floe:[
+    ["data",5.5,"The icebreaker needs its route and a clear slipway. Mines on the shore. Sweep with the mask or go around.","Der Eisbrecher braucht Kursdaten und eine freie Rampe. Minen am Ufer. Nutze den Maskenscan oder umgehe sie."],
+    ["cage7",10.3,14.4,"Cold water to the west. I can see the loading ramp.","Kaltes Wasser im Westen. Ich sehe die Laderampe."],
+  ],
+  floekey:[
+    ["data",4.2,"One system online. Watch the gate. There is a gap under the crossbar.","Ein System online. Vorsicht am Tor. Unter der Strebe gibt es einen Durchlass."],
+  ],
+  floeout:[
+    ["data",4.6,"Icebreaker underway. The last lock is covered by an offshore battery. Get clear.","Eisbrecher unterwegs. Eine Batterie vor der Küste deckt die letzte Schleuse. Absetzen."],
+  ],
+  floebox:[
+    ["data",4.3,"Found an interceptor in the shipyard records. Bounty live. Your call.","Abfangroboter in der Werftliste gefunden. Prämie aktiv. Deine Entscheidung."],
+  ],
+  channel:[
+    ["data",6.3,"Last lock. Silence the offshore battery and both sentries. Release the convoy at the terminal. The tide will cut off your exit.","Letzte Schleuse. Schalte die Batterie vor der Küste und beide Turmwachen aus. Gib den Konvoi am Terminal frei. Die Flut sperrt den Rückweg."],
+    ["cage7",15.4,19.5,"I have the harbor in sight. No room for error.","Hafen in Sicht. Kein Platz für Fehler."],
+  ],
+  channelkey:[
+    ["data",4.6,"Defenses offline. When you open the gates, you have eighty seconds to extract.","Abwehr abgeschaltet. Nach Öffnen der Tore bleiben achtzig Sekunden zum Rückzug."],
+  ],
+  channelout:[
+    ["data",4.6,"Last vessel inside the channel. The entire rescue fleet has a clear route to the mainland.","Letztes Schiff im Kanal. Die gesamte Rettungsflotte hat freie Fahrt zum Festland."],
+    ["cage7",25.45,29.4,"The channel is open. The convoy can cross. Cage out.","Fahrwasser frei. Der Konvoi kann passieren. Cage Ende."],
+  ],
+  channelbox:[
+    ["data",4.5,"Harbor radar caught a rogue machine on your flank. Its recorder is worth a bounty.","Hafenradar meldet eine abtrünnige Maschine in deiner Flanke. Für ihren Rekorder gibt es eine Prämie."],
+  ],
 };

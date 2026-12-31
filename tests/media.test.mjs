@@ -99,7 +99,7 @@ test('Radio catalogue covers the English web script, German captions and score',
     }
     assert.ok(subtitles(cue.lines).includes('-->'));
   }
-  assert.deepEqual(counts,{voice:38,data:55,signal:3});
+  assert.deepEqual(counts,{voice:44,data:70,signal:3});
   assert.deepEqual(voices,new Set(['Laura','Enzo Cage']));
   assert.deepEqual(fs.readdirSync(new URL('assets/audio/radio/',web)).sort(),Object.keys(dialogue).map(n=>n+'.mp3').sort());
 });

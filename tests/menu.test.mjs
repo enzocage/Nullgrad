@@ -12,10 +12,13 @@ test('Direct menu entry, nested catalogues and active missions choose distinct s
   assert.equal(musicScene('robots',['home','missions']),'missions');
   assert.equal(musicScene('robots',['home','missions','armory']),'armory');
   assert.equal(musicScene('pack',['home','armory']),'armory');
+  assert.equal(musicScene('help',['home']),'help');
+  assert.equal(musicScene('settings',['home','help']),'help');
+  assert.equal(musicScene('help',['pause'],true),'pause');
   assert.equal(musicScene('settings',['pause'],true),'pause');
   assert.equal(musicScene('play',[],true),'play');
   assert.equal(musicScene('archive',['missions']),'archive');
-  assert.equal(new Set(Object.values(songs).map(s=>s.file)).size,3);
+  assert.equal(new Set(Object.values(songs).map(s=>s.file)).size,4);
 });
 
 test('The spectrum resolves tones at different sample rates and decays to silence',()=>{

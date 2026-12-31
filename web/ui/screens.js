@@ -255,12 +255,12 @@ export function difficultyHint(n,inGame) {
   return [tr("Standard detection range and damage.","Normale Sichtweite und normale Trefferwirkung."),tr("Robots see farther and deal more damage. Earn 50% more points.","Roboter sehen weiter und treffen härter. 50 % mehr Punkte."),tr("Robots have shorter sight lines and deal less damage.","Kürzere Sichtweite der Roboter und weniger Schaden für dich.")][n]+
     (inGame?tr(" Applies on your next deployment."," Gilt ab dem nächsten Start."):'');
 }
-export function guide(profile,touch){
+export function guide(profile,touch,inMatch=false){
   const o=profile.options;
   const rows=touch?helpTouch:helpPC;
   const swap=s=>!touch||!o.lefty?s:s.replace(/left|right|Links|Rechts/g,side=>({left:'right',right:'left',Links:'Rechts',Rechts:'Links'})[side]);
   return `<section class="page">
-    ${header(tr("Controls","Steuerung"),o)}
+    ${header(tr("Controls","Steuerung"),o,inMatch?'':player(songs.help))}
     <div class="help-tabs">
       <button class="${touch?'on':''}" data-act="touch" aria-pressed="${touch}">Touch</button>
       <button class="${!touch?'on':''}" data-act="mouse" aria-pressed="${!touch}">${tr("Mouse &amp; keyboard","Maus &amp; Tastatur")}</button>

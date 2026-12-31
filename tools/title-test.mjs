@@ -23,7 +23,7 @@ try {
     page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url());});
     const fetches=[];
     page.on('request',r=>{
-      if(/\/(?:contracts|frigid-scope(?:-1)?)\.mp3$/.test(r.url()))fetches.push(r.url().split('/').pop());
+      if(/\/(?:contracts|frigid-scope(?:-[12])?)\.mp3$/.test(r.url()))fetches.push(r.url().split('/').pop());
     });
     await page.route('**/main.js',async route=>{
       const response=await route.fetch();
@@ -58,6 +58,29 @@ try {
     };
     const track=page.locator('[data-act="soundtrack"]');
     await track.waitFor();
+    if(modes.includes('controls')){
+      await click('help');
+      assert.ok(Math.abs(await file('frigid-scope-2')-149.6)<.25);
+      assert.deepEqual(fetches,['frigid-scope-2.mp3']);
+      await page.evaluate(()=>globalThis.sounding=lab.audio.layers.score.src);
+      await page.waitForFunction(()=>lab.audio.menuTime()>1.4);
+      await snap('controls-music');await visible();
+      for(const id of ['mouse','touch','settings','back']){
+        await click(id);
+        assert.ok(await page.evaluate(()=>lab.audio.layers.score.src===sounding));
+      }
+      const played=await position();
+      await click('back');await check('home');await file('contracts');
+      await click('help');await check('help');await file('frigid-scope-2');
+      assert.ok(await position()>=played);
+      await click('soundtrack');
+      await page.waitForFunction(()=>lab.audio.menuPaused&&!lab.audio.layers.score?.name);
+      await click('back');await check('home');
+      assert.equal(await track.getAttribute('aria-pressed'),'false');
+      await page.close();
+      console.log(width,height,'Controls, both input tabs, settings, resume and pause OK');
+      continue;
+    }
     if(modes.includes('direct')){
       await click('missions');await file('frigid-scope-1');
       assert.deepEqual(fetches,['frigid-scope-1.mp3']);

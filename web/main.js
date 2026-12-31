@@ -21,7 +21,7 @@ import * as screens from './ui/screens.js';
 
 const byId=id=>document.getElementById(id);
 const field=byId('playfield'),scene=byId('scene'),panel=byId('screen');
-const stayOnScore=action=>!['start','recover','training','archive','again','missions','armory'].includes(action);
+const stayOnScore=action=>!['start','recover','training','archive','again'].includes(action)&&!Object.hasOwn(songs,action);
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 
 class Game {
@@ -171,7 +171,7 @@ class Game {
       case 'pack': html=screens.pack(p);break;
       case 'armory': html=screens.armory(p);break;
       case 'robots': html=screens.machines(p,this.unit,this.magnification);break;
-      case 'help': html=screens.guide(p,this.touchHelp);break;
+      case 'help': html=screens.guide(p,this.touchHelp,this.inMatch);break;
       case 'pause': html=screens.pause(p,this.w,this.recorder.best,this.checkpoint(this.w.mission));break;
       case 'replay': html=screens.replay(this.o,this.recorder.best);break;
       case 'film': html=screens.epilogue(this.o);break;

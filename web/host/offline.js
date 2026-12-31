@@ -51,7 +51,7 @@ export class Offline {
       !this.supported?tr("Saving offline requires HTTPS or localhost and access to browser storage.","Offline-Speichern benötigt HTTPS oder localhost und Browserzugriff auf Speicher."):
       this.ready?tr("All missions, models, voices and music are saved on this device.","Alle Einsätze, Modelle, Stimmen und Musik sind auf diesem Gerät gespeichert."):
       this.busy?tr("Keep this window open until the download finishes.","Lass dieses Fenster bis zum Ende des Downloads geöffnet."):
-      tr("Download the full game with audio to this device (about 29 MB).","Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 29 MB)."));
+      tr("Download the full game with audio to this device (about 31 MB).","Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 31 MB)."));
   }
   async install(){
     if(!this.supported||this.busy||this.ready)return;

@@ -38,6 +38,21 @@ try{
     await document.fonts.ready;
     return document.fonts.check('700 18px "Line"')&&document.querySelector('#ng-licenses').textContent.includes('Anomaly');
   }));
+  const music=async label=>{
+    await page.waitForFunction(label=>{
+      const key=document.querySelector('[data-act="soundtrack"]');
+      return key?.getAttribute('aria-label')==='Pause '+label&&key.getAttribute('aria-busy')==='false'&&
+        key.querySelector('time')?.textContent!=='00:00';
+    },label);
+  };
+  await tap('soundtrack');await music('Contracts');
+  await tap('missions');await music('Frigid Scope (1)');
+  await tap('armory');await music('Frigid Scope');
+  await tap('pack');await music('Frigid Scope');
+  await tap('back');await tap('back');await tap('back');await music('Contracts');
+  await tap('help');await music('Frigid Scope (2)');
+  await tap('mouse');await music('Frigid Scope (2)');
+  await tap('back');await music('Contracts');
   await tap('settings');await page.locator('.stored').waitFor();
   await page.locator('[data-option="quality"]').selectOption('0');
   await tap('back');await tap('archive');await picture();await tap('listen');
@@ -53,16 +68,20 @@ try{
   await tap('listen');await tap('back');
   await tap('missions');await picture();await tap('back');await tap('start');
   await screen('play');await page.locator('#caption span').waitFor();
+  assert.equal(await page.locator('#title-air,.title-track').count(),0);
   await page.touchscreen.tap(540,168);await page.locator('#readouts[data-scope="1"]').waitFor();
   await page.touchscreen.tap(539,169);await page.waitForFunction(()=>document.querySelector('#ammo').textContent==='04');
   fs.mkdirSync('target/qa',{recursive:true});
   await page.screenshot({path:'target/qa/portable-'+(wk?'wk':'chrome')+'.png'});
   await page.locator('[data-press="map"]').tap();await screen('pause');
+  await tap('help');await screen('help');
+  assert.equal(await page.locator('[data-act="soundtrack"]').count(),0);
+  await tap('back');await screen('pause');
   await tap('leave');await tap('home');await screen('home');
   if(memory)await page.goto('about:blank');
   else await page.context().setOffline(false);
   await load();await page.locator('[data-act="start"]').waitFor();
   await page.close();
   assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
-  console.log(wk?'WebKit':'Chromium',memory?'HTML in memory':'file://','· no network requests, embedded fonts, images, radio, 3D, fire and reload passed');
+  console.log(wk?'WebKit':'Chromium',memory?'HTML in memory':'file://','· no network requests, embedded fonts, images, four menu songs, radio, 3D, fire and reload passed');
 }finally{await browser.close();}

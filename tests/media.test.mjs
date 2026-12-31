@@ -115,11 +115,11 @@ test('Radio catalogue covers the English web script, German captions and score',
 
 test('Offline manifest exactly matches the current static build',()=>{
   const bundle=inventory();
-  // Keep the existing game budget separate from the three full stereo tracks.
+  // Keep the existing game budget separate from the four full stereo tracks.
   const songsInBuild=Object.values(songs).map(s=>data('assets/audio/'+s.file+'.mp3'));
-  assert.deepEqual(songsInBuild.map(s=>s.length),[1875456,2472192,2418048]);
+  assert.deepEqual(songsInBuild.map(s=>s.length),[1875456,2472192,2418048,2394240]);
   assert.ok(bundle.size-songsInBuild.reduce((n,s)=>n+s.length,0)<22000000,'Review the mobile download size');
-  assert.ok(bundle.size<29000000);
+  assert.ok(bundle.size<31400000);
   assert.ok(bundle.files.every(f=>!f.includes('..')&&!f.startsWith('/')));
   assert.ok(data('sw.js').toString()===generate(bundle),'Run npm run cache to refresh sw.js');
 });

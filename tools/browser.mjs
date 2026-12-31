@@ -99,7 +99,7 @@ try{
     return stats;
   },files.filter(f=>f.endsWith('.mp3')));
   console.log('Audio decoded',result);
-  assert.equal(result.voices,56);
+  assert.equal(result.voices,files.filter(f=>f.includes('/radio/')&&f.endsWith('.mp3')).length);
   if(!process.argv.includes('quick')){
     await click('settings');
     await page.locator('.stored').waitFor();

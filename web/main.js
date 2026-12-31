@@ -5,7 +5,9 @@ import { Simulation } from './host/sim.js';
 import { K } from './host/layout.js';
 import { Offline } from './host/offline.js';
 import { Controls } from './host/input.js';
+import { musicScene, songs } from './host/menu.js';
 import { Mixer } from './host/audio.js';
+import { Title } from './ui/title.js';
 import { dialogue } from './host/dialogue.js';
 import { Profile, defaults } from './host/profile.js';
 import { Renderer, loadResources } from './view/renderer.js';
@@ -19,6 +21,7 @@ import * as screens from './ui/screens.js';
 
 const byId=id=>document.getElementById(id);
 const field=byId('playfield'),scene=byId('scene'),panel=byId('screen');
+const stayOnScore=action=>!['start','recover','training','archive','again','missions','armory'].includes(action);
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
 
 class Game {
@@ -32,6 +35,7 @@ class Game {
     this.o=this.profile.options;
     this.language();
     this.audio=new Mixer(this.o,(l,id,t)=>this.caption(l,id,t),id=>this.profile.remember(id));
+    this.title=new Title(byId('cover'),this.audio);
     this.input=new Controls(field,this.o,()=>this.pause(),()=>this.audio.unlock());
     this.hud=new Hud(this.input,this.o);
     this.trail=[];
@@ -88,7 +92,10 @@ class Game {
       // WebKit can deliver a synthetic mouse click after a finger tap.
       // Only a physical pointer-down should change the control hints.
       if(event.pointerType)this.input.touch=event.pointerType!=='mouse';
-      this.audio.unlock();
+      const action=event.target.closest?.('[data-act]')?.dataset.act;
+      if(action==='soundtrack'||action==='audio')return;
+      // Do not download the full song on a direct jump to a mission.
+      this.audio.unlock(stayOnScore(action));
     },{passive:true,capture:true});
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){
@@ -152,7 +159,7 @@ class Game {
     panel.hidden=playing;
     field.hidden=!this.inMatch&&name!=='film';
     field.inert=!playing;
-    const mode=['play','result','archive','loading','film'].includes(name)?name:this.inMatch?'pause':'home';
+    const mode=musicScene(name,this.trail,this.inMatch);
     if(name!=='replay')this.audio.show(mode);
     const p=this.profile;
     let html='';
@@ -173,6 +180,7 @@ class Game {
     }
     if(scene.parentElement!==field)field.prepend(scene);
     panel.innerHTML=html;
+    this.title.mount(panel.querySelector('[data-act="soundtrack"]'),name==='home');
     if(name==='archive'){
       this.tape=panel.querySelector('.radio-desk').dataset.id;
       panel.querySelector('.tape.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -248,11 +256,20 @@ class Game {
     this.confirming=false;
   }
   action(id,value,event){
+    if(id==='soundtrack'){
+      this.audio.toggleMenu();
+      this.profile.save();
+      screens.refreshTools(this.o);
+      if(!this.audio.ctx)this.notify(tr('Audio unavailable','Ton ist nicht verfügbar'));
+      return;
+    }
     if(id==='audio'){
       if(this.o.volume===0){this.o.volume=82;this.o.muted=false;}
       else this.o.muted=!this.o.muted;
       this.profile.save();
-      this.audio.unlock();this.audio.radio.sync();this.audio.update();
+      this.audio.unlock();
+      if(songs[this.audio.screen])this.audio.selectScore();
+      this.audio.radio.sync();this.audio.update();
       if(this.screen==='replay')this.clipAudio();
       if(this.screen==='settings'){
         const slider=panel.querySelector('[data-option="volume"]');
@@ -260,9 +277,10 @@ class Game {
         slider.nextElementSibling.textContent=this.o.volume+' %';
       }
       screens.refreshTools(this.o);
+      this.title.status();
       return;
     }
-    this.audio.unlock();
+    this.audio.unlock(stayOnScore(id));
     this.audio.cue(['start','training','again','next'].includes(id)?1:0,.51);
     if(['home','again','cancel'].includes(id))this.closeDialog();
     switch(id){
@@ -377,7 +395,8 @@ class Game {
     }
     if(el.type==='range')el.nextElementSibling.textContent=value+' %';
     if(option==='volume'&&value>0){this.o.muted=false;this.audio.unlock();}
-    if(option==='music')this.audio.selectScore();
+    if(option==='music'&&value>0)this.audio.menuPaused=false;
+    if(option==='music'||option==='volume'&&songs[this.audio.screen])this.audio.selectScore();
     if(option==='speech')this.audio.radio.sync();
     if(option==='difficulty')byId('difficulty-hint').textContent=screens.difficultyHint(value,this.inMatch);
     this.audio.update();
@@ -441,6 +460,11 @@ class Game {
     };
     this.redrawTable=draw;
     draw();
+    // WebKit can discard the first transparent WebGL frame when a canvas
+    // moves from the hidden playfield. Repaint once after it is composited.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(table.isConnected&&this.redrawTable===draw)draw();
+    }));
   }
   resize(){
     if(this.screen==='armory'||this.screen==='robots'){this.redrawTable?.();return;}

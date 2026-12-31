@@ -1,6 +1,7 @@
 import {stageLabel} from './objectives.js';
 import { fieldKit } from './gear.js';
 import { t as tr, lineText, lineRole } from '../host/language.js';
+import { songs } from '../host/menu.js';
 import { resource } from '../host/media.js';
 import { dialogue } from '../host/dialogue.js';
 import { recordings, incidents, memories, titleFor } from '../host/story.js';
@@ -28,6 +29,14 @@ const optionTool=()=>tool('settings','sliders',tr("Settings","Einstellungen"));
 const header=(title,o,side='')=>`<header class="subhead">${action('back',tr("Back","Zurück"),'back','back')}
   <div class="subline"></div><h1>${title}</h1>
   <div class="utility">${side}${audioTool(o)}${fullTool()}</div></header>`;
+
+const player=({name,seconds})=>`<button type="button" class="title-track" data-act="soundtrack"
+    aria-label="${tr('Play '+name,name+' abspielen')}" aria-pressed="false">
+    <span class="track-key">${i('play')}${i('pause')}</span>
+    <span class="track-name">${name}</span>
+    <canvas aria-hidden="true" class="meter" width="220" height="56"></canvas>
+    <time class="track-clock" aria-hidden="true">${clock(seconds)}</time>
+  </button>`;
 
 const starTotal=K.LAST_MISSION*3, reports=K.LAST_MISSION+1;
 const campaigns=[
@@ -64,7 +73,11 @@ export function home(profile,paused){
     </header>
     <div class="hero">
       <div class="eyebrow"><span></span>Operation</div>
-      <h1 class="wordmark"><img src="${resource('assets/wordmark.svg')}" alt="Nullgrad" width="546" height="104" draggable="false"></h1>
+      <h1 class="wordmark">
+        <img src="${resource('assets/wordmark.svg')}" alt="Nullgrad" width="546" height="104" draggable="false">
+        <img src="${resource('assets/wordmark.svg')}" alt="" aria-hidden="true" class="cut" width="546" height="104" draggable="false">
+        <span class="code-light" aria-hidden="true"></span>
+      </h1>
       <nav class="actions" aria-label="${tr("Main menu","Hauptmenü")}">
         ${paused?primary('recover',tr("Resume","Fortsetzen")):primary('start',tr("Start mission","Einsatz starten"))}
         ${action('missions',tr("Missions","Aufträge"),'map')}
@@ -78,6 +91,7 @@ export function home(profile,paused){
         <span class="diamond"></span><span class="id">${tr("Mission","Auftrag")} ${pad(m)}</span>
         <span class="separator"></span><strong>${mission.name}</strong>${paused?clock(paused.time):''}${i('right')}
       </button>
+      ${player(songs.home)}
       <div class="where">${station(m)}</div>
     </footer>
   </section>`;
@@ -103,7 +117,7 @@ export function missions(profile,saved){
   const o=profile.options,m=o.mission,chapter=chapters[m],record=profile.best[m];
   const campaign=campaignFor(m),linked=o.linked||m>5;
   return `<section class="page tour">
-    ${header(tr("Missions","Aufträge"),o,robotTool())}
+    ${header(tr("Missions","Aufträge"),o,player(songs.missions)+robotTool())}
     ${campaignTabs(profile,campaign,'choose')}
     <div class="split">
       <aside class="selection">
@@ -144,13 +158,13 @@ function meter(name,value,n){
   return `<div class="meter"><div>${name}<b>${value}</b></div><div class="gauge"><span style="width:${Math.round(n*100)}%"></span></div></div>`;
 }
 export function pack(profile){
-  return `<section class="page kit-page">${header(tname(),profile.options)}${fieldKit(profile)}</section>`;
+  return `<section class="page kit-page">${header(tname(),profile.options,player(songs.armory))}${fieldKit(profile)}</section>`;
 }
 const tname=()=>tr('Field kit','Feldset');
 export function armory(profile){
   const o=profile.options,gun=guns[o.kit];
   return `<section class="page">
-    ${header(tr("Loadout","Ausrüstung"),o,robotTool())}
+    ${header(tr("Loadout","Ausrüstung"),o,player(songs.armory)+robotTool())}
     <div class="split kits">
       <aside class="selection">
         <div class="rail-title">${tr("Primary weapon","Primärwaffe")} <span>${pad(o.kit+1)} / 03</span></div>

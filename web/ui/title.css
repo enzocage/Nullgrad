@@ -1,0 +1,110 @@
+/* The snow and typography are scoped to the main menu. The image stays
+   anchored while the surface effects pass in front of it. */
+#title-air{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home .wordmark{position:relative;isolation:isolate;line-height:0}
+.home .wordmark img{clip-path:polygon(0 0,100% 0,100% 45%,0 70%)}
+.home .wordmark .cut{
+  position:absolute;inset:0;clip-path:polygon(0 69%,100% 44%,100% 100%,0 100%);pointer-events:none}
+.home .wordmark .code-light{
+  position:absolute;right:0;top:0;width:2.5641%;height:13.462%;background:var(--hot);pointer-events:none}
+.home .wordmark:after{
+  content:'';position:absolute;top:68.2%;left:0;width:100%;height:1.75%;
+  transform-origin:0 50%;transform:rotate(-2.6deg);pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent 41%,#ff7a47 48%,#ffdeb4 50%,transparent 51%) -100% 0 / 300% 100% no-repeat}
+.title-track{height:42px;gap:12px;font:500 var(--small)/1 var(--mono);letter-spacing:.11em;
+  color:#d5e6f2;text-transform:uppercase;white-space:nowrap;flex-shrink:0;
+  text-shadow:0 2px 6px #041220;position:relative}
+.track-key{display:grid;place-items:center;flex:none;width:2.12em;height:2.12em;
+  border:1px solid #adc8d07d;border-radius:50%;color:var(--hot);transition:border-color .2s,box-shadow .3s}
+.track-key .i{grid-area:1/1;font-size:1.1em}
+.track-key .i:first-child{margin-left:2px}
+.title-track[aria-pressed=false] .i:last-child,.title-track[aria-pressed=true] .i:first-child{display:none}
+.title-track[aria-pressed=true] .track-key{border-color:var(--hot);box-shadow:0 0 12px #fb672632}
+.title-track[aria-pressed=true] .track-name{color:white}
+.title-track[aria-busy=true] .track-key{border-color:#ff713980;border-top-color:var(--hot)}
+.track-clock{color:#c1d5e5;font-size:.96em;letter-spacing:.05em}
+.title-track .meter{display:block;width:clamp(72px,8.35vw,138px);height:32px}
+.title-track:focus-visible .track-key,.title-track:hover .track-key{color:#fff;border-color:var(--hot)}
+.title-track:focus-visible .track-name,.title-track:hover .track-name{color:#ff945a}
+
+@media(max-height:650px) and (orientation:landscape){
+  .title-track{gap:7px;height:34px}
+  .title-track .meter{width:clamp(47px,9vw,100px);height:25px}
+}
+@media(max-width:871px){.track-clock{display:none}}
+@media(max-width:745px){
+  .title-track{gap:6px;letter-spacing:.075em}
+  .title-track .meter{width:38px}
+}
+@media(max-width:609px) and (orientation:landscape){
+  .title-track .meter{display:none}
+  .station{gap:.65em}
+  .current{gap:.75em}
+}
+@media(max-width:526px) and (orientation:landscape){
+  .home .where{display:none}
+  .title-track .meter{display:block;width:54px}
+}
+@media(max-width:620px) and (orientation:portrait){
+  .home .title-track{position:absolute;top:calc(var(--top) + 52px);left:calc(var(--left) + 2vw);
+    gap:10px;height:40px;font-size:clamp(10px,2.77vw,15px)}
+  .track-clock{display:block}
+  .title-track .meter{width:clamp(62px,21vw,108px);height:26px}
+}
+@media(orientation:portrait) and (max-height:535px){.home .title-track{top:calc(var(--top) + 37px)}}
+
+.subhead .title-track{margin-right:1.9vw}
+.subhead .title-track .meter{width:clamp(54px,6.6vw,112px)}
+@media(max-width:980px){
+  .subhead .title-track{font-size:clamp(10px,1.31vw,12px);gap:.8em;margin-right:1.3vw}
+  .subhead .title-track .track-clock{display:none}
+}
+@media(max-width:680px){
+  .subhead .title-track .meter{display:none}
+}
+@media(max-width:505px){
+  .subhead .title-track{width:40px;height:40px;margin-right:0}
+  .subhead .title-track .track-name{display:none}
+  .subhead .title-track .track-key{width:24px;height:24px}
+}
+@media(max-width:352px){
+  .subhead .title-track{width:32px}
+}
+@keyframes compose-high{from{transform:translateX(-4%);opacity:.2}to{transform:none;opacity:1}}
+@keyframes compose-low{from{transform:translateX(6%);opacity:0}to{transform:none;opacity:1}}
+@keyframes title-sweep{
+  0%,79%{opacity:0;background-position:100% 0}
+  81%{opacity:.9}93%{opacity:.95}
+  96%,100%{opacity:0;background-position:0 0}
+}
+@keyframes title-dot{
+  0%,30%,100%{box-shadow:0 0 6px #ff5b3055}
+  4%,14%{box-shadow:0 0 16px 3px #ff703b9c;background:#ffd6a2}
+  10%,23%{background:#ff713b;box-shadow:0 0 4px #ff5b3066}
+}
+@keyframes extend-rule{from{transform:skewX(-31deg) scaleX(.05)}to{transform:skewX(-31deg) scaleX(1)}}
+@keyframes text-lock{from{letter-spacing:.24em;opacity:.36}to{letter-spacing:.52em;opacity:1}}
+@keyframes prompt{0%,78%,100%{transform:none}85%{transform:translateX(.24em)}91%{transform:translateX(-.04em)}}
+@keyframes mark-point{0%,60%,100%{opacity:0;transform:scale(.92)}65%{opacity:.86}84%{opacity:0;transform:scale(2.48)}}
+@keyframes item-in{from{opacity:.38;transform:translateX(-.42em)}to{opacity:1;transform:none}}
+@keyframes header-in{from{opacity:.29;transform:translateY(-.38em)}to{opacity:1;transform:none}}
+
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduced) .home .hero{animation:none}
+  .home .mainhead{animation:header-in .61s ease-out both}
+  .home .eyebrow{animation:text-lock .89s cubic-bezier(.15,.83,.31,1) both}
+  .home .eyebrow span{transform-origin:0 center;animation:extend-rule .77s ease-out both}
+  .home .wordmark img{animation:compose-high .64s cubic-bezier(.2,.8,.2,1) both}
+  .home .wordmark .cut{animation-name:compose-low;animation-duration:.73s}
+  .home .wordmark:after{animation:title-sweep 10.4s -7.7s ease-in-out infinite}
+  .home .code-light{animation:title-dot 6.7s .66s ease-in-out infinite}
+  .home .actions .action span,.home .actions .primary span{animation:item-in .47s ease-out .12s both}
+  .home .actions :nth-child(2) span{animation-delay:.19s}
+  .home .actions :nth-child(3) span{animation-delay:.25s}
+  .home .actions :nth-child(4) span{animation-delay:.31s}
+  .home .actions :nth-child(5) span{animation-delay:.37s}
+  .home .actions .primary:not(:hover) .i{animation:prompt 5.9s .72s ease-in-out infinite}
+  .home .current .diamond:before{content:'';position:absolute;inset:-2px;border:1px solid var(--hot);animation:mark-point 4.5s infinite}
+  .home .current,.home .where,.home .title-track{animation:arrive .71s .13s ease-out both}
+}
+body.reduced .home :before,body.reduced .home :after{animation:none!important}

@@ -1,10 +1,14 @@
 import { t as tr } from './language.js';
+import { songs, menuSong } from './menu.js';
 import { media } from './media.js';
 import { K } from './layout.js';
 import { clamp } from '../view/math.js';
 import { Radio, openings, music } from './story.js';
 
 const names=['foley','pulse','boots','bolt','arc','surge','servo','fjord'];
+// Match the uploaded stereo mix (-14.5 LUFS) to the menu reference (-19.9).
+// Preserve the original MP3 frames, including the final piano decay.
+const menuGain=.92*10**(-5.4/20);
 const missionTrack=m=>music[m]||'music/nord';
 
 // A small bank of effects stays in memory. Voices and scores are loaded by
@@ -22,10 +26,12 @@ export class Mixer {
     this.pulse=0;
     this.hidden=false;
     this.radio=new Radio(this,caption,record);
-    this.strides=new Int8Array(32).fill(-1);
+    this.strides=new Int8Array(K.MAX_ACTORS).fill(-1);
+    this.menuPaused=false;
+    this.positions=new Map();
     this.prepared=new Set();
   }
-  unlock(){
+  unlock(menu=true){
     const Context=globalThis.AudioContext||globalThis.webkitAudioContext;
     if(!Context||this.options.muted)return;
     if(!this.ctx){
@@ -43,8 +49,11 @@ export class Mixer {
       this.ready=Promise.all(names.map(name=>this.obtain(name,true)));
       this.layer('wind','fjord');
       if(['play','pause'].includes(this.screen))this.atmosphere(this.mission);
-      c.onstatechange=()=>{if(!this.hidden)this.radio.sync();};
-      this.selectScore();
+      c.onstatechange=()=>{
+        if(!this.hidden)this.radio.sync();
+        this.menuChanged?.();
+      };
+      if(menu||!songs[this.screen])this.selectScore();
       this.update();
     }
     this.radio.sync();
@@ -112,35 +121,104 @@ export class Mixer {
   async layer(slot,name,loop=true,rate=1){
     const c=this.ctx;
     if(!c||this.layers[slot]?.name===name)return;
-    this.fade(this.layers[slot],.65);
-    const layer=this.layers[slot]={name};
+    const old=this.layers[slot];
+    const song=slot==='score'&&menuSong(name);
+    // Keep at most one audible menu source while the next file decodes.
+    // Leaving for the game, pausing or losing a race retires it immediately.
+    if(song&&name===this.carry?.name){
+      // A quick Back before the incoming buffer is ready keeps the original
+      // source alive. Its clock and analyser never skip or double up.
+      this.layers[slot]=this.carry;
+      this.carry=null;
+      this.menuChanged?.();
+      return;
+    }
+    if(old?.song&&old.src){
+      this.positions.set(old.name,this.position(old));
+      if(song)this.carry=old;
+      else this.fade(old,.28);
+    }else this.fade(old,.65);
+    if(slot==='score'&&!song)this.retireCarry();
+    const layer=this.layers[slot]={name,song};
+    if(slot==='score')this.menuChanged?.();
     if(!name)return;
     const buffer=await this.obtain(name);
-    if(!buffer||this.layers[slot]!==layer)return;
+    // The pending song may have been replaced, paused, or abandoned.
+    if(this.layers[slot]!==layer)return;
+    if(song)this.retireCarry();
+    if(!buffer){
+      this.layers[slot]=null;
+      if(song)this.menuChanged?.('error');
+      return;
+    }
     const src=c.createBufferSource(),fader=c.createGain();
     src.buffer=buffer;src.loop=loop;src.playbackRate.value=rate;
     fader.gain.value=0;
-    if(slot==='rotor'&&c.createStereoPanner){
+    if(song&&c.createAnalyser){
+      // Listen only to the soundtrack. Wind, UI clicks and radio traffic
+      // are on separate branches and never animate the display.
+      const meter=layer.meter=c.createAnalyser();
+      meter.fftSize=2048;meter.minDecibels=-87;meter.maxDecibels=-20;
+      meter.smoothingTimeConstant=.65;
+      src.connect(meter).connect(fader);
+    }else if(slot==='rotor'&&c.createStereoPanner){
       layer.stereo=c.createStereoPanner();
       src.connect(layer.stereo).connect(fader);
     }else src.connect(fader);
     fader.connect(this.bus);
     layer.fader=fader;layer.src=src;
     src.onended=()=>{
+      layer.meter?.disconnect();
       fader.disconnect();
       if(this.layers[slot]===layer){
         this.layers[slot]=null;
         if(name==='music/homecoming'&&(this.ending===K.WON||this.screen==='film'))this.layer('score','music/nord');
       }
     };
-    const elapsed=name==='music/deadline'?this.countdown||0:name==='music/homecoming'?this.filmOffset||0:0;
+    const elapsed=song?(this.positions.get(name)||0)%buffer.duration:name==='music/deadline'?this.countdown||0:name==='music/homecoming'?this.filmOffset||0:0;
     layer.began=c.currentTime-elapsed;
     src.start(c.currentTime,Math.min(elapsed,buffer.duration));
     this.update();
+    if(song)this.menuChanged?.();
+  }
+  position(layer){
+    return Math.max(0,this.ctx.currentTime-layer.began)%layer.src.buffer.duration;
+  }
+  retireCarry(){
+    if(!this.carry)return;
+    const prev=this.carry;
+    this.positions.set(prev.name,this.position(prev));
+    this.fade(prev,this.layers.score?.song?.82:.28);
+    this.carry=null;
+  }
+  menuTime(){
+    const a=this.layers.score;
+    const file=songs[this.screen]?.file;
+    if(!file||a?.name!==file||!a.src)return this.positions.get(file)||0;
+    return this.position(a);
+  }
+  get menuPlaying(){
+    return !!this.layers.score?.song&&!this.menuPaused&&!this.options.muted&&
+      !!this.options.volume&&!!this.options.music&&!!this.ctx&&this.ctx.state==='running'&&!this.hidden;
+  }
+  toggleMenu(){
+    if(!songs[this.screen])return;
+    const o=this.options;
+    if(this.menuPlaying)this.menuPaused=true;
+    else{
+      this.menuPaused=false;
+      o.muted=false;
+      if(!o.volume)o.volume=82;
+      if(!o.music)o.music=44;
+      this.unlock();
+    }
+    this.selectScore();
+    this.update();
+    this.menuChanged?.();
   }
   selectScore(){
     if(!this.ctx)return;
-    let track='music/nord';
+    let track=this.menuPaused||this.options.muted||!this.options.volume?null:songs[this.screen]?.file;
     if(this.screen==='play'||this.screen==='pause'){
       track=this.urgent?'music/deadline':(this.alarm||this.unmooring)?'music/chase':missionTrack(this.mission);
     } else if(this.screen==='result'){
@@ -158,7 +236,7 @@ export class Mixer {
     const speaking=this.radio.sounding&&o.speech>0;
     const duck=speaking?.52:1;
     const score=this.layers.score;
-    const base=score?.name==='music/homecoming'?1.27:score?.name==='music/chase'?.81:playing?1:.92;
+    const base=score?.song?menuGain:score?.name==='music/homecoming'?1.27:score?.name==='music/chase'?.81:playing?1:.92;
     mix(this.bus,o.muted||this.hidden?0:(o.volume/100)**1.35,.035);
     mix(this.speech,o.speech*.0114,.035);
     mix(this.effects,speaking?.63:.94,.043);
@@ -194,6 +272,7 @@ export class Mixer {
     this.screen=screen;
     this.pulse=0;
     this.selectScore();
+    if(screen==='loading')this.positions.clear();
     this.update();
   }
   visibility(hidden){
@@ -292,6 +371,7 @@ export class Mixer {
     let hum=0,stereo=0;
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i];
+      if(w.ops?.systems[i].dormant||w.ops?.systems[i].disrupted>0)continue;
       if(a.hp<=0&&!(a.kind===K.GUIDE_BOT&&a.progress>=1))continue;
       const drone=a.kind===K.DRONE||a.kind===K.GUIDE_BOT;
       if(!drone&&a.draw<=.42)continue;

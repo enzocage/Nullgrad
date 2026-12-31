@@ -1,0 +1,141 @@
+/// Small, per-agent memories of sounds and sight lines. None of these
+/// clues updates after the operator has moved out of sight.
+namespace nullgrad
+
+priv fn step_radius(w: World, running: bool) -> f32 {
+    if w.player.speed < 0.32 { return 0.0 }
+    let radius = if w.player.stance > 1.6 { 1u32 } else if w.player.stance > 0.64 { STEP_CROUCH }
+        else if running { STEP_RUN } else { STEP_WALK }
+    radius.to_f32()*vision_scale(w)
+}
+
+priv fn foot_noise(mut w: World, p: Point, running: bool) {
+    let radius = step_radius(w,running)
+    if radius <= 0.0 { return }
+    w.field.audible = radius
+    w.field.quiet = 0.63
+    if w.alarm > 0.0 { return }
+    let loudest = 0.0f32
+    let pos = plus(p,point(0.0,0.12,0.0))
+    for j in 0..w.actor_count.to_u64() {
+        let a = w.actors[j]
+        if a.hp <= 0.0 || !enemy(a.kind) { continue }
+        let ear = eye_of(a)
+        let d = length(minus(pos,ear))
+        if d >= radius { continue }
+        let effective = if line(w,ear,pos) { radius } else { radius*0.39 }
+        if d >= effective { continue }
+        let strength = 1.0-d/effective
+        loudest = std.f32.max(loudest,strength)
+        // Do not turn a sound into a visual confirmation.
+        w.actors[j].noise = p
+        w.actors[j].investigate = 2.8+3.2*strength
+        w.actors[j].suspicion = std.f32.max(a.suspicion,std.f32.min(0.86,a.suspicion+0.065+strength*0.19))
+        w.field.mind[j].detour = 0.0
+    }
+    if loudest > 0.0 {
+        if w.field.heard <= 0.0 { emit(mut w,HEARD,p,0,radius) }
+        w.field.heard = 1.6
+        if w.mission == 7 { resolve_order(mut w,false) }
+    }
+}
+
+/// A loud, nearby failure bypasses the remote upload timer. Walls block
+/// this direct interlock and jamming prevents it from leaving the pair.
+priv fn nearby(w: World, x: Point, other: Actor) -> bool {
+    let ear = eye_of(other)
+    length(minus(ear,x)) < CONTACT_RADIUS.to_f32() && line(w,x,ear)
+}
+
+/// Unexpected wreckage can be discovered on a later pass. One body
+/// generates at most one report. No checks for a wall-hidden distant unit.
+priv fn inspect_wrecks(mut w: World) {
+    if w.field.report_age > 0.0 || !online(w) || w.tactics.sweep > 0.0 || w.alarm > 0.0 || w.tactics.transmitter != 0 { return }
+    w.field.report_age = 0.43
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp > 0.0 || !enemy(a.kind) || a.down < 1.5 || a.down > 30.0 ||
+            w.field.mind[i].reported != 0 { continue }
+        let p = plus(a.pos,point(0.0,0.50-a.drop,0.0))
+        for j in 0..w.actor_count.to_u64() {
+            let b = w.actors[j]
+            if b.hp <= 0.0 || !enemy(b.kind) || gap(p,b.pos) > 16.0 { continue }
+            if can_observe(w,b,p) {
+                w.field.mind[i].reported = 1
+                begin_uplink(mut w,j.to_u32()+1,p)
+                return
+            }
+        }
+    }
+}
+
+/// Ground teams use separate approaches to one sighting. Preserve the
+/// actual location as noise, so they look there even after a detour.
+priv fn flank(w: World, a: Actor, index: u64) -> Point {
+    let p = a.noise
+    let d = gap(p,a.pos)
+    if w.tactics.linked == 0 || (w.alarm <= 0.0 && w.tactics.sweep <= 0.0) ||
+        d < 13.0 || a.kind == DIRECTOR || a.suspicion >= 0.95 { return p }
+    let side = if index%3 == 0 { 0.0f32 } else if index%3 == 1 { 1.0f32 } else { -1.0f32 }
+    let shift = side*std.f32.min(12.0,d*0.42)/d
+    let step = surface(w,p.x+(a.pos.z-p.z)*shift,p.z-(a.pos.x-p.x)*shift)
+    if blocked(w,step,0.52) { p } else { step }
+}
+
+priv fn pursuit(mut w: World, index: u64, dt: f32) {
+    let a = w.actors[index]
+    let memory = w.field.mind[index]
+    if memory.detour > 0.0 {
+        memory.detour = cool(memory.detour,dt)
+        if gap(a.pos,memory.turn) < 0.48 { memory.detour = 0.0 }
+    }
+    // Throttle route requests across the squad. Only an obstructed
+    // investigation can ask for a path. Clear routes need no search.
+    if memory.detour <= 0.0 && w.field.search_delay <= 0.0 && a.investigate > 0.0 &&
+        walker(a.kind) && a.kind != SENTRY && gap(a.pos,a.noise)>3.2 {
+        let dest = flank(w,a,index)
+        if !corridor(w,a.pos,dest,0.37) {
+            w.field.search_delay = 0.095
+            let route = Route {}
+            if plan_route(w,a.pos,dest,0,mut route) && route.count > 0 {
+                memory.turn = route.turns[(route.count-1).to_u64()]
+                memory.detour = 1.6
+            }
+        }
+    }
+    w.field.mind[index] = memory
+}
+
+priv fn verify_drone(mut w: World, i: u64) {
+    if w.mission != 10 || w.actors[i].kind != DRONE || w.field.mind[i].scan > 0.0 { return }
+    w.field.mind[i].scan = 1.0
+    w.field.verified += 1
+    let count = w.field.verified
+    let pos = w.actors[i].pos
+    emit(mut w,IDENTIFIED,pos,count,0.0)
+}
+
+priv fn shielded(w: World, kind: u32) -> bool {
+    if w.mission == 10 && kind == DRONE { return w.field.verified < 2 }
+    if w.mission == 11 && kind == DIRECTOR { return w.tactics.nodes > 0 }
+    false
+}
+
+priv fn field_tick(mut w: World, dt: f32) {
+    w.field.search_delay = cool(w.field.search_delay,dt)
+    w.field.report_age = cool(w.field.report_age,dt)
+    w.field.heard = cool(w.field.heard,dt)
+    w.field.quiet = cool(w.field.quiet,dt)
+    w.field.warning = cool(w.field.warning,dt)
+    if w.field.quiet == 0.0 { w.field.audible = 0.0 }
+    if w.field.pair > 0.0 {
+        w.field.pair = cool(w.field.pair,dt)
+        if w.field.pair <= 0.0 { finish(mut w,SYNC_LOST); return }
+    }
+    if w.mission == 11 && w.done == w.total && w.deadline < 20.0 { resolve_order(mut w,false) }
+    if w.mission > 5 && w.tactics.order == ORDER_PENDING {
+        if w.mission == 6 && w.tactics.reports > 0 { resolve_order(mut w,false) }
+        if (w.mission == 6 || w.mission == 7 || w.mission == 10) && w.spotted_count > 0 { resolve_order(mut w,false) }
+    }
+    inspect_wrecks(mut w)
+}

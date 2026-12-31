@@ -3,12 +3,17 @@
 in vec3 position,normal,color;
 in vec2 extra;
 flat in int surface;
+flat in float heat;
 out vec4 outPixel;
 
 void main(){
     vec3 n=normalize(normal);
     vec3 ray=position-eye;
     float distanceToEye=length(ray);
+    if(heat < -1.5){
+        float open=smoothstep(.57,2.28,distanceToEye);
+        if(open<.01 || (open<1. && grain(floor(gl_FragCoord.xy*.5))+.5>open)) discard;
+    }
     ray/=max(.001,distanceToEye);
     vec3 albedo=color;
     float ao=extra.x;

@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { readLibrary, partition, makeGround } from '../web/view/assets.js';
 import { camera, transform } from '../web/view/math.js';
 import { dialogue } from '../web/host/dialogue.js';
-import { titles, recordings, incidents, music } from '../web/host/story.js';
+import { titleFor, recordings, incidents, music } from '../web/host/story.js';
 import { Profile } from '../web/host/profile.js';
 import { subtitles } from '../tools/captions.mjs';
 import { inventory, generate } from '../tools/cache.mjs';
@@ -17,10 +17,10 @@ const unpack=name=>gunzipSync(data('assets/models/'+name+'.gz'));
 test('Every Bloodshot model has usable bounds, vertices and indexed triangles',()=>{
   const archive=unpack('arctic.ice');
   const models=readLibrary(archive.buffer.slice(archive.byteOffset,archive.byteOffset+archive.length));
-  assert.ok(models.size>=76);
+  assert.ok(models.size>=80);
   let triangles=0;
   for(const name of ['lumo','patrol','sentry','director','warden','sensor','drone','stock0','stock1','stock2','rings','capsule','bolt','hand','ship','sled','vane','cottage','yard','lantern','front_door',
-    'skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','cable_car','spillway']){
+    'juniper','juniper_far','reedbed','reedbed_far','skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','cable_car','spillway']){
     assert.ok(models.has(name),name);
   }
   for(const [name,m] of models){
@@ -35,7 +35,7 @@ test('Every Bloodshot model has usable bounds, vertices and indexed triangles',(
   partition(relief,480,64);
   assert.equal(relief.tiles.length,96);
   assert.equal(unpack('fields.rgba').length,512*512*4);
-  assert.throws(()=>readLibrary(new ArrayBuffer(4)),/Modellformat/);
+  assert.throws(()=>readLibrary(new ArrayBuffer(4)),/model format/);
 });
 
 test('Ground tiles conserve every triangle and match the collision heights',()=>{
@@ -64,29 +64,38 @@ test('Projected markers and the WebGL perspective agree at both aspect ratios',(
   }
 });
 
-test('Radio catalogue covers the entire German script and score',()=>{
+test('Radio catalogue covers the English web script, German captions and score',()=>{
   const found=new Set(incidents);
   const p=new Profile({getItem:()=>null});
-  for(let m=0;m<6;m++){
+  for(let m=0;m<music.length;m++){
     for(const cue of recordings(m,p))found.add(cue.id);
     assert.ok(data('assets/audio/'+music[m]+'.mp3').length>100000);
     assert.ok(data('assets/scenes/'+m+'.webp').length>1000);
   }
   assert.deepEqual(found,new Set(Object.keys(dialogue)));
-  let speech=0;
+  const counts={voice:0,data:0,signal:0};
+  const voices=new Set();
   for(const [id,cue] of Object.entries(dialogue)){
-    assert.ok(titles[id]&&cue.lines.length);
+    assert.ok(titleFor(id)&&cue.lines.length);
     assert.ok(data('assets/audio/radio/'+id+'.mp3').length>4000);
     let last=0;
     for(const line of cue.lines){
       assert.ok(line.at>=last&&line.end>line.at&&line.end<=cue.duration+.001,id);
-      assert.ok(['Mara','Jonas','Signal'].includes(line.role));
-      if(line.role!=='Signal')speech++;
+      assert.ok(['Laura','Enzo Cage','Signal'].includes(line.role));
+      assert.ok(Object.hasOwn(counts,line.mode));
+      counts[line.mode]++;
+      if(line.mode==='voice')voices.add(line.role);
+      if(line.mode==='data')assert.equal(line.role,'Laura');
+      if(line.mode==='signal')assert.equal(line.role,'Signal');
+      assert.ok(line.de.length>3&&line.speech.length>3&&line.de!==line.speech);
+      assert.doesNotMatch(line.speech,/[ÄäÖöÜüß]/);
       last=line.end;
     }
     assert.ok(subtitles(cue.lines).includes('-->'));
   }
-  assert.equal(speech,62);
+  assert.deepEqual(counts,{voice:38,data:55,signal:3});
+  assert.deepEqual(voices,new Set(['Laura','Enzo Cage']));
+  assert.deepEqual(fs.readdirSync(new URL('assets/audio/radio/',web)).sort(),Object.keys(dialogue).map(n=>n+'.mp3').sort());
 });
 
 test('Offline manifest exactly matches the current static build',()=>{
@@ -95,7 +104,7 @@ test('Offline manifest exactly matches the current static build',()=>{
   assert.ok(bundle.files.every(f=>!f.includes('..')&&!f.startsWith('/')));
   assert.ok(data('sw.js').toString()===generate(bundle),'Run npm run cache to refresh sw.js');
 });
-test('The village lanterns follow two short tones, one long and the door',async()=>{
+test('The safe house lamps follow two short tones, one long and the door',async()=>{
   const {Homecoming,lightCode}=await import('../web/view/village.js');
   const start=dialogue.homecoming.lines.at(-1).at;
   const stage=new Homecoming({},1,false);
@@ -131,6 +140,7 @@ test('Portable export includes every runtime model, shader, voice and score',asy
   const notices=part('id="ng-licenses" type="application/json">');
   const {imports}=part('<script type="importmap">');
   const bundle=inventory();
+  assert.ok(assets['assets/laura.webp']);
   for(const name of bundle.files){
     if(/^(?:assets\/(?:audio|models|scenes)\/|view\/glsl\/|engine\.wasm)/.test(name)){
       assert.ok(assets[name],name);

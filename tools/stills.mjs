@@ -26,7 +26,8 @@ try {
     const {camera}=await import(host+'view/math.js');
     globalThis.preview={sim,r,camera};
   },{host,width,height});
-  const scenes=briefs?['1','2','3','4','5','0']:village?process.argv.slice(3):process.argv.slice(2);
+  const newMaps=process.argv.slice(3).filter(v=>/^([0-9]|10|11)$/.test(v));
+  const scenes=briefs?(newMaps.length?newMaps:['1','2','3','4','5','0','6','7','8','9','10','11']):village?process.argv.slice(3):process.argv.slice(2);
   if(!scenes.length)scenes.push('1','1:0','2','3','4','5','0');
   for(const s of scenes) {
     const start=Date.now();
@@ -77,6 +78,8 @@ try {
         const [eye,yaw,pitch,tan]=[
           [[-34,16,19],.51,-.14,.28], [[-22,17,14],.40,-.095,.257], [[21,17,8],-.38,-.108,.248],
           [[31,23,1],-.49,-.13,.328], [[-37,17,11],.66,-.08,.295], [[-35,25,-2],.59,-.163,.321],
+          [[-34,16,13],.63,-.16,.283], [[33,14,3],-.55,-.14,.32], [[-32,19,17],.5,-.14,.27],
+          [[-61,23,-2],.93,-.169,.31], [[27,20,7],-.48,-.193,.292], [[-33,24,10],.61,-.156,.309],
         ][mission];
         r.view=()=>globalThis.preview.camera(eye,yaw,pitch,tan,r.aspect);
       }

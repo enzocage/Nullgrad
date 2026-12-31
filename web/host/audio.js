@@ -1,3 +1,4 @@
+import { t as tr } from './language.js';
 import { media } from './media.js';
 import { K } from './layout.js';
 import { clamp } from '../view/math.js';
@@ -55,9 +56,9 @@ export class Mixer {
     let request=this.pending.get(name);
     if(!request){
       request=media('assets/audio/'+name+'.mp3')
-        .then(file=>{if(!file.ok)throw Error('Aufnahme fehlt · '+name);return file.arrayBuffer();})
+        .then(file=>{if(!file.ok)throw Error(tr("Missing recording · ","Aufnahme fehlt · ")+name);return file.arrayBuffer();})
         .then(bytes=>this.ctx.decodeAudioData(bytes))
-        .catch(err=>{console.warn('Ton konnte nicht geladen werden',name,err.message);})
+        .catch(err=>{console.warn(tr("Failed to load audio","Ton konnte nicht geladen werden"),name,err.message);})
         .finally(()=>this.pending.delete(name));
       this.pending.set(name,request);
     }
@@ -93,7 +94,7 @@ export class Mixer {
       this.radio.restore(m,resume.calls);
     }else this.radio.begin(m);
     this.pulse=0;
-    if(m===5&&this.options.music)this.prefetch('music/deadline');
+    if((m===5||m===11)&&this.options.music)this.prefetch('music/deadline');
     this.atmosphere(m);
     this.selectScore();
     this.update();
@@ -285,7 +286,7 @@ export class Mixer {
       }
     }
     if(w.deadline>0)this.countdown=90-w.deadline;
-    const rush=w.departure>0&&w.departure<=27;
+    const rush=w.departure>0&&w.departure<=27||w.field.pair>0||w.tactics.sweep>0;
     if(rush!==this.unmooring){this.unmooring=rush;this.selectScore();}
     const rotor=this.layers.rotor;
     let hum=0,stereo=0;
@@ -319,8 +320,10 @@ export class Mixer {
   event(e,w) {
     if(e.kind===K.RADIO||e.kind===K.END)this.radio.event(e,w);
     if(e.kind===K.RADIO){
-      if(e.arg===K.CALL_EXIT&&w.mission===5){
+      if(e.arg===K.CALL_EXIT&&w.deadline>0){
+        this.countdown=90-w.deadline;
         this.urgent=true;this.selectScore();
+        if(w.mission!==5)return;
         if(this.options.music)this.prefetch('music/homecoming');
         if(this.options.speech)this.prefetch('radio/homecoming');
       }
@@ -389,7 +392,7 @@ export class Mixer {
       case K.CONTACT_START:if(k===K.GUIDE_BOT)this.cue(18,.47,.88);else this.cue(0,.35);break;
       case K.UNMOOR:this.cue(8,.46,.58,-.16,.54);break;
       case K.SYSTEM_ON:
-        if(k===5){
+        if(k===5||k===11){
           this.play('surge',.42,.78,0,0,2.3,.28);
           this.cue(2,.29,.88,-.35,.96);
           this.cue(2,.29,1.08,.35,1.4);
@@ -397,6 +400,17 @@ export class Mixer {
           this.play('servo',.47,.65,0,1.76,1.35,.3);
         } else if(k===2)this.cue(1,.45,.82,.16,.51);
         break;
+      case K.HEARD:this.cue(8,.32,1.66,pan);break;
+      case K.TOWER_LOCK:this.cue(8,.5,1.24,pan);break;
+      case K.PROTECTED:this.cue(3,.51,.73,pan);break;
+      case K.VAULT:this.cue(8,.43,1.12,pan,.17);break;
+      case K.IDENTIFIED:this.cue(2,.44,k===2?1.31:.96,pan,.16);break;
+      case K.UPLINK:this.cue(8,.37,1.42,pan);this.cue(8,.34,1.46,pan,.27);break;
+      case K.SWEEP:this.cue(8,.61,.72);break;
+      case K.JAMMED:this.play('arc',.34,.78,0,.92,.72);this.cue(2,.52,.78,0,.12);break;
+      case K.LOW_POWER:this.cue(3,.52,.58);break;
+      case K.ISOLATED:this.cue(2,.51,.73,0,.2);break;
+      case K.INTERRUPT:this.cue(2,.48,1.11);break;
       case K.SPOTTED:this.cue(8,.72);break;
       case K.CLEAR:this.cue(2,.46,.74);break;
       case K.MARKED:this.cue(2,.33,1.18);break;

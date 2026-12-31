@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {dialogue} from '../web/host/dialogue.js';
-import {titles,openings,approach,memories,returns,incidents,music} from '../web/host/story.js';
+import {titleFor,openings,approach,memories,returns,incidents,music} from '../web/host/story.js';
 import {chapters,pad} from '../web/ui/content.js';
 import {subtitles} from './captions.mjs';
 import {out,studio,ff,effects} from './post.mjs';
@@ -42,7 +42,7 @@ try {
     lines.push('','',segment.title.toUpperCase(),'─'.repeat(segment.title.length),'');
     for(const id of segment.names){
       const data=dialogue[id];
-      const label=title(index.length+1,titles[id]);
+      const label=title(index.length+1,titleFor(id));
       const name='Funk/'+label;
       const mp3=name+'.mp3';
       index.push(mp3);

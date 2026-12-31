@@ -99,7 +99,7 @@ try{
     return stats;
   },files.filter(f=>f.endsWith('.mp3')));
   console.log('Audio decoded',result);
-  assert.equal(result.voices,30);
+  assert.equal(result.voices,56);
   if(!process.argv.includes('quick')){
     await click('settings');
     await page.locator('.stored').waitFor();

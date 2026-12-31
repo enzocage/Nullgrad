@@ -1,26 +1,66 @@
+import { t } from './language.js';
 import { K } from './layout.js';
 import { dialogue } from './dialogue.js';
 
-export const openings=['check','kaldvik','harbor','array','night','power'];
-export const music=['theme','music/kaldvik','music/harbor','music/array','music/night','music/power'];
-export const returns=['coffee','ridge','harborcode','coordinates','key','gates'];
-export const approach=[null,null,null,'light','rescue','restart'];
-export const memories=[null,'lanterns','sketch','blueprint','film','shift'];
+const reserve=['pair','quiet','vault','tower','orbit','last'];
+export const openings=['check','kaldvik','harbor','array','night','power',...reserve];
+export const music=['theme','music/kaldvik','music/harbor','music/array','music/night','music/power',
+  ...reserve.map((_,i)=>i<3?'music/current':'music/horizon')];
+export const returns=['coffee','ridge','harborcode','coordinates','key','gates',...reserve.map(id=>id+'out')];
+export const approach=[null,null,null,'light','rescue','restart',...reserve.map(id=>id+'key')];
+export const memories=[null,'lanterns','sketch','blueprint','film','shift',...reserve.map(id=>id+'box')];
 const signals={
   [K.CALL_NEAR]:'contact',[K.CALL_TIMER]:'countdown',[K.CALL_HURT]:'hurt',
   [K.CALL_LEAD]:'lead',[K.CALL_DANGER]:'danger',[K.CALL_SAFE]:'safe'
 };
-export const endings={ [K.LINK_LOST]:'broken',[K.DEAD]:'lost',[K.EXPIRED]:'closed' };
-export const titles={
-  check:'Funkprobe',lead:'Vorhalt',coffee:'Der Wetteinsatz',
-  kaldvik:'Morgenrot',ridge:'Am Osthang',harbor:'Die letzten Akkus',harborcode:'Ein fremdes Signal',
-  array:'Zwei kurze, ein langer',light:'Die Laterne',coordinates:'Koordinaten',
-  night:'Erster Winter',rescue:'Unter den Türmen',key:'Der Startcode',
-  power:'Das Küchenlicht',restart:'Neustart',gates:'Die Schleusen',homecoming:'Unser Fenster',
-  lanterns:'Die Papierlaternen',sketch:'Die Zeichnung',blueprint:'Der Bauplan',film:'Die Aufnahme',shift:'Nachtschicht',
-  danger:'Entdeckt',safe:'Entwarnung',hurt:'Ich bleib bei dir',contact:'Bleib auf dem Kanal',
-  countdown:'Dreißig Sekunden',closed:'Zu spät',broken:'Kein Signal',lost:'Bitte melde dich'
+export const endings={ [K.LINK_LOST]:'broken',[K.DEAD]:'lost',[K.EXPIRED]:'closed',[K.DEPARTED]:'departed',[K.SYNC_LOST]:'reset' };
+const labels={
+  pair:['Reserve link','Reservenetz'],pairkey:['Two halves','Zwei Hälften'],
+  pairbox:['Incident log','Ereignisprotokoll'],pairout:['Listening station','Horchstation'],
+  quiet:['Listening grid','Horchfeld'],quietkey:['First recording','Erste Aufnahme'],
+  quietbox:['Tracks','Spuren'],quietout:['Archive located','Archiv geortet'],
+  vault:['Twelve seconds','Zwölf Sekunden'],vaultkey:['Reset stopped','Reset gestoppt'],
+  vaultbox:['Launch records','Startdaten'],vaultout:['Flight plan','Flugplan'],
+  tower:['The glint','Lichtreflex'],towerkey:['One left','Letzte Wache'],
+  towerbox:['Tracking log','Ortungsdaten'],towerout:['Northeast pass','Nordostpass'],
+  orbit:['Dual shield','Doppelschild'],orbitkey:['Clear skies','Luftraum frei'],
+  orbitbox:['Reactivation','Reaktivierung'],orbitout:['Backup signal','Reservesignal'],
+  last:['Protected core','Geschützter Kern'],lastkey:['Spillway','Stauwehr'],
+  lastbox:['Receiver only','Nur Empfang'],lastout:['All sectors clear','Sektoren frei'],
+  reset:['Archive reset','Archiv gelöscht'],
+  check:["Radio check","Funkprobe"],
+  lead:["Moving plates","Vorhalt"],
+  coffee:["Range clear","Freigabe"],
+  kaldvik:["04:17 UTC","04:17 UTC"],
+  ridge:["Open channel","Offener Kanal"],
+  harbor:["Backup clock","Ersatzuhr"],
+  harborcode:["The intercept","Abgefangen"],
+  array:["Double pulse","Doppelimpuls"],
+  light:["Signal clear","Empfang frei"],
+  coordinates:["Factory override","Werkscode"],
+  night:["Turquoise lights","Türkise Lichter"],
+  rescue:["Link up","Verbindung"],
+  key:["Clock location","Standort der Uhr"],
+  power:["The last order","Der letzte Befehl"],
+  restart:["Transmit","Übertragung"],
+  gates:["East pass","Ostpass"],
+  homecoming:["Going dark","Funkstille"],
+  lanterns:["One second","Eine Sekunde"],
+  sketch:["Cargo manifest","Frachtliste"],
+  blueprint:["Service log","Wartungslog"],
+  film:["Flight path","Flugroute"],
+  shift:["Signal delay","Signallaufzeit"],
+  danger:["Target lock","Ziel erfasst"],
+  safe:["Contact lost","Kontakt verloren"],
+  hurt:["Critical hit","Kritischer Treffer"],
+  contact:["Position check","Standortmeldung"],
+  countdown:["Thirty seconds","Dreißig Sekunden"],
+  closed:["Gates sealed","Abgeriegelt"],
+  broken:["Override lost","Code verloren"],
+  lost:["Agent down","Agent gefallen"],
+  departed:["Out of range","Außer Reichweite"],
 };
+export const titleFor=id=>t(...labels[id]);
 
 export function sceneFor(m,signal){
   if(signal===K.CALL_INTEL)return memories[m];
@@ -33,7 +73,7 @@ export function sceneFor(m,signal){
 // unlock their own recordings even when the journey home went wrong.
 export function recordings(m,profile){
   const won=profile.best[m].wins;
-  const scene=(id,available=false)=>id&&{id,available:!!(available||profile.heard.has(id)),title:titles[id]};
+  const scene=(id,available=false)=>id&&{id,available:!!(available||profile.heard.has(id)),title:titleFor(id)};
   return [
     scene(openings[m],true),
     scene(approach[m],won),
@@ -43,7 +83,7 @@ export function recordings(m,profile){
     m===0&&scene('lead',won),
   ].filter(Boolean);
 }
-export const incidents=['danger','safe','hurt','contact','countdown','closed','broken','lost'];
+export const incidents=['danger','safe','hurt','contact','countdown','closed','broken','lost','departed','reset'];
 const urgent=new Set(['countdown','hurt','danger']);
 const fleeting=new Set([...urgent,'lead','safe','contact']);
 
@@ -72,19 +112,21 @@ export class Radio {
   }
   interrupted(){
     const calls=this.current?[{...this.current,start:this.position()},...this.queue]:this.queue;
-    return calls.map(({id,start,until,personal})=>({id,start,until,personal}));
+    return calls.map(({id,start,until})=>({id,start,until,edition:2}));
   }
   restore(m,calls){
     this.clear();this.mission=m;
     if(!Array.isArray(calls))return;
     for(const cue of calls.slice(0,20)){
       if(!cue||typeof cue.id!=='string'||!Object.hasOwn(dialogue,cue.id))continue;
-      const {id,start}=cue,seq=dialogue[id];
-      if(!Number.isFinite(start)||start<0||start>=seq.duration)continue;
-      const item={id,start,personal:cue.personal===true};
-      if(id===openings[m]&&Number.isFinite(cue.until)&&cue.until>start&&cue.until<=seq.duration){
+      const {id}=cue,seq=dialogue[id];
+      if(!Number.isFinite(cue.start)||cue.start<0)continue;
+      // Old recordings have different lengths and line boundaries.
+      const start=cue.edition===2?cue.start:0;
+      if(start>=seq.duration)continue;
+      const item={id,start};
+      if(cue.edition===2&&cue.until>start&&seq.lines.some(l=>l.end===cue.until)){
         item.until=cue.until;
-        if(m===1)item.shortLine={...seq.lines[2],speech:'Die Heizung ist aus.'};
       }
       this.queue.push(item);
     }
@@ -101,43 +143,28 @@ export class Radio {
     this.current=this.queue.shift();
     this.play();
   }
-  // A fast player can finish a task during the briefing. Cut only in
-  // recorded gaps so the personal part of the call still makes sense.
+  // Finishing an objective can overtake a briefing. Finish the current
+  // sentence, then move to the new order. Never replay a stale objective.
   transition(m,id){
-    const cur=this.current;
-    const start=openings[m],exit=returns[m],memory=memories[m];
-    if(id===exit){
-      // Never send the player back to a console after using it.
-      this.queue=this.queue.filter(c=>c.id===memory||c.id===start&&c.personal);
-    }
+    const cur=this.current,exit=id===returns[m],intel=memories[m];
+    this.queue=this.queue.filter(c=>c.id!==openings[m]&&(!exit||c.id!==approach[m]));
     if(!cur)return;
     const now=this.position();
     const lines=dialogue[cur.id].lines;
     const row=lines.find(l=>l.end>now);
-    if(id==='gates'){
-      // The race has already started. Do not bury it under a memory.
-      this.queue=this.queue.filter(c=>c.id===memory);
-      if(cur.id===memory&&row)this.queue.unshift({id:memory,start:row.at});
+    if(id==='gates'||id==='lastout'){
+      // The extraction clock has already started.
+      this.queue=this.queue.filter(c=>c.id===intel);
+      if(cur.id===intel&&row)this.queue.unshift({id:intel,start:row.at});
       this.stop();this.current=null;this.onCaption(null);
       this.queue.unshift({id,start:0});this.next();
       return;
     }
-    if(cur.id!==start||cur.personal||cur.until)return;
-    const tail=n=>({id:start,start:lines[n].at,personal:true});
-    if(id==='ridge'&&now<12.15){
-      // "Die Heizung ist aus." is followed by 380 ms of room tone.
-      cur.until=12.19;
-      cur.shortLine={...lines[2],speech:'Die Heizung ist aus.'};
-      this.queue.unshift(tail(3));
-    }
-    if(id==='harborcode'&&now<lines[0].end){
-      cur.until=lines[0].end;
-      this.queue.unshift(tail(3));
-    }
-    if(id==='rescue'&&now<lines[0].end){
-      cur.until=lines[0].end;
-      this.queue.unshift({id,start:0},tail(2));
-    }
+    if(cur.id!==openings[m]&&cur.id!==approach[m])return;
+    if(!row||row.at>now){this.advance();return;}
+    // Preserve the cause of the worldwide takeover even on a fast run.
+    const last=cur.id==='kaldvik'&&now<lines[2].end?lines[2]:row;
+    cur.until=Math.min(cur.until??Infinity,last.end);
     this.trim();
   }
   trim(){
@@ -155,7 +182,7 @@ export class Radio {
         this.clear();this.result=true;
         this.enqueue(e.arg===K.WON?(m?'homecoming':'coffee'):endings[e.arg]);
       }else{
-        const keep=c=>c.id===memories[m]||c.id===returns[m]||c.personal;
+        const keep=c=>c.id===memories[m]||c.id===returns[m];
         this.queue=this.queue.filter(keep);
         if(this.current&&!keep(this.current))this.advance();
       }
@@ -168,15 +195,18 @@ export class Radio {
     if(fleeting.has(id)&&!urgent.has(id)&&this.current)return;
     if(id===approach[m]&&w.done===w.total)return;
     if(!m&&id===returns[m])return;
-    if(id===returns[m]||id===approach[m])this.transition(m,id);
+    if(id===returns[m]||id===approach[m]){
+      this.transition(m,id);
+      if(this.current?.id===id)return;
+    }
     if(urgent.has(id)&&this.current){
       if(id===this.current.id||id==='danger'&&this.current.id==='hurt')return;
       if(this.current.id===returns[m]&&id!=='hurt')return;
-      // Retain a discovered personal exchange to finish after the danger.
-      if(this.current.id===memories[m]||this.current.id===openings[m]||this.current.personal) {
+      // Retain discovered intelligence to finish after the danger.
+      if(this.current.id===memories[m]||this.current.id===openings[m]) {
         const pos=this.position();
         const lines=dialogue[this.current.id].lines;
-        const line=lines.find(l=>l.end>=pos);
+        const line=lines.find(l=>l.end>=pos&&l.at<(this.current.until??Infinity));
         if(line)this.queue.unshift({...this.current,start:line.at});
       }
       this.stop();this.current=null;this.onCaption(null);
@@ -237,9 +267,8 @@ export class Radio {
       this.advance();
       return;
     }
-    const line=seq.lines.find(l=>t>=l.at&&t<l.end+.08);
-    const caption=line&&line.at===cur.shortLine?.at?cur.shortLine:line;
-    this.onCaption(caption||null,cur.id,t);
+    const line=seq.lines.find(l=>t>=l.at&&t<l.end);
+    this.onCaption(line||null,cur.id,t);
     this.timer=setTimeout(()=>this.tick(),50);
   }
   stop(){

@@ -1,12 +1,13 @@
+import { t as tr } from '../host/language.js';
 import { media } from '../host/media.js';
 import { clamp } from './math.js';
 
 async function binary(name) {
   const response = await media('assets/models/'+name+'.gz');
-  if (!response.ok) throw Error('Modellbibliothek fehlt');
+  if (!response.ok) throw Error(tr("Missing model library","Modellbibliothek fehlt"));
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes[0] !== 31 || bytes[1] !== 139) return bytes.buffer; // HTTP content decoding
-  if (!globalThis.DecompressionStream) throw Error('Bitte nutze einen aktuellen Browser mit Gzip-Unterstützung.');
+  if (!globalThis.DecompressionStream) throw Error(tr("Use a current browser with gzip support.","Bitte nutze einen aktuellen Browser mit Gzip-Unterstützung."));
   const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).arrayBuffer();
 }
@@ -14,7 +15,7 @@ async function binary(name) {
 export function readLibrary(buffer) {
   const stream=new DataView(buffer);
   const decode = new TextDecoder('ascii');
-  if (decode.decode(new Uint8Array(buffer,0,4)) !== 'ICE1') throw Error('Unbekanntes Modellformat');
+  if (decode.decode(new Uint8Array(buffer,0,4)) !== 'ICE1') throw Error(tr("Unknown model format","Unbekanntes Modellformat"));
   const models=new Map();
   let at=4;
   while (at<buffer.byteLength) {
@@ -27,16 +28,16 @@ export function readLibrary(buffer) {
     at+=vertices*16;
     const indices=new Uint16Array(buffer,at,count);
     at+=count*2+(count%2)*2;
-    if (!name || models.has(name) || !vertices || count%3) throw Error('Ungültiger Eintrag in der Modellbibliothek');
+    if (!name || models.has(name) || !vertices || count%3) throw Error(tr("Invalid model library entry","Ungültiger Eintrag in der Modellbibliothek"));
     models.set(name,{name,data,indices,origin,size});
   }
-  if(at!==buffer.byteLength) throw Error('Ungültige Modellgröße');
+  if(at!==buffer.byteLength) throw Error(tr("Invalid model size","Ungültige Modellgröße"));
   return models;
 }
 
 export async function fetchAssets() {
   const [meshes,texture] = await Promise.all([binary('arctic.ice'),binary('fields.rgba')]);
-  if (texture.byteLength !== 512*512*4) throw Error('Unvollständige Textur');
+  if (texture.byteLength !== 512*512*4) throw Error(tr("Incomplete texture","Unvollständige Textur"));
   const models=readLibrary(meshes);
   const relief=models.get('mountains');
   partition(relief,480,64);
@@ -100,7 +101,7 @@ export function partition(model,columns,rows) {
   const w=ring?columns:columns-1, h=rows-1;
   const dx=ring?15:w/8, dz=ring?21:h/8;
   const src=model.indices;
-  if(src.length!==6*w*h || w%dx || h%dz) throw Error('Unerwartetes Geländeraster');
+  if(src.length!==6*w*h || w%dx || h%dz) throw Error(tr("Unexpected terrain grid","Unerwartetes Geländeraster"));
   const indices=new Uint16Array(src.length);
   const verts=new Uint16Array(model.data.buffer,model.data.byteOffset,model.data.byteLength/2);
   const tiles=[];

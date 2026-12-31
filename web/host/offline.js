@@ -1,3 +1,4 @@
+import { t as tr } from './language.js';
 import { packed } from './media.js';
 
 // A player can download the whole campaign from Settings. Browsing the
@@ -26,7 +27,7 @@ export class Offline {
         this.ready=true;
         const notify=()=>{
           if((reg.waiting||reg.installing)?.state==='installed'){
-            this.message='Update gespeichert. Schließe alle Tabs mit Nullgrad, um die neue Version zu starten.';
+            this.message=()=>tr("Update saved. Close all Nullgrad tabs to launch the new version.","Update gespeichert. Schließe alle Tabs mit Nullgrad, um die neue Version zu starten.");
           }
           this.refresh();
         };
@@ -43,14 +44,14 @@ export class Offline {
     const label=button.querySelector('span');
     button.disabled=!this.supported||this.busy||this.ready;
     button.classList.toggle('stored',this.ready);
-    label.textContent=this.ready?'Offline spielbar':this.busy?'Wird geladen · '+this.percent+' %':'Offline speichern';
-    document.querySelector('#local-help').textContent=this.message||(
-      packed?'Diese Datei enthält das ganze Spiel mit allen Stimmen und Musikstücken.':
-      this.bundled?'Die App enthält bereits alle Spiel- und Tondateien.':
-      !this.supported?'Offline-Speichern benötigt HTTPS oder localhost und Browserzugriff auf Speicher.':
-      this.ready?'Alle Einsätze, Modelle, Stimmen und Musik sind auf diesem Gerät gespeichert.':
-      this.busy?'Lass dieses Fenster bis zum Ende des Downloads geöffnet.':
-      'Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 16 MB).');
+    label.textContent=this.ready?tr("Available offline","Offline spielbar"):this.busy?tr("Downloading · ","Wird geladen · ")+this.percent+' %':tr("Save offline","Offline speichern");
+    document.querySelector('#local-help').textContent=this.message?this.message():(
+      packed?tr("This file includes the full game, voices and music.","Diese Datei enthält das ganze Spiel mit allen Stimmen und Musikstücken."):
+      this.bundled?tr("The app already includes all game and audio files.","Die App enthält bereits alle Spiel- und Tondateien."):
+      !this.supported?tr("Saving offline requires HTTPS or localhost and access to browser storage.","Offline-Speichern benötigt HTTPS oder localhost und Browserzugriff auf Speicher."):
+      this.ready?tr("All missions, models, voices and music are saved on this device.","Alle Einsätze, Modelle, Stimmen und Musik sind auf diesem Gerät gespeichert."):
+      this.busy?tr("Keep this window open until the download finishes.","Lass dieses Fenster bis zum Ende des Downloads geöffnet."):
+      tr("Download the full game with audio to this device (about 16 MB).","Lädt das ganze Spiel mit Ton auf dieses Gerät (ca. 16 MB)."));
   }
   async install(){
     if(!this.supported||this.busy||this.ready)return;
@@ -71,10 +72,10 @@ export class Offline {
         check();
       });
       this.ready=true;
-      this.notify('Download fertig · Offline spielbar');
+      this.notify(tr("Download complete · Available offline","Download fertig · Offline spielbar"));
     }catch{
-      this.message='Download unterbrochen. Prüfe Verbindung und freien Speicher und versuche es erneut.';
-      this.notify('Download unterbrochen');
+      this.message=()=>tr("Download interrupted. Check your connection and free space, then try again.","Download unterbrochen. Prüfe Verbindung und freien Speicher und versuche es erneut.");
+      this.notify(tr("Download interrupted","Download unterbrochen"));
     }finally{
       this.busy=false;this.refresh();
     }

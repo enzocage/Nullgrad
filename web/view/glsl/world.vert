@@ -64,6 +64,11 @@ void main(){
         color=vec3(.09,.96,.72);
     }
     if(surface==8) p.x+=sin(time*1.35+p.z*0.39+p.x*0.26)*min(0.067,local.y*0.006)*auxiliary.y;
+    if(model[2].w==3.){
+        // Near-camera sprays part around a crawling operator.
+        heat=-2.;
+        p.x+=.052*max(0.,local.y)*sin(time*2.15+p.x*.72+p.z*.37);
+    }
     if(model[2].w==1.) p.z+=local.x*0.12*sin(time*4.2+local.x*3.1);
     position=p.xyz;
     gl_Position=clip*vec4(position,1.);

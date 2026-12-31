@@ -1,118 +1,213 @@
-// Source edit list. The game uses the finished MP3 files and their cue sheet.
-// Each take is split before equalisation to preserve a consistent radio level.
-export const reels={
-  maraa:[
-    ['00',0.6,3.9,'Funkprobe. Hörst du mich, Jonas?'],
-    ['02',5.24,10.74,'Erwischt. Fünf Scheiben. Die letzten zwei bewegen sich.'],
-    ['04',12.08,15.68,'Geschafft. Ich setz schon mal Wasser auf.'],
-    ['10',17.02,24.42,'Jonas? Da bist du ja. Seit dem Sonnensturm spielen die Roboter auf der Insel verrückt.'],
-    ['12',25.76,33.36,'Die Heizung ist aus. Schalte den orangefarbenen Leitroboter ab. Und das Relais an der Schüssel.'],
-    ['14',34.7,38.6,'Ich will, dass du auch zurückkommst.'],
-    ['15',39.94,44.14,'Der Kanal ist frei. Am Osthang wartet dein Schlitten.'],
-    ['20',45.48,52.28,'Das Frachtschiff fährt ohne Besatzung. Es hat die letzten Akkus fürs Dorf an Bord.'],
-    ['22',53.62,59.82,'Schalte den Ladebot ab. Dann entlade beide rot markierten Speicher am Kai.'],
-    ['24',61.16,66.76,'Zwei kurze Signale, ein langes. Wie damals an deiner Tür.'],
-    ['26',68.1,73.9,'Das kommt vom Observatorium. Da ruft jemand um Hilfe.'],
-  ],
-  jonasa:[
-    ['01',0.6,5,'Sogar, wie du mit dem Ring auf die Tasse klopfst.'],
-    ['03',6.34,10.54,'Fünf Schüsse. Der Kaffee geht auf dich.'],
-    ['11',11.88,15.78,'Mara, ich bin oben. Was ist mit dem Dorf?'],
-    ['13',17.12,20.12,'Ich bring euch die Wärme zurück.'],
-    ['21',21.46,25.76,'Die Leinen lösen sich. Wie stoppen wir es?'],
-    ['23',27.1,29.2,'Wenn der Funk abreißt …'],
-    ['25',31.34,35.54,'Das Schiff liegt fest. Hörst du das auch?'],
-  ],
-  marab:[
-    ['30',0.6,6.74,'Am Observatorium stört etwas den Empfang. Schalte den Sender und die Drohne ab.'],
-    ['32',8.08,14.04,'Lumo! Unser kleiner Reparaturroboter. Hol seine Nachricht vom Terminal.'],
-    ['34',15.38,18.58,'Irgendwer muss es ja tun.'],
-    ['35',19.92,24.78,'Ich hab die Koordinaten. Lumo sitzt am Pass fest.'],
-    ['41',26.12,32.76,'Zwei Turmroboter haben ihn im Visier. Schalte beide ab. Dann geh zu ihm.'],
-    ['43',34.1,38.9,'Ja. Da haben wir uns zum ersten Mal geküsst.'],
-    ['45',40.24,46.04,'Lumo sendet den Startcode. Jonas, wir können das Kraftwerk neu starten.'],
-    ['50',47.38,54.18,'Der Hauptroboter hält die Anlage gesperrt. Schalte ihn und die beiden Relais ab.'],
-    ['52',55.52,62.22,'Nach dem letzten Ziel hast du neunzig Sekunden, bis die Schleusen schließen.'],
-    ['54',63.56,68.34,'Zum ersten Mal heute wünsch ich mir, ich könnte das.'],
-    ['55',69.68,73.36,'Der Strom ist da! Los, zum Ostpass!'],
-    ['57',74.7,78.2,'Ich stehe schon an der Tür.'],
-    ['90',79.54,83.14,'Jonas, sie sehen dich! Geh in Deckung!'],
-    ['92',84.48,88.44,'Jonas? Bitte melde dich.'],
-  ],
-  jonasb:[
-    ['31',0.6,6.24,'Warte. Zwei kurze, ein langer. Wer kennt unser Zeichen?'],
-    ['33',7.58,11.78,'Du hast ihn wirklich auf mich aufpassen lassen?'],
-    ['40',13.12,18.42,'Ich seh ein türkises Licht. Lumo bewegt sich kaum noch.'],
-    ['42',19.76,23.88,'Er hat noch die Delle vom ersten Winter.'],
-    ['44',25.22,28.82,'Vor deiner Werkstatt. Im Schnee.'],
-    ['51',30.16,34.56,'Danach spiele ich Lumos Code am Terminal ein.'],
-    ['53',35.9,41.07,'Mara. Wenn ich heimkomme, lass das Küchenlicht an.'],
-    ['56',42.41,45.36,'Ich sehe unser Fenster.'],
-    ['58',46.7,50.18,'Zwei kurze. Ein langer.'],
-    ['91',51.52,54.64,'Alles gut. Bin noch da.'],
-  ],
-  marac:[
-    ['61',0.6,4.5,'Die hab ich noch. Oben auf dem Schrank.'],
-    ['62',5.84,11.14,'Das Hafenbuch ist heil. Weißt du noch, was du hinten reingemalt hast?'],
-    ['67',18.38,23.71,'Bitte heb es auf. Ich will sehen, wie du mich damals angesehen hast.'],
-    ['70',30.63,34.86,'Der Weg ist frei. Jetzt zum Terminal unter der Laterne.'],
-    ['72',41.57,45.64,'Die Sperre ist weg. Spiel den Code am Terminal ein.'],
-    ['74',51.7,55.66,'Die Schleusen sind zu. Wir kommen zu spät.'],
-    ['78',69.43,71.75,'Ich bin hier, Jonas.'],
-    ['79',75.88,77.6,'Ziele ein Stück voraus.'],
-  ],
-  marad:[
-    ['65',12.48,17.04,'Ja. Ich hab ihm beigebracht, wie man an Türen klopft.'],
-    ['69',25.05,29.29,'Eigentlich wollte ich nur mit dir allein sein.'],
-    ['71',36.2,40.23,'Beide Türme sind aus. Hol Lumo da raus!'],
-    ['73',46.98,50.36,'Noch dreißig Sekunden. Lauf, Jonas!'],
-    ['75',57,61.55,'Lumo? Oh nein. Ich hab sein Signal verloren.'],
-    ['76',62.89,68.09,'Jonas, deine Anzeige ist rot. Geh in Deckung. Ich bleib bei dir.'],
-  ],
-  jonasc:[
-    ['60',0.6,5.8,'Auf der Blackbox ist ein Foto von uns. Mit den Papierlaternen.'],
-    ['63',7.14,10.99,'Unser Haus. Mit Fenstern bis zum Boden.'],
-    ['64',12.33,17.23,'Ein Bauplan für einen kleinen Roboter. Ist das deine Schrift?'],
-    ['68',24.05,29.24,'Da ist dein Antrag auf Nachtschicht. Du wolltest das Nordlicht sehen.'],
-  ],
-  jonasd:[
-    ['66',2.14,4.74,'Hier ist ein Video vom ersten Schnee.'],
-    ['77',6.08,7.185,'Bleib auf dem Kanal.'],
-  ],
-};
+// English web edition. Vocal edits refer to private dry masters (seconds).
+// Data bursts and Lumo's signal have their own cues. Keep scene IDs stable
+// so earlier saves retain collected intelligence and unlocked recordings.
 export const sequences={
-  check:['00','01','02','03'], coffee:['04'],
-  kaldvik:['10','11','12','13','14'], ridge:['15'],
-  harbor:['20','21','22','23','24'], harborcode:['25','26'],
-  array:['30','31','32','33','34'], coordinates:['35'],
-  night:['40','41','42','43','44'], key:['45'],
-  power:['50','51','52','53','54'], gates:['55'],
-  lanterns:['60','61'], sketch:['62','63'], blueprint:['64','65'], film:['66','67'], shift:['68','69'],
-  light:['70'], rescue:['71'], restart:['72'], countdown:['73'], closed:['74'], broken:['75'],
-  hurt:['76'], contact:['77','78'], lead:['79'],
-  homecoming:['56','57','58'],
-  danger:['90'], safe:['91'], lost:['92']
-};
-
-// Pairs of source times to elide. Leave room for breaths and reaction beats.
-export const cuts={
-  '60':[3.5,4.29], '61':[1.81,2.95], '62':[7.57,8.52], '63':[8.38,8.79],
-  '64':[15.32,15.67], '65':[13.22,14.24], '67':[19.87,20.56], '68':[26.63,27.04],
-  '69':[26.23,26.99], '70':[32.0,32.13], '71':[38.03,38.52], '72':[43,43.18],
-  '73':[48.7,48.98], '74':[53.35,53.96], '75':[57.83,58.17,59.42,59.71],
-  '76':[66.66,66.84], '78':[70.5,70.8],
-  '00':[1.62,2.38], '01':[1.31,1.98,3.12,3.56], '02':[6.06,7.14,8.48,8.75],
-  '03':[7.48,8.20,9.03,9.42], '04':[12.86,13.93],
-  '10':[17.93,18.55,19.86,20.86], '11':[12.51,12.70,13.75,14.4],
-  '12':[27.18,27.47,30.36,30.73,31.43,31.67], '13':[18.26,18.69],
-  '14':[35.47,36.10], '15':[41.46,41.93],
-  '20':[46.64,46.84,48.69,49.19], '22':[55.52,55.94], '21':[22.17,22.43,23.54,24.33],
-  '24':[62.89,63.22,64.49,65.01], '25':[33.08,33.85], '26':[70.56,71.8],
-  '30':[3.99,4.23], '31':[1.33,1.64,4,4.52], '32':[9.02,9.26,11.56,12.04],
-  '33':[9.39,9.86], '35':[21.69,22.11],
-  '40':[15.53,16.23], '41':[28.88,29.24,30.78,31.52],
-  '42':[21.34,22.02], '43':[34.87,35.42], '44':[26.98,27.8], '45':[42.21,42.57],
-  '50':[50.41,50.75,52.07,52.32], '51':[31.01,31.29], '52':[57.26,57.56,59.86,60.23],
-  '53':[36.62,37.05,38.52,39.06], '54':[65.5,65.73], '55':[71,71.24],
-  '56':[43.48,43.72], '58':[48.3,48.99], '91':[52.75,53.42], '92':[85.87,86.79]
+  check:[
+    ["laura2",25.55,28.95,"Range is live, Cage. Five plates. Last two are moving.","Schießstand frei, Cage. Fünf Scheiben. Die letzten zwei bewegen sich."],
+    ["cage2",11.9,14.4,"Copy. Five rounds in the mag.","Verstanden. Fünf Schuss im Magazin."],
+  ],
+  lead:[
+    ["data",2.7,"Aim just ahead of moving plates.","Bei bewegten Scheiben leicht vorhalten."],
+  ],
+  coffee:[
+    ["data",3,"Five hits confirmed. Cleared for deployment.","Fünf Treffer bestätigt. Einsatzfreigabe erteilt."],
+  ],
+  kaldvik:[
+    ["laura2",0.65,4.45,"Special Agent Enzo Cage, this is Laura. Radio check.","Spezialagent Enzo Cage, hier ist Laura. Funkprobe."],
+    ["cage2",0.65,3.05,"Loud and clear, Laura. Send it.","Laut und deutlich, Laura. Kommen."],
+    ["laura2",5.6,12.7,"At 04:17, robots seized control worldwide. Every unit takes orders from one network. CROWN.","Um 04:17 Uhr übernahmen Roboter weltweit die Kontrolle. Ein Netz gibt die Befehle. CROWN."],
+    ["cage2",4.2,7.2,"I've got eyes on their relay. What's the play?","Ich sehe ihr Relais. Wie gehen wir vor?"],
+    ["laura2",13.85,19.45,"Disable the orange command unit and the relay by the dish. That opens our channel.","Schalte die orange Leiteinheit und das Relais an der Schüssel ab. Das öffnet unseren Kanal."],
+  ],
+  ridge:[
+    ["cage2",8.35,10.75,"Channel's open. I've got traffic.","Kanal offen. Ich empfange Daten."],
+    ["laura2",20.6,24.4,"They're moving a backup to the port. Extract on the east ridge.","Sie bringen ein Ersatzsystem zum Hafen. Abholung am Osthang."],
+  ],
+  lanterns:[
+    ["cage3",21.3,24.9,"Black box recovered. Same timestamp on every shutdown.","Blackbox geborgen. Alle Abschaltungen haben denselben Zeitstempel."],
+    ["data",4.2,"Tokyo, Cairo, London. Same second. Find their master clock.","Tokio, Kairo, London. Dieselbe Sekunde. Hauptuhr aufspüren."],
+  ],
+  harbor:[
+    ["data",5.1,"CROWN monitors our channel. Orders by text. Backup on the unmanned freighter.","CROWN hört mit. Befehle per Text. Ersatzsystem auf dem unbemannten Frachter."],
+    ["cage3",0.65,3.15,"Engines are running. How long do I have?","Die Motoren laufen. Wie viel Zeit bleibt mir?"],
+    ["data",4.1,"First target down, the ship moves. Locate all three before firing.","Nach dem ersten Ziel legt das Schiff ab. Vorher alle drei orten."],
+    ["cage3",4.3,7.1,"Cargo bot and two red power cells. Copy.","Ladebot und zwei rote Speicher. Verstanden."],
+  ],
+  harborcode:[
+    ["cage3",8.25,11.35,"Freighter stopped. Laura, listen to this.","Frachter gestoppt. Laura, hör dir das an."],
+    ["signal","Two short pulses, one long.","Zwei kurze Impulse, ein langer."],
+    ["data",4.2,"Maintenance call from the observatory. Extract on the west ridge.","Wartungssignal vom Observatorium. Abholung am Westhang."],
+  ],
+  sketch:[
+    ["data",3.5,"Ship manifest recovered. A second clock is on board.","Ladeliste gesichert. Eine zweite Uhr ist an Bord."],
+    ["cage3",26.05,29.55,"A spare. Even with the main clock down, they'd stay in sync.","Ein Ersatz. Damit blieben sie auch ohne Hauptuhr synchron."],
+  ],
+  array:[
+    ["data",4.1,"CROWN is jamming the call. Disable the jammer and drone.","CROWN stört den Ruf. Störsender und Drohne abschalten."],
+    ["signal","Two short pulses, one long.","Zwei kurze Impulse, ein langer."],
+    ["cage3",12.5,15.3,"Same pattern, on a loop. Who's sending it?","Dasselbe Muster in einer Schleife. Wer sendet es?"],
+    ["data",4.3,"Lumo, a repair bot. Retrieve the full message at the terminal.","Reparaturbot Lumo. Vollständige Nachricht am Terminal abrufen."],
+  ],
+  light:[
+    ["data",3.3,"Signal clear. Terminal under the light.","Signal frei. Terminal unter der Lampe."],
+  ],
+  coordinates:[
+    ["cage3",16.45,20.15,"Lumo's carrying a factory override. It can shut down CROWN.","Lumo hat einen Werkscode. Damit lässt sich CROWN abschalten."],
+    ["data",3.7,"Coordinates received. Extract to the east.","Koordinaten empfangen. Abholung im Osten."],
+  ],
+  blueprint:[
+    ["cage3",30.7,34.5,"Service log says Lumo was offline during the takeover.","Laut Wartungslog war Lumo bei der Übernahme offline."],
+    ["data",3.9,"That explains it. CROWN never took control of Lumo.","Das erklärt es. CROWN hat Lumo nie übernommen."],
+  ],
+  night:[
+    ["cage4",0.65,3.95,"Turquoise lights in the pass. I've got a visual on Lumo.","Türkisfarbenes Licht am Pass. Sichtkontakt mit Lumo."],
+    ["data",4,"Two tower sentries cover the pass. Disable both before you approach.","Zwei Turmwachen sichern den Pass. Vor Annäherung beide abschalten."],
+    ["cage4",5.1,7.6,"Copy. What's the extraction plan?","Verstanden. Wie läuft die Abholung?"],
+    ["data",4.2,"Hold next to Lumo until he links up. Escort him to the west pass.","Bei Lumo bleiben, bis die Verbindung steht. Dann mit ihm zum Westpass."],
+  ],
+  rescue:[
+    ["data",3,"Towers offline. Move in and link up with Lumo.","Türme aus. Zu Lumo und Verbindung herstellen."],
+  ],
+  key:[
+    ["cage4",8.75,12.45,"Override secured. The master clock's inside the power station.","Werkscode gesichert. Die Hauptuhr ist im Kraftwerk."],
+    ["data",2.8,"Confirmed. Pickup at the west pass.","Bestätigt. Abholung am Westpass."],
+  ],
+  film:[
+    ["cage4",22.1,25.9,"Found a flight log. Lumo crossed the range on backup power.","Flugprotokoll gefunden. Lumo überquerte die Berge mit Notstrom."],
+    ["data",4.1,"Below radar the entire way. His route ends at the plant.","Die ganze Strecke unter dem Radar. Seine Route endet am Kraftwerk."],
+  ],
+  power:[
+    ["data",4.8,"Final phase. Each tick of that clock sends a CROWN order worldwide.","Letzte Phase. Jeder Takt dieser Uhr sendet weltweit einen CROWN-Befehl."],
+    ["cage4",13.6,17.1,"So we replace the next order? Return to manual control.","Wir ersetzen also den nächsten Befehl? Zurück auf Handbetrieb."],
+    ["data",4.6,"Affirmative. Disable the command unit and both relays. Then access the terminal.","Bestätigt. Leiteinheit und beide Relais abschalten. Dann zum Terminal."],
+    ["cage4",18.25,20.95,"Once I transmit, how long to get clear?","Wie lange habe ich nach der Übertragung?"],
+    ["data",3.8,"90 seconds. Reach the east pass before the gates seal.","90 Sekunden. Vor Schließung der Schleusen zum Ostpass."],
+  ],
+  restart:[
+    ["data",3,"Terminal unlocked. Send the override.","Terminal frei. Werkscode übertragen."],
+  ],
+  gates:[
+    ["data",3.4,"Override sent. 90 seconds to the east pass. Move!","Code gesendet. 90 Sekunden bis zum Ostpass. Los!"],
+  ],
+  shift:[
+    ["cage4",27.05,30.25,"There's a list of cities here. What are these numbers?","Hier ist eine Städteliste. Wofür stehen die Zahlen?"],
+    ["data",4.4,"Signal delays. CROWN times each order to reach every city at once.","Signallaufzeiten. So erreicht CROWN alle Städte im selben Augenblick."],
+  ],
+  homecoming:[
+    ["cage4",31.4,34.4,"Back at the mountain safe house. Global status?","Zurück im Bergversteck. Weltweite Lage?"],
+    ["data",5.4,"CROWN offline. Human control restored worldwide. Mission complete, Cage.","CROWN offline. Die Welt ist wieder unter menschlicher Kontrolle. Einsatz beendet, Cage."],
+    ["cage4",35.55,37.75,"Copy, Laura. Cage going dark.","Verstanden, Laura. Cage hält Funkstille."],
+    ["signal","Two short pulses, one long.","Zwei kurze Impulse, ein langer."],
+  ],
+  contact:[
+    ["cage2",19.2,21.3,"Laura, confirm my position.","Laura, bestätige meine Position."],
+    ["laura2",33.75,36.15,"Confirmed. I've got you on radar.","Bestätigt. Ich habe dich auf dem Radar."],
+  ],
+  danger:[
+    ["laura2",30.1,32.6,"Cage, they've got a lock. Take cover!","Cage, sie haben dich erfasst. In Deckung!"],
+  ],
+  safe:[
+    ["cage2",15.55,18.05,"They lost visual. Moving out.","Sichtkontakt abgerissen. Rücke vor."],
+  ],
+  hurt:[
+    ["data",2.7,"Critical injury. Take cover!","Kritische Verletzung. In Deckung!"],
+  ],
+  countdown:[
+    ["data",2.4,"30 seconds. Keep moving!","30 Sekunden. Weiter!"],
+  ],
+  closed:[
+    ["data",2.7,"Gates sealed. Extraction failed.","Schleusen zu. Abholung gescheitert."],
+  ],
+  departed:[
+    ["data",3,"Freighter out of range. Mission aborted.","Frachter außer Reichweite. Einsatz abgebrochen."],
+  ],
+  lost:[
+    ["data",3.2,"Agent down. Terminate operation.","Agent gefallen. Einsatz abbrechen."],
+  ],
+  broken:[
+    ["data",3.2,"Lumo offline. Override lost. Abort.","Lumo ausgefallen. Werkscode verloren. Abbruch."],
+  ],
+  pair:[
+    ["data",5,"A reserve link survived the reset. Those two guards share a key. Jam them before the first hit.","Ein Reservenetz blieb aktiv. Die beiden Wachen teilen sich einen Schlüssel. Störe vor dem ersten Treffer."],
+    ["cage6",0.56,4.4,"Copy, Laura. Two guards. One shared channel.","Verstanden, Laura. Zwei Wachen. Ein gemeinsamer Kanal."],
+  ],
+  pairkey:[
+    ["data",3.9,"Both halves recovered. Read the console behind the guards.","Beide Hälften gesichert. Konsole hinter den Wachen auslesen."],
+  ],
+  pairout:[
+    ["data",4,"West pass for extraction. The key points to a listening station.","Abholung am Westpass. Der Schlüssel verweist auf eine Horchstation."],
+  ],
+  pairbox:[
+    ["data",4.4,"Incident log. One watch can raise a site-wide alert when its partner fails.","Ereignisprotokoll. Fällt ein Partner aus, kann die andere Wache den ganzen Standort alarmieren."],
+  ],
+  quiet:[
+    ["data",4.7,"Two consoles under the dishes. Stay low and wait for the area to go quiet.","Zwei Konsolen bei den Schüsseln. Bleib unten und warte, bis die Lage ruhig ist."],
+    ["cage5",5.49,9.39,"Both consoles are inside the listening grid. Going quiet.","Beide Konsolen liegen im Horchfeld. Ab jetzt leise."],
+  ],
+  quietkey:[
+    ["data",3.2,"One recording secured. Cross to the second dish.","Erste Aufnahme gesichert. Zur zweiten Schüssel wechseln."],
+  ],
+  quietout:[
+    ["data",4.6,"Recording decoded. The archive is still online. Extract to the northeast.","Aufnahme entschlüsselt. Das Archiv ist weiter online. Abholung im Nordosten."],
+  ],
+  quietbox:[
+    ["data",4.3,"They logged every footstep in the snow. The service bots left no tracks.","Sie erfassten jeden Schritt im Schnee. Die Wartungsbots hinterließen keine Spuren."],
+  ],
+  vault:[
+    ["data",5.2,"The archive resets twelve seconds after the first power cell fails. Disable both before it resets.","Das Archiv setzt sich zwölf Sekunden nach Ausfall der ersten Zelle zurück. Schalte vorher beide ab."],
+    ["cage5",10.33,14.43,"Twelve seconds between cells. I'll line them up first.","Zwölf Sekunden zwischen den Speichern. Ich suche erst beide."],
+  ],
+  vaultkey:[
+    ["data",3.6,"Reset stopped. Get the flight plan from the console.","Rücksetzung gestoppt. Lade den Flugplan von der Konsole."],
+  ],
+  vaultout:[
+    ["cage5",29.39,33.09,"Archive secure. Sending the flight plan now.","Archiv gesichert. Ich sende den Flugplan."],
+    ["data",4.6,"Received. The flight leads to a second network. Extract west. Silent Current complete.","Empfangen. Die Route führt zu einem zweiten Netz. Abholung im Westen. Stille Strömung beendet."],
+  ],
+  vaultbox:[
+    ["data",4.3,"These launch records predate the takeover. A reserve fleet was already airborne.","Diese Startdaten stammen von vor der Übernahme. Eine Reserveflotte war bereits in der Luft."],
+  ],
+  tower:[
+    ["data",4.6,"The reserve fleet uses two tracking towers. Watch for the glint. Get low.","Zwei Ortungstürme steuern die Reserveflotte. Achte auf den Reflex. Geh runter."],
+    ["cage5",15.37,18.87,"I see the reflection. Both towers are scanning.","Ich sehe den Reflex. Beide Türme suchen."],
+  ],
+  towerkey:[
+    ["data",3.2,"One tower left. The other optic is still live.","Ein Turm verbleibt. Die zweite Optik ist noch aktiv."],
+  ],
+  towerout:[
+    ["data",4,"Tracking array offline. Follow the valley to the northeast pass.","Ortung abgeschaltet. Folge dem Tal zum Nordostpass."],
+  ],
+  towerbox:[
+    ["data",4.6,"The towers follow motion. Their logs show two drones circling the ice field.","Die Türme verfolgen Bewegungen. Die Protokolle zeigen zwei Drohnen über dem Eisfeld."],
+  ],
+  orbit:[
+    ["data",4.9,"The drones share a shield. Read both identifiers before you fire. Hold the scope on each.","Die Drohnen teilen einen Schild. Erfasse vor dem Schuss beide Kennungen. Halte jede kurz im Visier."],
+    ["cage6",5.23,9.12,"Two drones overhead. I'll tag them through the scope.","Zwei Drohnen über mir. Ich markiere sie im Visier."],
+  ],
+  orbitkey:[
+    ["data",3.5,"Airspace clear. Pull the last coordinates from the terminal.","Luftraum frei. Lade die letzten Koordinaten vom Terminal."],
+  ],
+  orbitout:[
+    ["data",4.4,"A backup transmitter at the spillway. Extract at the northwest pass.","Ein Reservesender am Stauwehr. Abholung am Nordwestpass."],
+  ],
+  orbitbox:[
+    ["data",3.9,"Their last packet contains a command to restart every idle machine.","Ihr letztes Paket enthält den Befehl, jede ruhende Maschine neu zu starten."],
+  ],
+  last:[
+    ["data",5.4,"The last command unit is shielded. Drop both relays first, then cancel its orders at the terminal.","Die letzte Leiteinheit ist geschützt. Unterbrich beide Relais, dann lösche die Befehle am Terminal."],
+    ["cage5",24.35,28.45,"Both relays, then the command unit. Hold the line, Laura.","Beide Relais, dann die Leiteinheit. Bleib dran, Laura."],
+  ],
+  lastkey:[
+    ["data",4,"Access granted. The pass will close sixty-five seconds after transmission.","Zugriff frei. Der Pass schließt 65 Sekunden nach der Übertragung."],
+  ],
+  lastout:[
+    ["cage5",34.03,38.03,"Manual control confirmed. All sectors clear. Cage out.","Handbetrieb bestätigt. Alle Sektoren frei. Cage Ende."],
+    ["data",4.2,"Fleet grounded. CROWN is finished. East pass, move now.","Flotte am Boden. CROWN ist ausgeschaltet. Sofort zum Ostpass."],
+  ],
+  lastbox:[
+    ["data",4.4,"The reserve controller can only receive. No other backup stations remain.","Der Reservecontroller kann nur empfangen. Keine weiteren Ersatzstationen aktiv."],
+  ],
+  reset:[
+    ["data",3.2,"Archive reset. Flight data lost. Abort.","Archiv zurückgesetzt. Flugdaten verloren. Abbruch."],
+  ],
 };

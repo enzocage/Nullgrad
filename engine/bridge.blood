@@ -5,11 +5,13 @@ pub fn size() -> u32 { std.mem.size_of<World>().to_u32() }
 
 priv fn begin(mut w: World, mission: u32, kit: u32, difficulty: u32) {
     w = World {}
-    w.mission = std.num.min(mission,5u32)
+    w.mission = std.num.min(mission,LAST_MISSION)
     w.difficulty = std.num.min(difficulty,2u32)
     w.random = 3343 + 737*w.mission
     equip(mut w.player,std.num.min(kit,2u32))
     sector(mut w)
+    if w.mission > 5 { activate_link(mut w) }
+    update_cover(mut w,0.0)
     rangefinder(mut w,0.0)
 }
 
@@ -42,6 +44,8 @@ priv fn tick(mut w: World, controls: Input) {
     }
     let force = if w.mission == 0 { 0.76f32 } else { 1.65+w.mission.to_f32()*0.49 }
     w.wind = force*(0.66*std.f32.sin(0.24*w.time+1.6)+0.34*std.f32.sin(0.52*w.time))
+    network_clock(mut w,dt,buttons)
+    if w.state != PLAY { return }
     mechanisms(mut w,dt,buttons)
     optics(mut w,dt,buttons,controls.zoom)
     gaze(mut w,controls.dx,controls.dy,sat(controls.assist))

@@ -2,6 +2,7 @@
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import fs from 'node:fs';
+import { dialogue } from '../web/host/dialogue.js';
 import assert from 'node:assert/strict';
 const {chromium,webkit}=createRequire(import.meta.url)('playwright');
 const source=new URL(pathToFileURL(process.argv.slice(2).find(a=>a!=='--memory')||'target/Nullgrad.html'));
@@ -20,7 +21,7 @@ try{
   if(memory)await page.context().setOffline(true);
   page.setDefaultTimeout(75000);
   page.on('pageerror',err=>{errors.push(err.message);console.error(err.message.slice(0,200));});
-  page.on('console',e=>{if(e.type()==='error'||e.text().includes('Ton konnte nicht geladen werden')){
+  page.on('console',e=>{if(e.type()==='error'||/Failed to load audio|Ton konnte nicht geladen werden/.test(e.text())){
     const text=e.text().slice(0,200);errors.push(text);console.error(text);
   }});
   page.on('request',r=>{if(!/^(blob|data):/.test(r.url())&&r.url()!==target)unexpected.push(r.url().slice(0,100));});
@@ -48,7 +49,7 @@ try{
     const buffer=await ctx.decodeAudioData(await audio.arrayBuffer());
     await ctx.close();return buffer.duration;
   });
-  assert.ok(radio>25&&radio<27);
+  assert.ok(Math.abs(radio-dialogue.kaldvik.duration)<.1);
   await tap('listen');await tap('back');
   await tap('missions');await picture();await tap('back');await tap('start');
   await screen('play');await page.locator('#caption span').waitFor();

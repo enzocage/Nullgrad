@@ -1,8 +1,10 @@
+import { t as tr } from '../host/language.js';
 import { clamp, TAU } from '../view/math.js';
 import { routeColor } from './map.js';
 import { decimal } from './content.js';
 
-const compass=['N','NO','O','SO','S','SW','W','NW'];
+const east=['N','NE','E','SE','S','SW','W','NW'];
+const ost=['N','NO','O','SO','S','SW','W','NW'];
 const orange='#ff7138';
 const white='#eaf3f7';
 const plane='#0c161b';
@@ -27,7 +29,7 @@ export function drawCompass(hud,w) {
     c.strokeStyle='#e3f0f3';
     if(Math.abs(x)>1.9*font){
       c.beginPath();trace(c,x,0,x,major?7:4);c.stroke();
-      if(major)hud.label(k%45===0?compass[k/45]:String(k),x,7+font,k===0?orange:white);
+      if(major)hud.label(k%45===0?tr(east,ost)[k/45]:String(k),x,7+font,k===0?orange:white);
     }
   }
   c.globalAlpha=1;
@@ -169,7 +171,7 @@ export function drawLens(h,w,cam,r,zoom){
     c.fillStyle='#06121dbf';c.fillRect(-width*.5,yy,width,3);
     c.fillStyle=p.exhausted>0?'#f77d4e':p.steady?'#8df3de':'#eaf3fa';
     c.fillRect(-width*.5,yy,width*p.breath,3);
-    if(p.steady||p.exhausted>0) h.label(p.exhausted>0?'ERHOLEN':'ATEM RUHIG',0,yy+font*1.6,white,'center',font,true);
+    if(p.steady||p.exhausted>0) h.label(p.exhausted>0?tr('RECOVER','ERHOLEN'):tr('STEADY','ATEM RUHIG'),0,yy+font*1.6,white,'center',font,true);
   }
   c.restore();
 }

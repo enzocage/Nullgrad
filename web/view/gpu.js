@@ -1,3 +1,4 @@
+import { t as tr } from '../host/language.js';
 import { media } from '../host/media.js';
 import { mul } from './math.js';
 
@@ -9,7 +10,7 @@ export async function fetchShaders() {
   const sources={};
   await Promise.all(shaderFiles.map(async file=>{
     const r=await media('view/glsl/'+file);
-    if(!r.ok) throw Error('Shader fehlt · '+file);
+    if(!r.ok) throw Error(tr("Missing shader · ","Shader fehlt · ")+file);
     sources[file]=await r.text();
   }));
   for (const name in sources) sources[name]=sources[name].replace('#include light',sources['light.glsl']);
@@ -164,7 +165,7 @@ export class ShadowMap {
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.buffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.tex,0);
     gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
-    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('Tiefenpuffer fehlt');
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error(tr("Missing depth buffer","Tiefenpuffer fehlt"));
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.activeTexture(gl.TEXTURE0);
   }

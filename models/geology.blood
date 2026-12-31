@@ -162,4 +162,8 @@ priv fn landscape(mut lib: Library) {
     append(mut lib,"fir_far",spruce(1643,true),false)
     append(mut lib,"stump",rock_stump(),true)
     append(mut lib,"grass",tussock(),false)
+    append(mut lib,"juniper",juniper(false),false)
+    append(mut lib,"juniper_far",juniper(true),false)
+    append(mut lib,"reedbed",reedbed(false),false)
+    append(mut lib,"reedbed_far",reedbed(true),false)
 }

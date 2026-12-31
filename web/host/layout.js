@@ -6,6 +6,8 @@ export const K = Object.freeze({
   "LINK_LOST": 3,
   "EXPIRED": 4,
   "DEPARTED": 5,
+  "SYNC_LOST": 6,
+  "LAST_MISSION": 11,
   "FIRE": 1,
   "ADS": 2,
   "RELOAD": 4,
@@ -15,6 +17,8 @@ export const K = Object.freeze({
   "HEAT": 64,
   "SWAP": 128,
   "DECOY": 256,
+  "JAM": 512,
+  "PRONE": 1024,
   "PATROL": 1,
   "DIRECTOR": 2,
   "SENTRY": 3,
@@ -62,6 +66,8 @@ export const K = Object.freeze({
   "PYLON": 32,
   "TRACKS": 33,
   "SPILLWAY": 34,
+  "BRUSH": 35,
+  "REEDS": 36,
   "SHOT": 1,
   "RICOCHET": 2,
   "HIT": 3,
@@ -89,6 +95,36 @@ export const K = Object.freeze({
   "RADIO": 25,
   "SYSTEM_ON": 26,
   "UNMOOR": 27,
+  "UPLINK": 28,
+  "INTERRUPT": 29,
+  "JAMMED": 30,
+  "LOW_POWER": 31,
+  "SWEEP": 32,
+  "ISOLATED": 33,
+  "TRACE": 34,
+  "ORDER": 35,
+  "HEARD": 36,
+  "TOWER_LOCK": 37,
+  "PROTECTED": 38,
+  "IDENTIFIED": 39,
+  "VAULT": 40,
+  "NEED_COVER": 41,
+  "CLOSE_ALARM": 42,
+  "STEP_CROUCH": 3,
+  "STEP_WALK": 13,
+  "STEP_RUN": 30,
+  "CONTACT_RADIUS": 11,
+  "TOWER_RANGE": 104,
+  "FIELD_RANGE": 51,
+  "ORDER_PENDING": 0,
+  "ORDER_FAILED": 1,
+  "ORDER_MET": 2,
+  "ORDER_BONUS": 600,
+  "JAM_COST": 60,
+  "JAM_DURATION": 6,
+  "TRACE_LIMIT": 6,
+  "TRACE_RADIUS": 9,
+  "TRACE_WINDOW": 12,
   "CALL_EXIT": 1,
   "CALL_OPEN": 2,
   "CALL_NEAR": 3,
@@ -248,6 +284,53 @@ export class Route {
   get distance() { return this.f[this.offset+149]; }
   get check_at() { return this.f[this.offset+150]; }
 }
+export class Memory {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.turn = new Point(u, f, offset+0);
+  }
+  get detour() { return this.f[this.offset+3]; }
+  get reported() { return this.u[this.offset+4]; }
+  get scan() { return this.f[this.offset+5]; }
+}
+export class Field {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.mind = Array.from({ length:32 }, (_, i) => new Memory(u, f, offset+0+i*6));
+    this.last_contact = new Point(u, f, offset+198);
+  }
+  get audible() { return this.f[this.offset+192]; }
+  get heard() { return this.f[this.offset+193]; }
+  get warning() { return this.f[this.offset+194]; }
+  get verified() { return this.u[this.offset+195]; }
+  get pair() { return this.f[this.offset+196]; }
+  get quiet() { return this.f[this.offset+197]; }
+  get search_delay() { return this.f[this.offset+201]; }
+  get report_age() { return this.f[this.offset+202]; }
+  get cover_start() { return this.u[this.offset+203]; }
+  get cover() { return this.f[this.offset+204]; }
+  get exposed() { return this.f[this.offset+205]; }
+  get visibility() { return this.f[this.offset+206]; }
+}
+export class Tactics {
+  constructor(u, f, offset) {
+    this.u=u; this.f=f; this.offset=offset;
+    this.incident = new Point(u, f, offset+4);
+    this.search = new Point(u, f, offset+9);
+    this.origin = new Point(u, f, offset+14);
+  }
+  get linked() { return this.u[this.offset+0]; }
+  get nodes() { return this.u[this.offset+1]; }
+  get transmitter() { return this.u[this.offset+2]; }
+  get countdown() { return this.f[this.offset+3]; }
+  get jam() { return this.f[this.offset+7]; }
+  get sweep() { return this.f[this.offset+8]; }
+  get reports() { return this.u[this.offset+12]; }
+  get signature() { return this.u[this.offset+13]; }
+  get expiry() { return this.f[this.offset+17]; }
+  get order() { return this.u[this.offset+18]; }
+  get window() { return this.f[this.offset+19]; }
+}
 export class World {
   constructor(u, f, offset) {
     this.u=u; this.f=f; this.offset=offset;
@@ -261,6 +344,8 @@ export class World {
     this.pulses = Array.from({ length:32 }, (_, i) => new Pulse(u, f, offset+1597+i*11));
     this.props = Array.from({ length:448 }, (_, i) => new Prop(u, f, offset+1950+i*13));
     this.path = new Route(u, f, offset+7774);
+    this.tactics = new Tactics(u, f, offset+7928);
+    this.field = new Field(u, f, offset+7948);
   }
   get mission() { return this.u[this.offset+0]; }
   get difficulty() { return this.u[this.offset+1]; }
@@ -294,4 +379,4 @@ export class World {
   get actor_count() { return this.u[this.offset+572]; }
   get prop_count() { return this.u[this.offset+1949]; }
 }
-export const bytes = 31712;
+export const bytes = 32620;

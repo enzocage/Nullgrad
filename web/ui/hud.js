@@ -1,6 +1,7 @@
+import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
 import { clamp, TAU } from '../view/math.js';
-import { chapters, guns, clock, pad, isUse, sensor, targetName } from './content.js';
+import { chapters, guns, clock, pad, isUse, sensor, targetName, isNode, fieldOrder } from './content.js';
 import { markerColor } from './map.js';
 import { drawLens, drawCompass } from './optics.js';
 import { icon as icon } from './icons.js';
@@ -14,46 +15,57 @@ const fill=(el,v)=>{
 };
 function line(c,x,y,u,v){c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();}
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);}
-const markup=`
-  <button class="map-hotspot" data-press="map" aria-label="Karte und Pause">
+const markup=()=>`
+  <button class="map-hotspot" data-press="map" aria-label="${tr("Map and pause","Karte und Pause")}">
     ${icon('pause')}<span><strong><span id="zone"></span><b id="count"></b></strong><small id="cue"></small></span>
   </button>
   <div class="devices">
-    <button data-press="HEAT" aria-label="Wärmebild umschalten">
-      <span class="charge">Wärme<i id="battery"></i></span>${icon('heat')}
+    <button data-press="HEAT" aria-label="${tr("Toggle thermal vision","Wärmebild umschalten")}">
+      <span class="charge">${tr("Thermal","Wärme")}<i id="battery"></i></span>${icon('heat')}
     </button>
-    <button data-press="DECOY" aria-label="Ablenkung einsetzen">
+    <button data-press="DECOY" aria-label="${tr("Deploy decoy","Ablenkung einsetzen")}">
       <span>Echo</span><strong id="echo"></strong>${icon('radio')}
+    </button>
+    <button id="jam" data-press="JAM" aria-label="${tr('Jam CROWN Link for 6 seconds','CROWN Link 6 Sekunden stören')}" hidden>
+      <span>${tr('Jam','Stören')}</span><strong id="power"></strong>${icon('jam')}
     </button>
   </div>
   <div class="vitals">
-    <div class="stealth">${icon('eye')}<span id="alert"></span></div>
+    <div class="network" id="network" hidden>${icon('radio')}<span id="link"></span><i id="trace"></i></div>
+    <div class="stealth">${icon('eye')}<span id="alert"></span><span id="visibility"></span><span id="steps"></span></div>
     <div class="topline">${icon('cross')}<strong id="hp"></strong><i class="health"></i></div>
   </div>
   <div class="weapon">
-    <button class="switch-gun" data-press="SWAP" aria-label="Waffe wechseln"><strong id="rifle"></strong>${icon('switch')}</button>
-    <button class="reload" data-press="RELOAD" aria-label="Nachladen"><span id="ammo"></span>
+    <button class="switch-gun" data-press="SWAP" aria-label="${tr("Switch weapons","Waffe wechseln")}"><strong id="rifle"></strong>${icon('switch')}</button>
+    <button class="reload" data-press="RELOAD" aria-label="${tr("Reload","Nachladen")}"><span id="ammo"></span>
       <span class="slash">/</span><strong id="reserve"></strong></button>
     <div class="magazine"></div><div class="cooldown"></div>
   </div>`;
+
+const stance=p=>p.crouching===2?tr('Prone','Liegend'):p.crouching?tr('Crouched','Geduckt'):tr('Standing','Stehend');
 
 export class Hud {
   constructor(input,options) {
     this.input=input;this.options=options;
     const root=document.getElementById('readouts');
-    root.innerHTML=markup;
+    this.root=root;
+    this.localize();
     root.addEventListener('click',e=>{
       const key=e.target.closest('button')?.dataset.press;
       if(key)input.hud(key);
     });
-    this.el={};
-    for(const node of root.querySelectorAll('[id]'))this.el[node.id]=node;
-    for(const k of ['topline','health','stealth','magazine','cooldown'])this.el[k]=root.querySelector('.'+k);
     this.canvas=document.getElementById('optics');
     this.c=this.canvas.getContext('2d',{alpha:true});
     this.markers=[];
-    this.root=root;
     this.cache={};
+  }
+  localize(w){
+    this.root.innerHTML=markup();
+    this.el={};
+    for(const node of this.root.querySelectorAll('[id]'))this.el[node.id]=node;
+    for(const k of ['topline','health','stealth','magazine','cooldown'])this.el[k]=this.root.querySelector('.'+k);
+    this.lastScope=this.lastVisor=undefined;
+    if(w)this.reset(w);
   }
   reset(w){
     this.message='';
@@ -62,6 +74,8 @@ export class Hud {
     this.flash=0;
     this.hideHint=false;
     this.prevGun=-1;
+    this.el.trace.innerHTML='<b></b>'.repeat(K.TRACE_LIMIT);
+    this.trace=-1;
     this.exit=false;
     text(this.el.zone,chapters[w.mission].name);
     text(this.el.cue,chapters[w.mission].cue);
@@ -90,33 +104,76 @@ export class Hud {
     switch(e.kind){
       case K.SHOT:this.flash=arg===1||arg===3?.025:.068;this.hideHint=true;break;
       case K.HIT:
-        if(e.value)this.notify(w,'Sensor getroffen',amber,1.21);
+        if(e.value)this.notify(w,tr("Sensor hit","Sensor getroffen"),amber,1.21);
         break;
       case K.POWER_DOWN:
         this.notify(w,targetName(w.mission,arg)+'  /  '+Math.round(e.value)+' m',ice,1.36);
         break;
       case K.OBJECTIVE:
         if(e.value===0&&w.mission){
-          this.notify(w,'Ziele erfüllt  ·  Zur Abholung',mint,3.8,4);
-        } else this.notify(w,targetName(w.mission,arg)+'  /  '+w.done+' von '+w.total,amber,1.91,2);
+          this.notify(w,tr("Objectives complete  ·  Extract","Ziele erfüllt  ·  Zur Abholung"),mint,3.8,4);
+        } else this.notify(w,targetName(w.mission,arg)+'  /  '+w.done+tr(' of ',' von ')+w.total,amber,1.91,2);
         break;
-      case K.UNMOOR:this.notify(w,'Der Frachter legt ab',amber,2.4,4);break;
+      case K.UNMOOR:this.notify(w,tr("Freighter underway","Der Frachter legt ab"),amber,2.4,4);break;
       case K.SYSTEM_ON:{
-        const msg=['','Verbindung steht','Frachter gestoppt','Signal frei  ·  Zum Terminal','Lumo folgt dir','Stromnetz aktiv'];
-        const text=msg[arg]+(arg!==3?'  ·  Zur Abholung':'');
+        const msg=['',tr("Channel open","Verbindung steht"),tr("Freighter stopped","Frachter gestoppt"),tr("Signal clear  ·  Reach terminal","Signal frei  ·  Zum Terminal"),tr("Lumo linked","Lumo folgt dir"),tr("Override sent","Werkscode gesendet"),
+          tr('Key secured','Schlüssel gesichert'),tr('Recordings secured','Aufnahmen gesichert'),tr('Flight plan secured','Flugplan gesichert'),
+          tr('Towers offline','Türme offline'),tr('Airspace clear  ·  Reach terminal','Luftraum frei  ·  Zum Terminal'),tr('Fleet grounded','Flotte gestoppt')];
+        const text=msg[arg]+(arg!==3&&arg!==10?tr("  ·  Extract","  ·  Zur Abholung"):'');
         this.notify(w,text,mint,3.8,4);
         break;
       }
-      case K.EMPTY:this.notify(w,'Keine Munition',amber);break;
-      case K.SPOTTED:this.notify(w,'Position entdeckt',red,2.4,3);break;
-      case K.CLEAR:this.notify(w,'Signal verloren',ice);break;
+      case K.UPLINK: this.hideHint=true;break;
+      case K.CLOSE_ALARM:this.notify(w,tr('Partner alarm  ·  Relocate','Partneralarm  ·  Standort wechseln'),red,2.4,5);break;
+      case K.TOWER_LOCK:this.notify(w,tr('Tower scanning  ·  Get low','Turm erfasst dich  ·  Hinlegen'),amber,1.96,2);break;
+      case K.HEARD:this.notify(w,tr('Footsteps heard','Schritte gehört'),amber,1.32,2);break;
+      case K.NEED_COVER:this.notify(w,tr('Get low  ·  Wait for quiet','Ducken  ·  Ruhe abwarten'),amber,1.87,3);break;
+      case K.VAULT:this.notify(w,tr('Reset armed  ·  Second cell','Reset aktiv  ·  Zweiter Speicher'),amber,1.7,3);break;
+      case K.PROTECTED:this.notify(w,arg===K.DRONE?tr('Shield  ·  Tag both drones','Schild  ·  Beide Drohnen markieren'):
+        tr('Shield  ·  Relays first','Schild  ·  Erst die Relais'),amber,2,3);break;
+      case K.IDENTIFIED:this.notify(w,arg===2?tr('Shield down  ·  Fire','Schild aus  ·  Feuer frei'):tr('Drone ID  ·  1 / 2','Drohnen-ID  ·  1 / 2'),mint,1.9,3);break;
+      case K.SWEEP:this.notify(w,arg===1?tr('Position traced  ·  Relocate','Geortet  ·  Standort wechseln'):tr('Report sent  ·  Search underway','Meldung gesendet  ·  Suche läuft'),red,2.4,4);break;
+      case K.INTERRUPT:this.notify(w,tr('Uplink cut','Meldung gestoppt'),mint,1.4,3);break;
+      case K.JAMMED:this.notify(w,tr('CROWN jammed  ·  6 s','CROWN gestört  ·  6 s'),mint,1.4,3);break;
+      case K.LOW_POWER:this.notify(w,tr('Jam needs 60% power','Stören erfordert 60 % Akku'),amber,1.63,3);break;
+      case K.ISOLATED:this.notify(w,tr('CROWN Link offline','CROWN Link getrennt'),mint,2,3);break;
+      case K.TRACE:if(arg>=K.TRACE_LIMIT/2)this.notify(w,tr('Trace  ·  Move 9 m or jam','Ortung  ·  9 m gehen oder stören'),amber,1.9,1);break;
+      case K.ORDER:this.notify(w,arg===K.ORDER_MET?tr('Field order complete','Zusatzauftrag erfüllt'):tr('Field order missed','Zusatzauftrag verpasst'),arg===K.ORDER_MET?mint:amber,1.95,2);break;
+      case K.EMPTY:this.notify(w,tr("Out of ammo","Keine Munition"),amber);break;
+      case K.SPOTTED:this.notify(w,tr("Position exposed","Position entdeckt"),red,2.4,3);break;
+      case K.CLEAR:this.notify(w,tr("Contact lost","Signal verloren"),ice);break;
       case K.PICKUP:
-        if(arg===K.SUPPLY)this.notify(w,'Vorräte aufgefüllt',mint);
-        if(arg===K.INTEL)this.notify(w,'Blackbox geborgen',mint,2.65,2);
+        if(arg===K.SUPPLY)this.notify(w,tr("Resupplied","Vorräte aufgefüllt"),mint);
+        if(arg===K.INTEL)this.notify(w,tr("Black box recovered","Blackbox geborgen"),mint,2.65,2);
         break;
-      case K.DISTRACT:this.notify(w,'Echo aktiv',ice,1.46);break;
-      case K.TOGGLE:if(arg===2)this.notify(w,w.player.visor?'Wärmebild aktiv':'Wärmebild aus',ice,1);break;
-      case K.GEAR:if(arg===4)this.notify(w,w.player.crouching?'Geduckt':'Aufgestanden',ice,.84);break;
+      case K.DISTRACT:this.notify(w,tr("Echo active","Echo aktiv"),ice,1.46);break;
+      case K.TOGGLE:if(arg===2)this.notify(w,w.player.visor?tr("Thermal on","Wärmebild aktiv"):tr("Thermal off","Wärmebild aus"),ice,1);break;
+      case K.GEAR:if(arg===4)this.notify(w,stance(w.player),ice,.84);break;
+    }
+  }
+  linkStatus(w){
+    const t=w.tactics,p=w.player,e=this.el;
+    e.network.hidden=!t.linked;
+    e.jam.hidden=!t.nodes;
+    if(!t.linked)return;
+    const jam=t.jam>0, pending=t.transmitter>0;
+    const power=p.battery*100, low=power<K.JAM_COST;
+    text(e.power,jam?Math.ceil(t.jam)+'s':Math.floor(power)+'%');
+    e.jam.classList.toggle('disabled',low&&!jam);
+    e.jam.classList.toggle('active',jam);
+    e.jam.classList.toggle('urgent',pending&&!low);
+    e.jam.setAttribute('aria-disabled',String(jam||low));
+    const status=pending?tr('Uplink ','Meldung ')+t.countdown.toFixed(1)+'s':
+      t.sweep>0?tr('Sweep ','Suche ')+Math.ceil(t.sweep)+'s':
+      !t.nodes?tr('Link off','Netz aus'):jam?tr('Jammed','Gestört'):
+      t.signature?tr('Trace ','Ortung ')+Math.ceil(t.expiry)+'s':'CROWN';
+    text(e.link,status);
+    e.network.classList.toggle('warning',pending||t.sweep>0||t.signature>=K.TRACE_LIMIT/2);
+    e.network.classList.toggle('secure',!t.nodes||jam);
+    e.trace.hidden=!!(jam||pending||t.sweep||!t.nodes);
+    if(this.trace!==t.signature){
+      this.trace=t.signature;
+      Array.from(e.trace.children).forEach((el,j)=>el.classList.toggle('lit',j<t.signature));
     }
   }
   read(w){
@@ -125,10 +182,16 @@ export class Hud {
     text(e.count,w.done+' / '+w.total);
     text(e.hp,Math.ceil(p.hp));
     text(e.echo,p.distractions);
+    this.linkStatus(w);
     text(e.ammo,pad(p.rounds));
     text(e.reserve,pad(p.reserve));
     text(e.rifle,gun.name);
-    text(e.alert,w.alarm>0?'Entdeckt':w.detection>.08?'Verdacht':p.crouching?'Geduckt':'Verborgen');
+    text(e.alert,w.alarm>0?tr("Detected","Entdeckt"):w.detection>.08?tr("Searching","Verdacht"):stance(p));
+    const f=w.field;
+    text(e.visibility,w.mission?Math.round(f.visibility*100)+'%':'');
+    text(e.steps,f.audible>0?'♪ '+Math.round(f.audible)+'m':'');
+    e.stealth.classList.toggle('covered',f.cover>.23);
+    e.stealth.classList.toggle('heard',f.heard>0);
     e.stealth.classList.toggle('alert',w.alarm>0||w.detection>.08);
     e.ammo.classList.toggle('low',p.rounds<=1);
     e.topline.classList.toggle('low',p.hp<=34);
@@ -158,14 +221,17 @@ export class Hud {
     fill(e.cooldown,p.reload>0?1-p.reload/p.reload_time:1-p.cooldown/gun.cycle);
     if(back!==this.exit){
       this.exit=back;
-      text(e.cue,back?'Abholpunkt erreichen':chapters[w.mission].cue);
+      text(e.cue,back?tr("Reach extraction","Abholpunkt erreichen"):chapters[w.mission].cue);
     }
+    if(w.mission===10&&!back&&w.done<2)text(e.cue,w.field.verified===2?tr('Disable both drones','Drohnen ausschalten'):
+      tr('Tag drones','Drohnen markieren')+'  '+w.field.verified+' / 2');
+    if(w.mission===11&&!back&&w.done===2)text(e.cue,tr('Disable the command unit','Leitroboter abschalten'));
     if(!back&&w.mission&&w.total-w.done===1){
       for(let j=0;j<w.actor_count;j++){
         const a=w.actors[j];
         if(!a.goal||a.hp<=0)continue;
         const k=a.kind;
-        text(e.cue,k===K.GUIDE_BOT?'Lumo erreichen':k===K.TERMINAL?'Zum Terminal gehen':targetName(w.mission,k)+' ausschalten');
+        text(e.cue,k===K.GUIDE_BOT?tr("Reach Lumo","Lumo erreichen"):k===K.TERMINAL?tr("Reach terminal","Zum Terminal gehen"):tr('Disable '+targetName(w.mission,k),targetName(w.mission,k)+' ausschalten'));
       }
     }
   }
@@ -235,25 +301,28 @@ export class Hud {
     this.progress=0;
     this.intent='';
     if(this.exit){
-      this.marker(cam,w.extract,K.EXIT,2.4,1,true,true,scope,r,'Abholung');
-      if(w.extracted>0){this.progress=w.extracted;this.intent='Abholung';}
+      this.marker(cam,w.extract,K.EXIT,2.4,1,true,true,scope,r,tr("Extraction","Abholung"));
+      if(w.extracted>0){this.progress=w.extracted;this.intent=tr("Extraction","Abholung");}
     }
     for(let i=0;i<w.actor_count;i++){
       const a=w.actors[i],k=a.kind;
       if(a.hp<=0)continue;
       if(a.progress>this.progress){
         this.progress=a.progress;
-        this.intent=k===K.TERMINAL?'Daten laden':k===K.GUIDE_BOT?'Code empfangen':'Aufnehmen';
+        this.intent=k===K.TERMINAL?tr("Accessing terminal","Daten laden"):k===K.GUIDE_BOT?tr("Linking","Code empfangen"):tr("Collecting","Aufnehmen");
       }
-      if(!a.goal&&!a.marked&&!isUse(k))continue;
+      const tx=w.tactics.transmitter===i+1;
+      const node=w.tactics.nodes&&isNode(w.mission,k);
+      if(!a.goal&&!a.marked&&!isUse(k)&&!tx&&!node)continue;
       const d=distance(p.pos,a.pos);
-      if(!a.goal&&!a.marked&&(k===K.SUPPLY?d>38:d>74))continue;
-      const color=markerColor(k);
-      this.marker(cam,a.pos,k,sensor(k),a.visible,a.goal,!!a.marked,scope,r,
-        targetName(w.mission,k),color,(k===K.GUIDE_BOT||k===K.TERMINAL)&&w.done+1<w.total);
+      if(!tx&&!node&&!a.goal&&!a.marked&&(k===K.SUPPLY?d>38:d>74))continue;
+      const color=tx?red:markerColor(k);
+      const label=tx?tr('Uplink','Sender'):node&&!a.goal?tr('Optional node','Optionaler Knoten'):targetName(w.mission,k);
+      this.marker(cam,a.pos,k,sensor(k),a.visible,!!a.goal||tx,!!a.marked,scope,r,
+        label,color,(k===K.GUIDE_BOT||k===K.TERMINAL)&&w.mission!==7&&w.done+1<w.total,tx,node);
     }
   }
-  marker(cam,pos,k,h,visible,goal,tagged,scope,r,title,color=markerColor(k),locked=false){
+  marker(cam,pos,k,h,visible,goal,tagged,scope,r,title,color=markerColor(k),locked=false,tx=false,node=false){
     const {c,cx,cy,scale,markers}=this;
     const loc=cam.project(pos.x,pos.y+h,pos.z);
     const size=(goal?7.3:5.7)*scale;
@@ -277,9 +346,10 @@ export class Hud {
     if(!Number.isFinite(x+y))return;
     if(!goal&&(!visible&&!tagged||scope&&mag<r*.13))return;
     let label=scope?title.toUpperCase():d+' m';
-    if(locked&&d<14)label=k===K.TERMINAL?'GESPERRT':'ERST DIE TURMBOTS';
-    else if(exit)label='ABHOLUNG  '+d+' m';
+    if(locked&&d<14)label=k===K.TERMINAL?tr("LOCKED","GESPERRT"):tr("SENTRIES FIRST","ERST DIE TURMBOTS");
+    else if(exit)label=tr("EXTRACT  ","ABHOLUNG  ")+d+' m';
     else if(!goal&&(tagged||d<26))label=title.toUpperCase();
+    if(tx)label=title.toUpperCase();
     const compact=!exit&&(off||scope&&mag<r*.21||!goal&&!tagged&&d>=26||!goal&&scope);
     let suppress=compact;
     if(!scope&&d<4&&isUse(k)&&!locked)return;
@@ -317,10 +387,17 @@ export class Hud {
         c.beginPath();c.arc(0,0,size*.29,0,TAU);c.fill();
       }
     }
+    if(!off&&(tx||node)){
+      c.lineWidth=Math.max(1.3,1.75*scale);
+      for(const side of [0,Math.PI]){
+        c.beginPath();c.arc(0,0,size*1.52,side-.58,side+.58);c.stroke();
+        if(tx){c.beginPath();c.arc(0,0,size*2.08,side-.54,side+.54);c.stroke();}
+      }
+    }
     if(!suppress) {
       const row=off?0:-size-1.11*this.font;
       const shift=off?(x>cx?-1:1)*this.font*5.43:0;
-      this.label(label,shift,row,exit?mint:'#fff','center',this.font,true);
+      this.label(label,shift,row,tx?'#ff9983':exit?mint:'#fff','center',this.font,true);
     }
     c.restore();
   }
@@ -359,15 +436,19 @@ export class Hud {
     const hint=this.tip(w,lens);
     const y=portrait?cy+r*.57:lens?cy+r*(this.caption?.41:.55):height*(this.caption?.712:small?.874:.89);
     let status=this.intent,progress=this.progress;
-    if(p.reload>0){progress=1-p.reload/p.reload_time;status='Nachladen';}
-    else if(p.switch_time>0){progress=1-p.switch_time/.48;status='Waffenwechsel';}
-    const remaining=w.deadline||w.departure;
+    if(p.reload>0){progress=1-p.reload/p.reload_time;status=tr("Reload","Nachladen");}
+    else if(p.switch_time>0){progress=1-p.switch_time/.48;status=tr("Switching","Waffenwechsel");}
+    const t=w.tactics;
+    const remaining=w.deadline||w.departure||w.field.pair;
     if(remaining>0){
-      const what=w.departure?'FRACHTER':'ABHOLUNG';
-      this.label(what+'  '+clock(Math.ceil(remaining)),cx,portrait?Math.min(83,Math.max(98,height*.134)-19):small?53:77,
+      const what=w.field.pair?'RESET':w.departure?tr("SHIP","FRACHTER"):tr("EXTRACT","ABHOLUNG");
+      this.label(what+'  '+clock(Math.ceil(remaining))+(t.window>0?tr('  /  ORDER ','  /  EXTRA ')+Math.ceil(t.window)+'s':''),cx,portrait?Math.min(83,Math.max(98,height*.134)-19):small?53:77,
         remaining<=20?red:w.departure?amber:mint,'center',font+2,true);
     }
-    if(this.until>w.time) {
+    if(t.countdown>0){
+      const action=p.battery>=K.JAM_COST/100?(this.input.touch?tr('TAP JAM','STÖREN'):tr('X TO JAM','X STÖRT')):tr('STOP SENDER','SENDER STOPPEN');
+      this.label(tr('UPLINK  ','MELDUNG  ')+t.countdown.toFixed(1)+'s  ·  '+action,cx,cy-r*.29,'#ffb386','center',font,true);
+    }else if(this.until>w.time) {
       c.save();c.globalAlpha=clamp((this.until-w.time)*4);
       this.label(this.message.toUpperCase(),cx,lens?cy-r*.62:cy-r*.51,this.color,'center',font,true);
       c.restore();
@@ -386,19 +467,25 @@ export class Hud {
   tip(w,lens){
     if(!this.options.hints)return '';
     const p=w.player,I=this.input,t=w.time;
-    const touch=I.touch,left=this.options.lefty?'Rechts':'Links',right=this.options.lefty?'Links':'Rechts';
-    if(this.exit&&!lens&&!I.seenMove)return touch?left+' ziehen zum Gehen':'W A S D  ·  Gehen';
+    const touch=I.touch,left=this.options.lefty?tr("Right","Rechts"):tr("Left","Links"),right=this.options.lefty?tr("Left","Links"):tr("Right","Rechts");
+    if(this.exit&&!lens&&!I.seenMove)return touch?tr('Drag '+left+'  ·  Move',left+' ziehen zum Gehen'):tr("W A S D  ·  Move","W A S D  ·  Gehen");
     if(t>14||this.hideHint||w.alarm>0||p.reload>0)return '';
     if(lens){
       if(I.seenShot)return '';
-      if(t<10)return touch?right+' tippen  ·  Schuss':'Linksklick  ·  Schuss';
-      return touch?'Zwei Finger  ·  Zoom':'Mausrad  ·  Zoom';
+      if(t<10)return touch?tr('Tap '+right+'  ·  Fire',right+' tippen  ·  Schuss'):tr("Left click  ·  Fire","Linksklick  ·  Schuss");
+      return touch?tr("Pinch  ·  Zoom","Zwei Finger  ·  Zoom"):tr("Wheel  ·  Zoom","Mausrad  ·  Zoom");
+    }
+    if(!lens&&p.crouching!==2&&t<3.9&&(w.mission===7||w.mission===9))return touch?
+      tr('Hold '+left+'  ·  Go prone',left+' halten  ·  Hinlegen'):tr('Z  ·  Go prone','Z  ·  Hinlegen');
+    if(w.tactics.linked&&t>3.9&&t<8.9&&w.tactics.order===K.ORDER_PENDING){
+      const order=fieldOrder(w.mission);
+      if(order.length*this.font*.66<this.width*.68)return order;
     }
     if(!I.seenScope){
-      if(t>5.8&&!I.seenLook)return touch?right+' ziehen zum Zielen':'Maus ziehen zum Zielen';
-      return touch?right+' tippen  ·  Visier':'Rechtsklick  ·  Visier';
+      if(t>5.8&&!I.seenLook)return touch?tr('Drag '+right+'  ·  Aim',right+' ziehen zum Zielen'):tr("Drag mouse to aim","Maus ziehen zum Zielen");
+      return touch?tr('Tap '+right+'  ·  Scope',right+' tippen  ·  Visier'):tr("Right click  ·  Scope","Rechtsklick  ·  Visier");
     }
-    if(!I.seenMove)return touch?left+' ziehen  ·  Gehen':'W A S D  ·  Gehen';
+    if(!I.seenMove)return touch?tr('Drag '+left+'  ·  Move',left+' ziehen  ·  Gehen'):tr("W A S D  ·  Move","W A S D  ·  Gehen");
     return '';
   }
 }

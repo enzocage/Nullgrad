@@ -1,6 +1,7 @@
 #version 300 es
 #include light
 uniform sampler2DShadow shadows;
+uniform sampler2D uplink;
 uniform mat4 sunClip;
 uniform float pixelStep, gridTime;
 uniform int economy;
@@ -45,6 +46,21 @@ float road(vec2 p,float random){
 
 void main(){
     vec3 n=normalize(normal);
+    // The safe house display uses the workstation's local coordinates.
+    if(surface==26){
+        vec2 uv=vec2((local.x-1.12)/.9,(1.574-local.y)/.49)+.5;
+        vec3 panel=texture(uplink,uv).rgb;
+        float x=clamp((time-5.22)/1.44,0.,1.1);
+        float scan=1.-smoothstep(.0,.018,abs(x-uv.x));
+        float updated=smoothstep(-.05,.05,x-uv.x);
+        vec3 waiting=vec3(1.,.32,.08)*panel.g;
+        if(uv.y>.85)waiting=vec3(.035,.1,.132);
+        if(uv.y<.103)waiting=panel;
+        panel=mix(waiting,panel,updated)+scan*vec3(.11,.38,.31);
+        panel*=.975+.025*sin(uv.y*743.);
+        outPixel=vec4(finish(panel),1.);
+        return;
+    }
     vec3 albedo=color;
     vec3 offset=position-eye;
     float range=max(0.0001,length(offset));
@@ -210,7 +226,7 @@ void main(){
         float charge=1.-smoothstep(.0,.13,abs(arrival-gridTime));
         lit+=charge*vec3(.04,.31,.26)*(.24+.76*mid);
     }
-    if(sector==6. && !hand && surface!=11 && surface!=22) {
+    if(sector==12. && !hand && surface!=11 && surface!=22) {
         vec3 win=position-vec3(1.11,1.84,.39);
         vec3 light=position-vec3(-2.44,2.35,.86);
         vec3 fence=position-vec3(position.x>-.95?.185:-3.445,1.29,5.2);

@@ -3,10 +3,10 @@ import { mul,compose,transform,translate,pose,rotateY,rotateX,rotateZ,clamp,TAU 
 
 const props=[null,'station','hangar','pallet','container','watch','mast','dish','wall','truck',
   'crane','silo','dome','windmill','light','basalt','fir','ship','barrier','gate','generator','exit','flag','pipe','floe','stump','sled',
-  'skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','spillway'];
+  'skerry','lighthouse','boathouse','harbor_span','moraine','cable_horse','cable_tracks','spillway','juniper','reedbed'];
 const actorModels=[null,'patrol','director','sentry','relay','capacitor','drone','plate','terminal','lumo','intel','case','warden','jammer'];
-const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2,3,2.4,22,10,180,167,32,106,119];
-const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1,1,0,18,3,28,21,22,-7,26];
+const reach=[0,10,15,2,4,8,21,11,4,6,30,9,10,28,5,4,8,36,2,8,4,5,6,5,6,2,3,2.4,22,10,180,167,32,106,119,2.38,2.14];
+const heights=[0,3,4,1,1,6,16,6,1,1,12,5,8,17,3,1,5,7,1,3,2,1,2,1,0,1,1,0,18,3,28,21,22,-7,26,.76,.53];
 const cold=[0.89,0.94,1.0], amber=[1,.52,.18], signal=[1,.18,.04], safe=[.16,.95,.77];
 const blue=[.14,.77,1.0], arcWhite=[.79,.98,1.0], violet=[.56,.31,1.0];
 const walker=k=>k===K.PATROL||k===K.DIRECTOR||k===K.SENTRY||k===K.WARDEN;
@@ -117,11 +117,15 @@ export class Stage {
       }
       const x=m[12],z=m[14];
       if(!shadow&&!cam.visible(x,cy,z,r)) continue;
-      if(shadow&&(k===K.SHIP||k===K.FLOE||k>=K.SKERRY)) continue;
+      if(shadow&&(k===K.SHIP||k===K.FLOE||k>=K.SKERRY&&k<=K.SPILLWAY)) continue;
       let name=obj.name;
       if(k===K.FIR) {
         const far=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
         if(shadow||far>(this.level===0?550:this.level===1?1500:3000)*Math.min(3.2,.53/cam.tan)) name='fir_far';
+      }
+      if(k===K.BRUSH||k===K.REEDS){
+        const d=(x-cam.eye[0])**2+(z-cam.eye[2])**2;
+        if(shadow||d>[230,690,1630][this.level]*Math.min(5,.56/cam.tan))name+='_far';
       }
       if(k===K.TRACKS){
         for(const dir of [-1,1]){
@@ -131,7 +135,7 @@ export class Stage {
           mesh.cable_car.add(car);
         }
       }
-      mesh[name].add(m,tint,0,k===K.FLAG?1:active?2:0);
+      mesh[name].add(m,tint,0,k===K.FLAG?1:active?2:k===K.BRUSH||k===K.REEDS?3:0);
       if(k===K.WINDMILL&&!shadow) mesh.blades.add(compose(m,translate(0,26,2),rotateZ(t*.34+x)));
     }
     if(shadow) return;
@@ -303,6 +307,13 @@ export class Stage {
         if(a.hp<=0 || !a.visible) continue;
         if(a.kind===K.RELAY||a.kind===K.JAMMER) s.add(p.x,p.y+1.35,p.z+.59,.94,signal,.3,1,.11,.015);
         if(a.kind===K.DRONE) s.add(p.x,p.y-.25,p.z,.8,signal,.32,1);
+        if(a.kind===K.SENTRY&&a.suspicion>.1&&w.time-a.last_seen<.12){
+          const power=clamp(a.suspicion*1.35);
+          const light=power*(reduced?.84:.74+.18*Math.sin(time*5.2));
+          const u=p.x+.39*Math.sin(a.angle),v=p.y+2.18,z=p.z-.39*Math.cos(a.angle);
+          s.add(u,v,z,2.75,arcWhite,light,1,.25,.016);
+          s.add(u,v,z,.54,[1,.93,.68],power,1,.12,.007);
+        }
         if(walker(a.kind)){
           const facing=Math.sin(a.angle)*(c[0]-p.x)-Math.cos(a.angle)*(c[2]-p.z);
           if(facing>0)s.add(p.x+.32*Math.sin(a.angle),p.y+2.18,p.z-.32*Math.cos(a.angle),.36,a.kind===K.DIRECTOR?blue:signal,.34,1,.12,.007);

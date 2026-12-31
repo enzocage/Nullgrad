@@ -23,7 +23,7 @@ try {
     page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url());});
     await page.goto(host);
     const click=async (id,v='')=>{
-      const target=id==='missions'?page.locator('nav [data-act="missions"]'):id==='back'?page.locator('.back'):page.locator(`[data-act="${id}"]${v?`[data-value="${v}"]`:''}`);
+      const target=id==='missions'?page.locator('nav [data-act="missions"]'):id==='back'?page.locator('.back'):page.locator(`button:not([data-campaign])[data-act="${id}"]${v?`[data-value="${v}"]`:''}`);
       if(touch)await target.tap();
       else await target.click();
     };
@@ -54,11 +54,17 @@ try {
     if(!modes.includes('home')){
       await click('archive');await snap('archive');
       await click('listen');await page.locator('.script .current-line').waitFor();
-      await click('listen');await page.locator('.listen-key[aria-label="Fortsetzen"]').waitFor();
+      await click('listen');await page.locator('.listen-key[aria-label="Resume"]').waitFor();
+      const campaign=n=>page.locator('[data-campaign="'+n+'"]').click();
       await click('group','5');await snap('archive','tape');
+      await campaign(3);await click('group','11');await snap('archive','last-tape');
+      await click('group','12');await snap('archive','incidents');
       await click('back');
       await click('missions');await snap('missions');
-      await click('choose','4');await snap('missions','night');await click('choose','1');
+      await click('choose','4');await snap('missions','night');
+      await campaign(2);await click('choose','7');await snap('missions','hush');
+      await campaign(3);await click('choose','11');await snap('missions','last');
+      await campaign(1);await click('choose','1');
       await click('back');
       await click('settings');await snap('settings');await click('back');
       await click('help');await snap('help');await click('back');

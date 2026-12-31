@@ -2,6 +2,7 @@
 // and mobile web platform APIs, not real Safari or iOS device behaviour.
 import {createRequire} from 'node:module';
 import fs from 'node:fs';
+import { dialogue } from '../web/host/dialogue.js';
 import assert from 'node:assert/strict';
 const {webkit,devices}=createRequire(import.meta.url)('playwright');
 const host=process.env.QA_HOST||'http://127.0.0.1:3000/';
@@ -14,7 +15,7 @@ try {
   const page=await b.newPage({...devices['iPhone 14 landscape'],deviceScaleFactor:1});
   page.setDefaultTimeout(45000);
   page.on('pageerror',err=>{errors.push(err.stack);console.error(err);});
-  page.on('console',e=>{if(e.text().includes('Ton konnte nicht geladen werden'))audioErrors.push(e.text());if(['error','warning'].includes(e.type()))console.log(e.type(),e.text().slice(0,200));});
+  page.on('console',e=>{if(/Failed to load audio|Ton konnte nicht geladen werden/.test(e.text()))audioErrors.push(e.text());if(['error','warning'].includes(e.type()))console.log(e.type(),e.text().slice(0,200));});
   const screen=id=>page.locator('body[data-screen="'+id+'"]').waitFor();
   const tap=id=>page.locator('[data-act="'+id+'"]').first().tap();
   const snap=id=>page.screenshot({path:folder+'webkit-'+id+'.png'});
@@ -38,8 +39,8 @@ try {
     await ctx.close();
     return buf.duration;
   });
-  assert.ok(duration>25&&duration<27);
-  console.log('Decoded German intro',duration,'s');
+  assert.ok(Math.abs(duration-dialogue.kaldvik.duration)<.1);
+  console.log('Decoded English intro',duration,'s');
   await snap('tape');
   await tap('listen');
   await tap('back');

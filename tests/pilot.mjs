@@ -13,9 +13,9 @@ const position=p=>({x:p.x,y:p.y,z:p.z});
 const dt=1/40;
 
 export class Pilot {
-  constructor(m=0,kit=0,difficulty=0){
+  constructor(m=0,kit=0,difficulty=0,linked=false){
     this.sim=fresh();
-    this.w=this.sim.begin(m,kit,difficulty);
+    this.w=this.sim.begin(m,kit,difficulty,linked);
     this.p=this.w.player;
     this.actors=this.w.actors.slice(0,this.w.actor_count);
     this.events=[];

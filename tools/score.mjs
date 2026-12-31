@@ -15,11 +15,14 @@ const cue = [
   ['chase',8.7,60*60/113,1.98],
   ['homecoming',10.7,0,0,'afade=t=out:st=26:d=2.8'],
   ['deadline',2.4,0,0,'atrim=end=90.2,afade=t=out:st=88.83:d=1.33'],
+  ['current',.6,60.8,2.4],
+  ['horizon',4,60,3.8],
   ['port',28,14.31,1.49],
   ['fan',5,5.63,.32]
 ];
 ensure(out+'/music');
 for(const [name,level,period,cross,filter='anull'] of cue){
+  if(process.argv.length>3&&!process.argv.slice(3).includes(name))continue;
   const file=studio+'/'+name+'.wav';
   const track=audio(src(name),2,filter);
   const bytes=samples(period)*2;

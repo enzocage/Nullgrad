@@ -1,0 +1,96 @@
+namespace nullgrad
+
+@inline priv fn eye_height(stance: f32) -> f32 {
+    1.64-0.66*sat(stance)-0.61*sat(stance-1.0)
+}
+
+// Place directly after the old prop list. Keep terrain, patrol seeds,
+// extraction and solid footprints identical on the original islands.
+priv fn thicket(mut w: World, kind: u32, x: f32, z: f32, size: f32) {
+    let center = surface(w,x,z)
+    if blocked(w,center,0.83) || gap(center,w.extract)<3.05 { return }
+    let heading = x*0.787+z*0.245
+    let scale = point(size,size,size)
+    place(mut w,kind,center,scale,heading,0)
+}
+
+priv fn brush_lines(mut w: World) {
+    w.field.cover_start = w.prop_count
+    if w.mission == 0 { return }
+    let x = w.player.pos.x
+    // The operator starts on the sheltered lip of the observation ridge.
+    thicket(mut w,BRUSH,x+0.29,75.86,1.62)
+    thicket(mut w,BRUSH,x-3.1,70.5,1.28)
+    thicket(mut w,REEDS,x+3.1,70.4,1.38)
+    for d in [-1.0f32,1.0f32] {
+        thicket(mut w,BRUSH,d*13.4,58.0+d*3.0,1.46)
+        thicket(mut w,BRUSH,d*16.1,57.6+d*3.0,1.15)
+        thicket(mut w,REEDS,d*7.0,39.0,1.31)
+        thicket(mut w,REEDS,d*9.5,38.0,1.45)
+        thicket(mut w,BRUSH,d*26.0,31.0,1.46)
+        thicket(mut w,BRUSH,d*24.1,29.3,1.16)
+        thicket(mut w,BRUSH,d*36.5,9.5,1.25)
+        thicket(mut w,REEDS,d*28.0,-3.0,1.40)
+        thicket(mut w,BRUSH,d*17.0,-5.0,1.33)
+        thicket(mut w,BRUSH,d*50.0,-12.0,1.43)
+        thicket(mut w,REEDS,d*52.0,-30.0,1.36)
+        thicket(mut w,BRUSH,d*45.5,-47.0,1.50)
+        thicket(mut w,REEDS,d*27.0,-37.5,1.15)
+        thicket(mut w,BRUSH,d*14.5,-29.0,1.13)
+        thicket(mut w,BRUSH,d*7.1,-58.0,1.36)
+    }
+    if w.mission == 7 {
+        for d in [-1.0f32,1.0f32] {
+            thicket(mut w,REEDS,d*24.0,-20.3,1.32)
+            thicket(mut w,BRUSH,d*28.0,-17.0,1.35)
+        }
+    }
+}
+
+priv fn cover_at(w: World, point_at: Point) -> f32 {
+    let found = 0.0f32
+    for i in w.field.cover_start.to_u64()..w.prop_count.to_u64() {
+        let b = w.props[i]
+        if b.kind != BRUSH && b.kind != REEDS { continue }
+        let d = gap(point_at,b.pos)/b.scale.x
+        if d > 1.64 { continue }
+        let height = if b.kind == BRUSH { 1.48f32 } else { 1.04f32 }
+        let density = if b.kind == BRUSH { 1.0f32 } else { 0.86f32 }
+        let above = (point_at.y-b.pos.y)/b.scale.y
+        let up = 1.0-fade(height*0.66,height*1.13,above)
+        let shade = density*(1.0-fade(0.86,1.64,d))*up
+        found = std.f32.max(shade,found)
+    }
+    found
+}
+
+// Silhouette, posture, movement and the visible pulse at the muzzle
+// interact. The same value drives the HUD, live sensors and tagged map.
+priv fn signature(w: World, shade: f32) -> f32 {
+    let stance = w.player.stance
+    let posture = 1.0-0.42*sat(stance)-0.29*sat(stance-1.0)
+    let movement = if w.tactics.linked != 0 { sat(w.player.speed/6.4) } else { 0.0f32 }
+    let flash = sat(w.field.exposed*1.7)
+    let screen = shade*(0.39+0.29*sat(stance))*(1.0-0.46*movement)*(1.0-flash)
+    posture*(1.0-screen)*(1.0+movement*0.27)+flash*(1.04-posture)
+}
+
+priv fn update_cover(mut w: World, dt: f32) {
+    w.field.exposed = cool(w.field.exposed,dt)
+    w.field.cover = cover_at(w,w.player.pos)
+    w.field.visibility = signature(w,w.field.cover)
+}
+
+priv fn player_intersection(w: World, p: Point, d: Point) -> f32 {
+    let prone = sat(w.player.stance-1.0)
+    let center = plus(w.player.pos,point(0.0,-0.46+sat(w.player.stance)*0.19+prone*0.16,0.0))
+    let height = 0.76-sat(w.player.stance)*0.24-prone*0.28
+    if prone == 0.0 { return oval(p,d,center,point(0.39,height,0.39)) }
+    // Rotate the long lying silhouette with the player's heading.
+    let axis = turn(w.player.yaw,0.0)
+    let side = turn(w.player.yaw+std.f32.HALF_PI,0.0)
+    let a = minus(p,center)
+    let start = point(dot(a,side),a.y,dot(a,axis)+0.49*prone)
+    let step = point(dot(d,side),d.y,dot(d,axis))
+    oval(start,step,Point {},point(0.39,height,0.39+0.55*prone))
+}

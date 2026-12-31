@@ -64,11 +64,19 @@ priv fn route_length(mut w: World) {
 // A sentinel border allows neighbour indices to stay in the same fixed
 // work area. Each cell enters the queue once, storing its predecessor + 1.
 priv fn plot(mut w: World, pin: Point, link: u32) -> bool {
-    let source = w.player.pos
+    let path = Route {}
+    if !plan_route(w,w.player.pos,pin,link,mut path) { return false }
+    w.path = path
+    route_length(mut w)
+    true
+}
+
+// Pursuit reuses the same obstacle test, without writing the player's pin.
+priv fn plan_route(w: World, source: Point, pin: Point, link: u32, mut result: Route) -> bool {
     if outside(w.mission,pin) || gap(source,pin) < 2.15 { return false }
     if corridor(w,source,pin,0.5) {
-        w.path = Route { pin, link, origin: source, check_at: w.time+0.22, count: 1, distance: gap(source,pin) }
-        w.path.turns[0] = pin
+        result = Route { pin, link, origin: source, check_at: w.time+0.22, count: 1, distance: gap(source,pin) }
+        result.turns[0] = pin
         return true
     }
     let parent: [u16; 36864] = [0u16; 36864]
@@ -165,8 +173,7 @@ priv fn plot(mut w: World, pin: Point, link: u32) -> bool {
         path.turns[path.count.to_u64()] = surface(w,last.x,last.z)
         path.count += 1
     }
-    w.path = path
-    route_length(mut w)
+    result = path
     true
 }
 

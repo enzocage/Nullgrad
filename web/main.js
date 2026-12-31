@@ -1,3 +1,4 @@
+import { t as tr, showLine } from './host/language.js';
 import { Interruption } from './host/interruption.js';
 import { Simulation } from './host/sim.js';
 import { K } from './host/layout.js';
@@ -9,7 +10,7 @@ import { Profile, defaults } from './host/profile.js';
 import { Renderer, loadResources } from './view/renderer.js';
 import { clamp } from './view/math.js';
 import { Recorder,Flight,duration,strikeAt } from './view/flight.js';
-import { robots } from './ui/content.js';
+import { robots, localize } from './ui/content.js';
 import { Hud } from './ui/hud.js';
 import { drawMap, chartTap, cyclePin } from './ui/map.js';
 import * as screens from './ui/screens.js';
@@ -25,6 +26,7 @@ class Game {
     this.slot=new Interruption();
     this.recovery=this.slot.read();
     this.o=this.profile.options;
+    this.language();
     this.audio=new Mixer(this.o,(l,id,t)=>this.caption(l,id,t),id=>this.profile.remember(id));
     this.input=new Controls(field,this.o,()=>this.pause(),()=>this.audio.unlock());
     this.hud=new Hud(this.input,this.o);
@@ -36,6 +38,13 @@ class Game {
     this.unit=0;this.orbit=-.38;this.elevation=.123;this.magnification=1;
     this.events();
     this.show('home');
+  }
+  language(){
+    localize(this.o.language);
+    document.documentElement.lang=tr('en','de');
+    document.title='NULLGRAD · '+tr('Northern Command','Nordkommando');
+    scene.setAttribute('aria-label',tr('3D game world','3D-Spielwelt'));
+    this.hud?.localize(this.inMatch?this.w:null);
   }
   events(){
     panel.addEventListener('click',e=>{
@@ -101,7 +110,7 @@ class Game {
       this.pause();
       if(this.screen==='film')this.finishFilm();
       if(this.screen==='replay')this.closeReplay();
-      this.notify('Grafik wird wiederhergestellt …');
+      this.notify(tr("Restoring graphics…","Grafik wird wiederhergestellt …"));
     });
     scene.addEventListener('webglcontextrestored',()=>{
       this.lost=false;
@@ -113,7 +122,7 @@ class Game {
           this.renderer.zoomFraction=this.w.player.scoped;
           this.resize();
         } else if(this.screen==='armory'||this.screen==='robots')this.catalog();
-        this.notify('Grafik wiederhergestellt');
+        this.notify(tr("Graphics restored","Grafik wiederhergestellt"));
       } catch(e){this.fail(e);}
     });
   }
@@ -164,7 +173,7 @@ class Game {
     }
     if(name==='settings')this.offline.refresh();
     if(name==='armory'||name==='robots')this.catalog().catch(error=>this.fail(error));
-    if(name==='pause')drawMap(byId('chart'),this.w,this.renderer.ground);
+    if(name==='pause')drawMap(byId('chart'),this.w,this.renderer.ground,this.game);
     if(!playing&&name!=='loading')panel.scrollTop=0;
   }
   caption(line,id,t){
@@ -172,10 +181,10 @@ class Game {
       if(this.audio?.radio)screens.tapeProgress(this.audio.radio,t,line);
       return;
     }
-    const show=this.o.captions&&line;
+    const show=showLine(line,this.o);
     if(this.hud)this.hud.caption=!!show;
-    screens.caption(byId('caption'),this.screen==='play'||this.screen==='film'?show:null);
-    if(this.screen==='result')screens.caption(byId('result-caption'),show);
+    screens.caption(byId('caption'),this.screen==='play'||this.screen==='film'?show:null,this.o);
+    if(this.screen==='result')screens.caption(byId('result-caption'),show,this.o);
   }
   playTape(time=0){
     if(!this.tape)return;
@@ -205,7 +214,7 @@ class Game {
       const root=document.documentElement;
       if(screens.isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
       else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
-    } catch {this.notify('Vollbild ist in diesem Browserfenster gesperrt.');}
+    } catch {this.notify(tr("Full screen is unavailable in this browser window.","Vollbild ist in diesem Browserfenster gesperrt."));}
   }
   placePin(choice){
     if(this.screen!=='pause'||this.confirming)return;
@@ -213,14 +222,14 @@ class Game {
     if(choice){
       const {x,z}=choice.pos;
       if(!game.waypoint(x,z,choice.link)){
-        this.notify(Math.hypot(x-w.player.pos.x,z-w.player.pos.z)<2.15?'Schon am Wegpunkt':'Hier ist kein Weg erreichbar');
+        this.notify(Math.hypot(x-w.player.pos.x,z-w.player.pos.z)<2.15?tr("Already at waypoint","Schon am Wegpunkt"):tr("No route to this point","Hier ist kein Weg erreichbar"));
         return;
       }
     }else game.clearWaypoint();
     this.audio.cue(choice?1:0,.51,1.27);
     this.w=game.world;
     this.slot.save(this.w,this.audio.radio);
-    drawMap(byId('chart'),this.w,this.renderer.ground);
+    drawMap(byId('chart'),this.w,this.renderer.ground,this.game);
   }
   closeDialog(){
     panel.querySelector('.dialog-back')?.remove();
@@ -247,6 +256,13 @@ class Game {
     this.audio.cue(['start','training','again','next'].includes(id)?1:0,.51);
     if(['home','again','cancel'].includes(id))this.closeDialog();
     switch(id){
+      case 'link':
+        if(this.o.mission>5)break;
+        this.o.linked=!this.o.linked;
+        this.profile.save();
+        this.show('missions');
+        panel.querySelector('[data-act="link"]').focus({preventScroll:true});
+        break;
       case 'route':this.placePin(this.w.path.count?null:cyclePin(this.w));break;
       case 'offline':this.offline.install();break;
       case 'fullscreen':this.fullscreen();break;
@@ -285,7 +301,7 @@ class Game {
       case 'start':this.start(this.o.mission);break;
       case 'training':this.start(0);break;
       case 'again':this.start(this.chapter);break;
-      case 'next':this.start(Math.min(5,this.chapter+1));break;
+      case 'next':this.start(Math.min(K.LAST_MISSION,this.chapter+1));break;
       case 'resume':this.resume();break;
       case 'missions':
         if(this.screen==='result')this.home();
@@ -310,6 +326,7 @@ class Game {
       case 'defaults':{
         const {mission,kit}=this.o;
         Object.assign(this.o,defaults,{mission,kit});
+        this.language();
         this.audio.update();
         this.profile.save();
         this.show('settings');
@@ -328,6 +345,11 @@ class Game {
     if(!(option in defaults))return;
     const value=el.type==='checkbox'?el.checked:Number(el.value);
     this.o[option]=value;
+    if(option==='language'){
+      this.language();
+      this.show('settings');
+      panel.querySelector('[data-option="language"]').focus({preventScroll:true});
+    }
     if(el.type==='range')el.nextElementSibling.textContent=value+' %';
     if(option==='volume'&&value>0){this.o.muted=false;this.audio.unlock();}
     if(option==='music')this.audio.selectScore();
@@ -410,7 +432,7 @@ class Game {
     if(!width||!height)return;
     this.renderer.resize(width,height);
     this.hud.resize(width,height);
-    if(this.screen==='pause'&&byId('chart'))drawMap(byId('chart'),this.w,this.renderer.ground);
+    if(this.screen==='pause'&&byId('chart'))drawMap(byId('chart'),this.w,this.renderer.ground,this.game);
     if(this.screen!=='play'&&this.renderer.stage&&this.w===this.renderer.w){
       this.hud.draw(this.w,this.renderer.draw(0),this.renderer.zoomFraction,0);
     }
@@ -426,14 +448,14 @@ class Game {
     try {
       await frame();
       await this.init();
-      if(this.lost)throw Error('Grafik ist unterbrochen. Versuche es in einem Moment erneut.');
-      byId('status').textContent='Gelände und Schatten werden berechnet';
+      if(this.lost)throw Error(tr("Graphics interrupted. Try again in a moment.","Grafik ist unterbrochen. Versuche es in einem Moment erneut."));
+      byId('status').textContent=tr("Building terrain and shadows","Gelände und Schatten werden berechnet");
       await frame();
       if(resume){
         try{this.w=this.slot.restore(this.game,resume);}
         catch(error){this.slot.clear();this.recovery=null;throw error;}
       }else{
-        this.game.begin(mission,this.o.kit,this.o.difficulty);
+        this.game.begin(mission,this.o.kit,this.o.difficulty,this.o.linked);
         this.w=this.game.step(.001);
       }
       const r=this.renderer;
@@ -444,7 +466,7 @@ class Game {
       if(resume)r.zoomFraction=this.w.player.scoped;
       this.recorder=new Recorder(this.w.highlight.distance);
       this.hud.reset(this.w);
-      byId('status').textContent='Funkverbindung steht';
+      byId('status').textContent=tr("Comms online","Funkverbindung steht");
       this.inMatch=true;
       this.launch();
       this.audio.begin(mission,resume);
@@ -616,11 +638,11 @@ class Game {
     if(from==='archive'){
       this.chapter=5;
       this.show('loading');
-      byId('status').textContent='Heimkehr wird vorbereitet';
+      byId('status').textContent=tr("Loading mountain safe house","Bergversteck wird geladen");
     }else radio.pause(true);
     try {
       await this.init();
-      if(this.lost)throw Error('Grafik ist unterbrochen.');
+      if(this.lost)throw Error(tr("Graphics interrupted.","Grafik ist unterbrochen."));
       const r=this.renderer;
       r.reduced=this.o.reduced;
       r.level=this.level();
@@ -675,8 +697,8 @@ class Game {
     this.input.stop();
     this.inMatch=false;
     this.show('error');
-    panel.innerHTML=`<section class="loading"><h2>Start unterbrochen</h2><p></p>${screens.action('home','Hauptmenü','back')}</section>`;
-    panel.querySelector('p').textContent=error.message||'Die Spieldateien konnten nicht geladen werden.';
+    panel.innerHTML=`<section class="loading"><h2>${tr("Launch interrupted","Start unterbrochen")}</h2><p></p>${screens.action('home',tr("Main menu","Hauptmenü"),'back')}</section>`;
+    panel.querySelector('p').textContent=error.message||tr("Failed to load game files.","Die Spieldateien konnten nicht geladen werden.");
   }
 }
 

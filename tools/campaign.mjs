@@ -22,7 +22,8 @@ class Route extends Pilot {
   }
 }
 const routes=Array.from({length:5},(_,i)=>{
-  const pilot=new Route(i+1);
+  const pilot=new Route(i+1,0,0,!options.includes("classic"));
+  if(pilot.w.tactics.linked&&i===4)pilot.step(K.JAM);
   const w=pilot.campaign({clear:true,optional:true});
   assert.equal(w.state,K.WON);
   const first=pilot.events.find(e=>e.kind===K.POWER_DOWN);
@@ -93,6 +94,7 @@ try {
   await page.goto(host);
   await screen('home');await tap('settings');
   await page.locator('[data-option="quality"]').selectOption('0');
+  if(options.includes('classic'))await page.locator('[data-option="linked"]').uncheck();
   await tap('back');await tap('start');
   let stars=0;
   for(let m=1;m<=5;m++){
@@ -125,7 +127,7 @@ try {
     }
     await screen('result');
     assert.equal(await page.locator('#optics').isVisible(),false);
-    assert.equal(await page.locator('.result h1').textContent(),'Auftrag erfüllt');
+    assert.equal(await page.locator('.result h1').textContent(),'Mission complete');
     assert.equal(await page.evaluate(()=>lab.profile.stars),stars);
     assert.ok(await page.evaluate(id=>lab.profile.heard.has(id),memories[m]));
     await snap('result-'+m);
@@ -136,12 +138,14 @@ try {
   await page.setViewportSize({width:height,height:width});
   await snap('rotated');await tap('home');await screen('home');
   await page.reload();await screen('home');
-  const data=await page.evaluate(()=>({wins:lab.profile.best.slice(1).map(r=>r.wins),
+  const data=await page.evaluate(()=>({wins:lab.profile.best.slice(1,6).map(r=>r.wins),
     stars:lab.profile.stars,heard:[...lab.profile.heard]}));
   assert.deepEqual(data.wins,[1,1,1,1,1]);assert.equal(data.stars,stars);
-  for(const name of [...memories.slice(1),'homecoming'])assert.ok(data.heard.includes(name));
+  for(const name of [...memories.slice(1,6),'homecoming'])assert.ok(data.heard.includes(name));
   await tap('archive');await screen('archive');
-  await page.locator('.tape').filter({hasText:'Unser Fenster'}).tap();
+  await page.locator('[data-campaign="1"]').tap();
+  await page.locator('.group [data-value="5"]').tap();
+  await page.locator('.tape').filter({hasText:'Going dark'}).tap();
   await page.locator('[data-act="film"]').waitFor();await snap('archived');
   await page.close();
   console.log('Save and archive survived reload,',data.heard.length,'scenes.');

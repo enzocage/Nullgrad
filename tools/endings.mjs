@@ -43,7 +43,7 @@ try {
       console.log(path);
     };
     await screen('home');await tap('archive');
-    await page.locator('.tape').filter({hasText:'Unser Fenster'}).tap();
+    await page.locator('.tape').filter({hasText:'Going dark'}).tap();
     await page.locator('[data-act="film"]').waitFor();await snap('afterstory');
     await tap('film');await screen('film');
     await page.locator('#caption span').waitFor();

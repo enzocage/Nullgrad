@@ -1,542 +1,1050 @@
-// Timings in seconds. Generated from the final radio edit by tools/mix.mjs.
+// Timings in seconds. Generated from the web radio edit by tools/mix.mjs.
 export const dialogue = {
   "check": {
-    "duration": 16.617,
+    "duration": 6.658,
     "lines": [
       {
         "at": 0,
-        "end": 3.037,
-        "role": "Mara",
-        "speech": "Funkprobe. Hörst du mich, Jonas?"
+        "end": 3.835,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "Range is live, Cage. Five plates. Last two are moving.",
+        "de": "Schießstand frei, Cage. Fünf Scheiben. Die letzten zwei bewegen sich."
       },
       {
-        "at": 3.147,
-        "end": 7.51,
-        "role": "Jonas",
-        "speech": "Sogar, wie du mit dem Ring auf die Tasse klopfst."
-      },
-      {
-        "at": 7.62,
-        "end": 12.267,
-        "role": "Mara",
-        "speech": "Erwischt. Fünf Scheiben. Die letzten zwei bewegen sich."
-      },
-      {
-        "at": 12.377,
-        "end": 16.507,
-        "role": "Jonas",
-        "speech": "Fünf Schüsse. Der Kaffee geht auf dich."
-      }
-    ]
-  },
-  "coffee": {
-    "duration": 3.137,
-    "lines": [
-      {
-        "at": 0,
-        "end": 3.027,
-        "role": "Mara",
-        "speech": "Geschafft. Ich setz schon mal Wasser auf."
-      }
-    ]
-  },
-  "kaldvik": {
-    "duration": 25.408,
-    "lines": [
-      {
-        "at": 0,
-        "end": 6.277,
-        "role": "Mara",
-        "speech": "Jonas? Da bist du ja. Seit dem Sonnensturm spielen die Roboter auf der Insel verrückt."
-      },
-      {
-        "at": 6.387,
-        "end": 10.482,
-        "role": "Jonas",
-        "speech": "Mara, ich bin oben. Was ist mit dem Dorf?"
-      },
-      {
-        "at": 10.592,
-        "end": 17.789,
-        "role": "Mara",
-        "speech": "Die Heizung ist aus. Schalte den orangefarbenen Leitroboter ab. Und das Relais an der Schüssel."
-      },
-      {
-        "at": 17.899,
-        "end": 21.421,
-        "role": "Jonas",
-        "speech": "Ich bring euch die Wärme zurück."
-      },
-      {
-        "at": 21.531,
-        "end": 25.298,
-        "role": "Mara",
-        "speech": "Ich will, dass du auch zurückkommst."
-      }
-    ]
-  },
-  "ridge": {
-    "duration": 4.337,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.227,
-        "role": "Mara",
-        "speech": "Der Kanal ist frei. Am Osthang wartet dein Schlitten."
-      }
-    ]
-  },
-  "harbor": {
-    "duration": 25.881,
-    "lines": [
-      {
-        "at": 0,
-        "end": 6.597,
-        "role": "Mara",
-        "speech": "Das Frachtschiff fährt ohne Besatzung. Es hat die letzten Akkus fürs Dorf an Bord."
-      },
-      {
-        "at": 6.707,
-        "end": 11.024,
-        "role": "Jonas",
-        "speech": "Die Leinen lösen sich. Wie stoppen wir es?"
-      },
-      {
-        "at": 11.134,
-        "end": 17.411,
-        "role": "Mara",
-        "speech": "Schalte den Ladebot ab. Dann entlade beide rot markierten Speicher am Kai."
-      },
-      {
-        "at": 17.521,
-        "end": 20.494,
-        "role": "Jonas",
-        "speech": "Wenn der Funk abreißt …"
-      },
-      {
-        "at": 20.524,
-        "end": 25.771,
-        "role": "Mara",
-        "speech": "Zwei kurze Signale, ein langes. Wie damals an deiner Tür."
-      }
-    ]
-  },
-  "harborcode": {
-    "duration": 11.597,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.74,
-        "role": "Jonas",
-        "speech": "Das Schiff liegt fest. Hörst du das auch?"
-      },
-      {
-        "at": 5.03,
-        "end": 6.25,
-        "role": "Signal",
-        "speech": "Zweimal kurz, einmal lang."
-      },
-      {
-        "at": 6.43,
-        "end": 11.487,
-        "role": "Mara",
-        "speech": "Das kommt vom Observatorium. Da ruft jemand um Hilfe."
-      }
-    ]
-  },
-  "array": {
-    "duration": 28.977,
-    "lines": [
-      {
-        "at": 0,
-        "end": 6.397,
-        "role": "Mara",
-        "speech": "Am Observatorium stört etwas den Empfang. Schalte den Sender und die Drohne ab."
-      },
-      {
-        "at": 6.687,
-        "end": 7.907,
-        "role": "Signal",
-        "speech": "Zweimal kurz, einmal lang."
-      },
-      {
-        "at": 8.087,
-        "end": 14.226,
-        "role": "Jonas",
-        "speech": "Warte. Zwei kurze, ein langer. Wer kennt unser Zeichen?"
-      },
-      {
-        "at": 14.336,
-        "end": 20.073,
-        "role": "Mara",
-        "speech": "Lumo! Unser kleiner Reparaturroboter. Hol seine Nachricht vom Terminal."
-      },
-      {
-        "at": 20.183,
-        "end": 25.06,
-        "role": "Jonas",
-        "speech": "Du hast ihn wirklich auf mich aufpassen lassen?"
-      },
-      {
-        "at": 25.17,
-        "end": 28.867,
-        "role": "Mara",
-        "speech": "Irgendwer muss es ja tun."
-      }
-    ]
-  },
-  "coordinates": {
-    "duration": 5.047,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.937,
-        "role": "Mara",
-        "speech": "Ich hab die Koordinaten. Lumo sitzt am Pass fest."
-      }
-    ]
-  },
-  "night": {
-    "duration": 25.814,
-    "lines": [
-      {
-        "at": 0,
-        "end": 5.893,
-        "role": "Jonas",
-        "speech": "Ich seh ein türkises Licht. Lumo bewegt sich kaum noch."
-      },
-      {
-        "at": 6.003,
-        "end": 12.04,
-        "role": "Mara",
-        "speech": "Zwei Turmroboter haben ihn im Visier. Schalte beide ab. Dann geh zu ihm."
-      },
-      {
-        "at": 12.15,
-        "end": 16.689,
-        "role": "Jonas",
-        "speech": "Er hat noch die Delle vom ersten Winter."
-      },
-      {
-        "at": 16.799,
-        "end": 21.546,
-        "role": "Mara",
-        "speech": "Ja. Da haben wir uns zum ersten Mal geküsst."
-      },
-      {
-        "at": 21.936,
-        "end": 25.704,
-        "role": "Jonas",
-        "speech": "Vor deiner Werkstatt. Im Schnee."
-      }
-    ]
-  },
-  "key": {
-    "duration": 6.047,
-    "lines": [
-      {
-        "at": 0,
-        "end": 5.937,
-        "role": "Mara",
-        "speech": "Lumo sendet den Startcode. Jonas, wir können das Kraftwerk neu starten."
-      }
-    ]
-  },
-  "power": {
-    "duration": 29.991,
-    "lines": [
-      {
-        "at": 0,
-        "end": 6.738,
-        "role": "Mara",
-        "speech": "Der Hauptroboter hält die Anlage gesperrt. Schalte ihn und die beiden Relais ab."
-      },
-      {
-        "at": 6.848,
-        "end": 12.181,
-        "role": "Jonas",
-        "speech": "Danach spiele ich Lumos Code am Terminal ein."
-      },
-      {
-        "at": 12.291,
-        "end": 18.818,
-        "role": "Mara",
-        "speech": "Nach dem letzten Ziel hast du neunzig Sekunden, bis die Schleusen schließen."
-      },
-      {
-        "at": 18.928,
-        "end": 24.354,
-        "role": "Jonas",
-        "speech": "Mara. Wenn ich heimkomme, lass das Küchenlicht an."
-      },
-      {
-        "at": 24.834,
-        "end": 29.881,
-        "role": "Mara",
-        "speech": "Zum ersten Mal heute wünsch ich mir, ich könnte das."
-      }
-    ]
-  },
-  "gates": {
-    "duration": 4.047,
-    "lines": [
-      {
-        "at": 0,
-        "end": 3.937,
-        "role": "Mara",
-        "speech": "Der Strom ist da! Los, zum Ostpass!"
-      }
-    ]
-  },
-  "lanterns": {
-    "duration": 9.148,
-    "lines": [
-      {
-        "at": 0,
-        "end": 5.671,
-        "role": "Jonas",
-        "speech": "Auf der Blackbox ist ein Foto von uns. Mit den Papierlaternen."
-      },
-      {
-        "at": 5.781,
-        "end": 9.038,
-        "role": "Mara",
-        "speech": "Die hab ich noch. Oben auf dem Schrank."
-      }
-    ]
-  },
-  "sketch": {
-    "duration": 9.606,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.847,
-        "role": "Mara",
-        "speech": "Das Hafenbuch ist heil. Weißt du noch, was du hinten reingemalt hast?"
-      },
-      {
-        "at": 4.957,
-        "end": 9.496,
-        "role": "Jonas",
-        "speech": "Unser Haus. Mit Fenstern bis zum Boden."
-      }
-    ]
-  },
-  "blueprint": {
-    "duration": 9.825,
-    "lines": [
-      {
-        "at": 0,
-        "end": 5.568,
-        "role": "Jonas",
-        "speech": "Ein Bauplan für einen kleinen Roboter. Ist das deine Schrift?"
-      },
-      {
-        "at": 5.678,
-        "end": 9.715,
-        "role": "Mara",
-        "speech": "Ja. Ich hab ihm beigebracht, wie man an Türen klopft."
-      }
-    ]
-  },
-  "film": {
-    "duration": 9.078,
-    "lines": [
-      {
-        "at": 0,
-        "end": 3.721,
-        "role": "Jonas",
-        "speech": "Hier ist ein Video vom ersten Schnee."
-      },
-      {
-        "at": 3.831,
-        "end": 8.968,
-        "role": "Mara",
-        "speech": "Bitte heb es auf. Ich will sehen, wie du mich damals angesehen hast."
-      }
-    ]
-  },
-  "shift": {
-    "duration": 10.021,
-    "lines": [
-      {
-        "at": 0,
-        "end": 5.824,
-        "role": "Jonas",
-        "speech": "Da ist dein Antrag auf Nachtschicht. Du wolltest das Nordlicht sehen."
-      },
-      {
-        "at": 5.934,
-        "end": 9.911,
-        "role": "Mara",
-        "speech": "Eigentlich wollte ich nur mit dir allein sein."
-      }
-    ]
-  },
-  "light": {
-    "duration": 5,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.89,
-        "role": "Mara",
-        "speech": "Der Weg ist frei. Jetzt zum Terminal unter der Laterne."
-      }
-    ]
-  },
-  "rescue": {
-    "duration": 4.147,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.037,
-        "role": "Mara",
-        "speech": "Beide Türme sind aus. Hol Lumo da raus!"
-      }
-    ]
-  },
-  "restart": {
-    "duration": 4.775,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.665,
-        "role": "Mara",
-        "speech": "Die Sperre ist weg. Spiel den Code am Terminal ein."
-      }
-    ]
-  },
-  "countdown": {
-    "duration": 3.707,
-    "lines": [
-      {
-        "at": 0,
-        "end": 3.597,
-        "role": "Mara",
-        "speech": "Noch dreißig Sekunden. Lauf, Jonas!"
-      }
-    ]
-  },
-  "closed": {
-    "duration": 4.198,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.088,
-        "role": "Mara",
-        "speech": "Die Schleusen sind zu. Wir kommen zu spät."
-      }
-    ]
-  },
-  "broken": {
-    "duration": 4.527,
-    "lines": [
-      {
-        "at": 0,
-        "end": 4.417,
-        "role": "Mara",
-        "speech": "Lumo? Oh nein. Ich hab sein Signal verloren."
-      }
-    ]
-  },
-  "hurt": {
-    "duration": 5.627,
-    "lines": [
-      {
-        "at": 0,
-        "end": 5.517,
-        "role": "Mara",
-        "speech": "Jonas, deine Anzeige ist rot. Geh in Deckung. Ich bleib bei dir."
-      }
-    ]
-  },
-  "contact": {
-    "duration": 4.623,
-    "lines": [
-      {
-        "at": 0,
-        "end": 1.886,
-        "role": "Jonas",
-        "speech": "Bleib auf dem Kanal."
-      },
-      {
-        "at": 1.996,
-        "end": 4.513,
-        "role": "Mara",
-        "speech": "Ich bin hier, Jonas."
+        "at": 3.931,
+        "end": 6.498,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Copy. Five rounds in the mag.",
+        "de": "Verstanden. Fünf Schuss im Magazin."
       }
     ]
   },
   "lead": {
-    "duration": 2.327,
+    "duration": 2.86,
     "lines": [
       {
         "at": 0,
-        "end": 2.217,
-        "role": "Mara",
-        "speech": "Ziele ein Stück voraus."
+        "end": 2.7,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Aim just ahead of moving plates.",
+        "de": "Bei bewegten Scheiben leicht vorhalten."
+      }
+    ]
+  },
+  "coffee": {
+    "duration": 3.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Five hits confirmed. Cleared for deployment.",
+        "de": "Fünf Treffer bestätigt. Einsatzfreigabe erteilt."
+      }
+    ]
+  },
+  "kaldvik": {
+    "duration": 23.835,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.235,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "Special Agent Enzo Cage, this is Laura. Radio check.",
+        "de": "Spezialagent Enzo Cage, hier ist Laura. Funkprobe."
+      },
+      {
+        "at": 4.331,
+        "end": 6.984,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Loud and clear, Laura. Send it.",
+        "de": "Laut und deutlich, Laura. Kommen."
+      },
+      {
+        "at": 7.08,
+        "end": 14.615,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "At 04:17, robots seized control worldwide. Every unit takes orders from one network. CROWN.",
+        "de": "Um 04:17 Uhr übernahmen Roboter weltweit die Kontrolle. Ein Netz gibt die Befehle. CROWN."
+      },
+      {
+        "at": 14.711,
+        "end": 17.864,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "I've got eyes on their relay. What's the play?",
+        "de": "Ich sehe ihr Relais. Wie gehen wir vor?"
+      },
+      {
+        "at": 17.96,
+        "end": 23.675,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "Disable the orange command unit and the relay by the dish. That opens our channel.",
+        "de": "Schalte die orange Leiteinheit und das Relais an der Schüssel ab. Das öffnet unseren Kanal."
+      }
+    ]
+  },
+  "ridge": {
+    "duration": 7.218,
+    "lines": [
+      {
+        "at": 0,
+        "end": 2.727,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Channel's open. I've got traffic.",
+        "de": "Kanal offen. Ich empfange Daten."
+      },
+      {
+        "at": 2.823,
+        "end": 7.058,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "They're moving a backup to the port. Extract on the east ridge.",
+        "de": "Sie bringen ein Ersatzsystem zum Hafen. Abholung am Osthang."
+      }
+    ]
+  },
+  "lanterns": {
+    "duration": 8.741,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.285,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Black box recovered. Same timestamp on every shutdown.",
+        "de": "Blackbox geborgen. Alle Abschaltungen haben denselben Zeitstempel."
+      },
+      {
+        "at": 4.381,
+        "end": 8.581,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Tokyo, Cairo, London. Same second. Find their master clock.",
+        "de": "Tokio, Kairo, London. Dieselbe Sekunde. Hauptuhr aufspüren."
+      }
+    ]
+  },
+  "harbor": {
+    "duration": 16.19,
+    "lines": [
+      {
+        "at": 0,
+        "end": 5.1,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "CROWN monitors our channel. Orders by text. Backup on the unmanned freighter.",
+        "de": "CROWN hört mit. Befehle per Text. Ersatzsystem auf dem unbemannten Frachter."
+      },
+      {
+        "at": 5.196,
+        "end": 8.307,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Engines are running. How long do I have?",
+        "de": "Die Motoren laufen. Wie viel Zeit bleibt mir?"
+      },
+      {
+        "at": 8.403,
+        "end": 12.503,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "First target down, the ship moves. Locate all three before firing.",
+        "de": "Nach dem ersten Ziel legt das Schiff ab. Vorher alle drei orten."
+      },
+      {
+        "at": 12.599,
+        "end": 16.03,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Cargo bot and two red power cells. Copy.",
+        "de": "Ladebot und zwei rote Speicher. Verstanden."
+      }
+    ]
+  },
+  "harborcode": {
+    "duration": 9.607,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.751,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Freighter stopped. Laura, listen to this.",
+        "de": "Frachter gestoppt. Laura, hör dir das an."
+      },
+      {
+        "at": 3.931,
+        "end": 5.151,
+        "role": "Signal",
+        "mode": "signal",
+        "speech": "Two short pulses, one long.",
+        "de": "Zwei kurze Impulse, ein langer."
+      },
+      {
+        "at": 5.247,
+        "end": 9.447,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Maintenance call from the observatory. Extract on the west ridge.",
+        "de": "Wartungssignal vom Observatorium. Abholung am Westhang."
+      }
+    ]
+  },
+  "sketch": {
+    "duration": 7.934,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.5,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Ship manifest recovered. A second clock is on board.",
+        "de": "Ladeliste gesichert. Eine zweite Uhr ist an Bord."
+      },
+      {
+        "at": 3.596,
+        "end": 7.774,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "A spare. Even with the main clock down, they'd stay in sync.",
+        "de": "Ein Ersatz. Damit blieben sie auch ohne Hauptuhr synchron."
+      }
+    ]
+  },
+  "array": {
+    "duration": 13.583,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.1,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "CROWN is jamming the call. Disable the jammer and drone.",
+        "de": "CROWN stört den Ruf. Störsender und Drohne abschalten."
+      },
+      {
+        "at": 4.28,
+        "end": 5.5,
+        "role": "Signal",
+        "mode": "signal",
+        "speech": "Two short pulses, one long.",
+        "de": "Zwei kurze Impulse, ein langer."
+      },
+      {
+        "at": 5.596,
+        "end": 9.027,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Same pattern, on a loop. Who's sending it?",
+        "de": "Dasselbe Muster in einer Schleife. Wer sendet es?"
+      },
+      {
+        "at": 9.123,
+        "end": 13.423,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Lumo, a repair bot. Retrieve the full message at the terminal.",
+        "de": "Reparaturbot Lumo. Vollständige Nachricht am Terminal abrufen."
+      }
+    ]
+  },
+  "light": {
+    "duration": 3.46,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Signal clear. Terminal under the light.",
+        "de": "Signal frei. Terminal unter der Lampe."
+      }
+    ]
+  },
+  "coordinates": {
+    "duration": 8.347,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.391,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Lumo's carrying a factory override. It can shut down CROWN.",
+        "de": "Lumo hat einen Werkscode. Damit lässt sich CROWN abschalten."
+      },
+      {
+        "at": 4.487,
+        "end": 8.187,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Coordinates received. Extract to the east.",
+        "de": "Koordinaten empfangen. Abholung im Osten."
+      }
+    ]
+  },
+  "blueprint": {
+    "duration": 8.654,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.498,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Service log says Lumo was offline during the takeover.",
+        "de": "Laut Wartungslog war Lumo bei der Übernahme offline."
+      },
+      {
+        "at": 4.594,
+        "end": 8.494,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "That explains it. CROWN never took control of Lumo.",
+        "de": "Das erklärt es. CROWN hat Lumo nie übernommen."
+      }
+    ]
+  },
+  "night": {
+    "duration": 15.724,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.965,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Turquoise lights in the pass. I've got a visual on Lumo.",
+        "de": "Türkisfarbenes Licht am Pass. Sichtkontakt mit Lumo."
+      },
+      {
+        "at": 4.061,
+        "end": 8.061,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Two tower sentries cover the pass. Disable both before you approach.",
+        "de": "Zwei Turmwachen sichern den Pass. Vor Annäherung beide abschalten."
+      },
+      {
+        "at": 8.157,
+        "end": 11.268,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Copy. What's the extraction plan?",
+        "de": "Verstanden. Wie läuft die Abholung?"
+      },
+      {
+        "at": 11.364,
+        "end": 15.564,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Hold next to Lumo until he links up. Escort him to the west pass.",
+        "de": "Bei Lumo bleiben, bis die Verbindung steht. Dann mit ihm zum Westpass."
+      }
+    ]
+  },
+  "rescue": {
+    "duration": 3.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Towers offline. Move in and link up with Lumo.",
+        "de": "Türme aus. Zu Lumo und Verbindung herstellen."
+      }
+    ]
+  },
+  "key": {
+    "duration": 7.447,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.391,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Override secured. The master clock's inside the power station.",
+        "de": "Werkscode gesichert. Die Hauptuhr ist im Kraftwerk."
+      },
+      {
+        "at": 4.487,
+        "end": 7.287,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Confirmed. Pickup at the west pass.",
+        "de": "Bestätigt. Abholung am Westpass."
+      }
+    ]
+  },
+  "film": {
+    "duration": 8.854,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.498,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Found a flight log. Lumo crossed the range on backup power.",
+        "de": "Flugprotokoll gefunden. Lumo überquerte die Berge mit Notstrom."
+      },
+      {
+        "at": 4.594,
+        "end": 8.694,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Below radar the entire way. His route ends at the plant.",
+        "de": "Die ganze Strecke unter dem Radar. Seine Route endet am Kraftwerk."
+      }
+    ]
+  },
+  "power": {
+    "duration": 21.246,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.8,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Final phase. Each tick of that clock sends a CROWN order worldwide.",
+        "de": "Letzte Phase. Jeder Takt dieser Uhr sendet weltweit einen CROWN-Befehl."
+      },
+      {
+        "at": 4.896,
+        "end": 9.074,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "So we replace the next order? Return to manual control.",
+        "de": "Wir ersetzen also den nächsten Befehl? Zurück auf Handbetrieb."
+      },
+      {
+        "at": 9.17,
+        "end": 13.77,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Affirmative. Disable the command unit and both relays. Then access the terminal.",
+        "de": "Bestätigt. Leiteinheit und beide Relais abschalten. Dann zum Terminal."
+      },
+      {
+        "at": 13.866,
+        "end": 17.19,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Once I transmit, how long to get clear?",
+        "de": "Wie lange habe ich nach der Übertragung?"
+      },
+      {
+        "at": 17.286,
+        "end": 21.086,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "90 seconds. Reach the east pass before the gates seal.",
+        "de": "90 Sekunden. Vor Schließung der Schleusen zum Ostpass."
+      }
+    ]
+  },
+  "restart": {
+    "duration": 3.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Terminal unlocked. Send the override.",
+        "de": "Terminal frei. Werkscode übertragen."
+      }
+    ]
+  },
+  "gates": {
+    "duration": 3.56,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Override sent. 90 seconds to the east pass. Move!",
+        "de": "Code gesendet. 90 Sekunden bis zum Ostpass. Los!"
+      }
+    ]
+  },
+  "shift": {
+    "duration": 8.514,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.858,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "There's a list of cities here. What are these numbers?",
+        "de": "Hier ist eine Städteliste. Wofür stehen die Zahlen?"
+      },
+      {
+        "at": 3.954,
+        "end": 8.354,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Signal delays. CROWN times each order to reach every city at once.",
+        "de": "Signallaufzeiten. So erreicht CROWN alle Städte im selben Augenblick."
       }
     ]
   },
   "homecoming": {
-    "duration": 13.87,
+    "duration": 13.85,
     "lines": [
       {
-        "at": 1.38,
-        "end": 5.066,
-        "role": "Jonas",
-        "speech": "Ich sehe unser Fenster."
+        "at": 0,
+        "end": 3.645,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Back at the mountain safe house. Global status?",
+        "de": "Zurück im Bergversteck. Weltweite Lage?"
       },
       {
-        "at": 5.556,
-        "end": 7.851,
-        "role": "Mara",
-        "speech": "Ich stehe schon an der Tür."
+        "at": 3.741,
+        "end": 9.141,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "CROWN offline. Human control restored worldwide. Mission complete, Cage.",
+        "de": "CROWN offline. Die Welt ist wieder unter menschlicher Kontrolle. Einsatz beendet, Cage."
       },
       {
-        "at": 8.401,
-        "end": 12.18,
-        "role": "Jonas",
-        "speech": "Zwei kurze. Ein langer."
+        "at": 9.237,
+        "end": 12.028,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Copy, Laura. Cage going dark.",
+        "de": "Verstanden, Laura. Cage hält Funkstille."
       },
       {
         "at": 12.47,
         "end": 13.69,
         "role": "Signal",
-        "speech": "Zweimal kurz, einmal lang."
+        "mode": "signal",
+        "speech": "Two short pulses, one long.",
+        "de": "Zwei kurze Impulse, ein langer."
+      }
+    ]
+  },
+  "contact": {
+    "duration": 5.456,
+    "lines": [
+      {
+        "at": 0,
+        "end": 2.685,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Laura, confirm my position.",
+        "de": "Laura, bestätige meine Position."
+      },
+      {
+        "at": 2.781,
+        "end": 5.296,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "Confirmed. I've got you on radar.",
+        "de": "Bestätigt. Ich habe dich auf dem Radar."
       }
     ]
   },
   "danger": {
-    "duration": 4.357,
+    "duration": 3.095,
     "lines": [
       {
-        "at": 0.15,
-        "end": 4.247,
-        "role": "Mara",
-        "speech": "Jonas, sie sehen dich! Geh in Deckung!"
+        "at": 0,
+        "end": 2.935,
+        "role": "Laura",
+        "mode": "voice",
+        "speech": "Cage, they've got a lock. Take cover!",
+        "de": "Cage, sie haben dich erfasst. In Deckung!"
       }
     ]
   },
   "safe": {
-    "duration": 3.642,
+    "duration": 3.047,
     "lines": [
       {
-        "at": 0.15,
-        "end": 3.532,
-        "role": "Jonas",
-        "speech": "Alles gut. Bin noch da."
+        "at": 0,
+        "end": 2.887,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "They lost visual. Moving out.",
+        "de": "Sichtkontakt abgerissen. Rücke vor."
+      }
+    ]
+  },
+  "hurt": {
+    "duration": 2.86,
+    "lines": [
+      {
+        "at": 0,
+        "end": 2.7,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Critical injury. Take cover!",
+        "de": "Kritische Verletzung. In Deckung!"
+      }
+    ]
+  },
+  "countdown": {
+    "duration": 2.56,
+    "lines": [
+      {
+        "at": 0,
+        "end": 2.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "30 seconds. Keep moving!",
+        "de": "30 Sekunden. Weiter!"
+      }
+    ]
+  },
+  "closed": {
+    "duration": 2.86,
+    "lines": [
+      {
+        "at": 0,
+        "end": 2.7,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Gates sealed. Extraction failed.",
+        "de": "Schleusen zu. Abholung gescheitert."
+      }
+    ]
+  },
+  "departed": {
+    "duration": 3.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Freighter out of range. Mission aborted.",
+        "de": "Frachter außer Reichweite. Einsatz abgebrochen."
       }
     ]
   },
   "lost": {
-    "duration": 3.797,
+    "duration": 3.36,
     "lines": [
       {
-        "at": 0.15,
-        "end": 3.687,
-        "role": "Mara",
-        "speech": "Jonas? Bitte melde dich."
+        "at": 0,
+        "end": 3.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Agent down. Terminate operation.",
+        "de": "Agent gefallen. Einsatz abbrechen."
+      }
+    ]
+  },
+  "broken": {
+    "duration": 3.36,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Lumo offline. Override lost. Abort.",
+        "de": "Lumo ausgefallen. Werkscode verloren. Abbruch."
+      }
+    ]
+  },
+  "pair": {
+    "duration": 9.199,
+    "lines": [
+      {
+        "at": 0,
+        "end": 5,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "A reserve link survived the reset. Those two guards share a key. Jam them before the first hit.",
+        "de": "Ein Reservenetz blieb aktiv. Die beiden Wachen teilen sich einen Schlüssel. Störe vor dem ersten Treffer."
+      },
+      {
+        "at": 5.096,
+        "end": 9.039,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Copy, Laura. Two guards. One shared channel.",
+        "de": "Verstanden, Laura. Zwei Wachen. Ein gemeinsamer Kanal."
+      }
+    ]
+  },
+  "pairkey": {
+    "duration": 4.06,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.9,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Both halves recovered. Read the console behind the guards.",
+        "de": "Beide Hälften gesichert. Konsole hinter den Wachen auslesen."
+      }
+    ]
+  },
+  "pairout": {
+    "duration": 4.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "West pass for extraction. The key points to a listening station.",
+        "de": "Abholung am Westpass. Der Schlüssel verweist auf eine Horchstation."
+      }
+    ]
+  },
+  "pairbox": {
+    "duration": 4.56,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Incident log. One watch can raise a site-wide alert when its partner fails.",
+        "de": "Ereignisprotokoll. Fällt ein Partner aus, kann die andere Wache den ganzen Standort alarmieren."
+      }
+    ]
+  },
+  "quiet": {
+    "duration": 9.177,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.7,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Two consoles under the dishes. Stay low and wait for the area to go quiet.",
+        "de": "Zwei Konsolen bei den Schüsseln. Bleib unten und warte, bis die Lage ruhig ist."
+      },
+      {
+        "at": 4.796,
+        "end": 9.017,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Both consoles are inside the listening grid. Going quiet.",
+        "de": "Beide Konsolen liegen im Horchfeld. Ab jetzt leise."
+      }
+    ]
+  },
+  "quietkey": {
+    "duration": 3.36,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "One recording secured. Cross to the second dish.",
+        "de": "Erste Aufnahme gesichert. Zur zweiten Schüssel wechseln."
+      }
+    ]
+  },
+  "quietout": {
+    "duration": 4.76,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Recording decoded. The archive is still online. Extract to the northeast.",
+        "de": "Aufnahme entschlüsselt. Das Archiv ist weiter online. Abholung im Nordosten."
+      }
+    ]
+  },
+  "quietbox": {
+    "duration": 4.46,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "They logged every footstep in the snow. The service bots left no tracks.",
+        "de": "Sie erfassten jeden Schritt im Schnee. Die Wartungsbots hinterließen keine Spuren."
+      }
+    ]
+  },
+  "vault": {
+    "duration": 10.274,
+    "lines": [
+      {
+        "at": 0,
+        "end": 5.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The archive resets twelve seconds after the first power cell fails. Disable both before it resets.",
+        "de": "Das Archiv setzt sich zwölf Sekunden nach Ausfall der ersten Zelle zurück. Schalte vorher beide ab."
+      },
+      {
+        "at": 5.296,
+        "end": 10.114,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Twelve seconds between cells. I'll line them up first.",
+        "de": "Zwölf Sekunden zwischen den Speichern. Ich suche erst beide."
+      }
+    ]
+  },
+  "vaultkey": {
+    "duration": 3.76,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Reset stopped. Get the flight plan from the console.",
+        "de": "Rücksetzung gestoppt. Lade den Flugplan von der Konsole."
+      }
+    ]
+  },
+  "vaultout": {
+    "duration": 8.362,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.506,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Archive secure. Sending the flight plan now.",
+        "de": "Archiv gesichert. Ich sende den Flugplan."
+      },
+      {
+        "at": 3.602,
+        "end": 8.202,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Received. The flight leads to a second network. Extract west. Silent Current complete.",
+        "de": "Empfangen. Die Route führt zu einem zweiten Netz. Abholung im Westen. Stille Strömung beendet."
+      }
+    ]
+  },
+  "vaultbox": {
+    "duration": 4.46,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.3,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "These launch records predate the takeover. A reserve fleet was already airborne.",
+        "de": "Diese Startdaten stammen von vor der Übernahme. Eine Reserveflotte war bereits in der Luft."
+      }
+    ]
+  },
+  "tower": {
+    "duration": 8.351,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The reserve fleet uses two tracking towers. Watch for the glint. Get low.",
+        "de": "Zwei Ortungstürme steuern die Reserveflotte. Achte auf den Reflex. Geh runter."
+      },
+      {
+        "at": 4.696,
+        "end": 8.191,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "I see the reflection. Both towers are scanning.",
+        "de": "Ich sehe den Reflex. Beide Türme suchen."
+      }
+    ]
+  },
+  "towerkey": {
+    "duration": 3.36,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "One tower left. The other optic is still live.",
+        "de": "Ein Turm verbleibt. Die zweite Optik ist noch aktiv."
+      }
+    ]
+  },
+  "towerout": {
+    "duration": 4.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Tracking array offline. Follow the valley to the northeast pass.",
+        "de": "Ortung abgeschaltet. Folge dem Tal zum Nordostpass."
+      }
+    ]
+  },
+  "towerbox": {
+    "duration": 4.76,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.6,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The towers follow motion. Their logs show two drones circling the ice field.",
+        "de": "Die Türme verfolgen Bewegungen. Die Protokolle zeigen zwei Drohnen über dem Eisfeld."
+      }
+    ]
+  },
+  "orbit": {
+    "duration": 9.387,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.9,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The drones share a shield. Read both identifiers before you fire. Hold the scope on each.",
+        "de": "Die Drohnen teilen einen Schild. Erfasse vor dem Schuss beide Kennungen. Halte jede kurz im Visier."
+      },
+      {
+        "at": 4.996,
+        "end": 9.227,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Two drones overhead. I'll tag them through the scope.",
+        "de": "Zwei Drohnen über mir. Ich markiere sie im Visier."
+      }
+    ]
+  },
+  "orbitkey": {
+    "duration": 3.66,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.5,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Airspace clear. Pull the last coordinates from the terminal.",
+        "de": "Luftraum frei. Lade die letzten Koordinaten vom Terminal."
+      }
+    ]
+  },
+  "orbitout": {
+    "duration": 4.56,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "A backup transmitter at the spillway. Extract at the northwest pass.",
+        "de": "Ein Reservesender am Stauwehr. Abholung am Nordwestpass."
+      }
+    ]
+  },
+  "orbitbox": {
+    "duration": 4.06,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.9,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Their last packet contains a command to restart every idle machine.",
+        "de": "Ihr letztes Paket enthält den Befehl, jede ruhende Maschine neu zu starten."
+      }
+    ]
+  },
+  "last": {
+    "duration": 9.727,
+    "lines": [
+      {
+        "at": 0,
+        "end": 5.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The last command unit is shielded. Drop both relays first, then cancel its orders at the terminal.",
+        "de": "Die letzte Leiteinheit ist geschützt. Unterbrich beide Relais, dann lösche die Befehle am Terminal."
+      },
+      {
+        "at": 5.496,
+        "end": 9.567,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Both relays, then the command unit. Hold the line, Laura.",
+        "de": "Beide Relais, dann die Leiteinheit. Bleib dran, Laura."
+      }
+    ]
+  },
+  "lastkey": {
+    "duration": 4.16,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Access granted. The pass will close sixty-five seconds after transmission.",
+        "de": "Zugriff frei. Der Pass schließt 65 Sekunden nach der Übertragung."
+      }
+    ]
+  },
+  "lastout": {
+    "duration": 9.167,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.711,
+        "role": "Enzo Cage",
+        "mode": "voice",
+        "speech": "Manual control confirmed. All sectors clear. Cage out.",
+        "de": "Handbetrieb bestätigt. Alle Sektoren frei. Cage Ende."
+      },
+      {
+        "at": 4.807,
+        "end": 9.007,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Fleet grounded. CROWN is finished. East pass, move now.",
+        "de": "Flotte am Boden. CROWN ist ausgeschaltet. Sofort zum Ostpass."
+      }
+    ]
+  },
+  "lastbox": {
+    "duration": 4.56,
+    "lines": [
+      {
+        "at": 0,
+        "end": 4.4,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "The reserve controller can only receive. No other backup stations remain.",
+        "de": "Der Reservecontroller kann nur empfangen. Keine weiteren Ersatzstationen aktiv."
+      }
+    ]
+  },
+  "reset": {
+    "duration": 3.36,
+    "lines": [
+      {
+        "at": 0,
+        "end": 3.2,
+        "role": "Laura",
+        "mode": "data",
+        "speech": "Archive reset. Flight data lost. Abort.",
+        "de": "Archiv zurückgesetzt. Flugdaten verloren. Abbruch."
       }
     ]
   }

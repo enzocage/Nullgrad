@@ -1,8 +1,8 @@
 {
-  "name": "Nullgrad – Nordkommando",
+  "name": "Nullgrad – Northern Command",
   "short_name": "Nullgrad",
-  "description": "Taktische Einzelspieler-Einsätze im arktischen Svaløy.",
-  "lang": "de",
+  "description": "Lead Special Agent Enzo Cage through five tactical missions in the Arctic.",
+  "lang": "en",
   "id": "./",
   "start_url": "./",
   "scope": "./",

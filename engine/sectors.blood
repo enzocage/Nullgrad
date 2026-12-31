@@ -202,7 +202,7 @@ priv fn sector(mut w: World) {
     w.player.look_pitch = w.player.pitch
     w.player.look_yaw = w.player.yaw
     let ex = if m == 0 { 0.0f32 } else if m%2 == 0 { -47.0f32 } else { 45.0f32 }
-    let ez = if m == 0 { 75.0f32 } else if m < 3 { 60.0f32 } else { 18.0f32 }
+    let ez = if m == 0 { 75.0f32 } else if m < 3 { 60.0f32 } else if m == 7 || m == 9 { -56.0f32 } else if m == 10 { -42.0f32 } else { 18.0f32 }
     w.extract = surface(w,ex,ez)
     match m {
         0 => range_island(mut w)
@@ -210,7 +210,13 @@ priv fn sector(mut w: World) {
         2 => docks(mut w)
         3 => array(mut w)
         4 => crossing(mut w)
-        _ => turbine(mut w)
+        5 => turbine(mut w)
+        6 => twins(mut w)
+        7 => listening_station(mut w)
+        8 => archive(mut w)
+        9 => glass(mut w)
+        10 => orbit(mut w)
+        _ => horizon(mut w)
     }
     if m > 0 {
         anchor(mut w,EXIT,ex,ez)
@@ -234,4 +240,5 @@ priv fn sector(mut w: World) {
     scatter(mut w)
     if m > 0 { dock_sled(mut w) }
     far_shore(mut w)
+    brush_lines(mut w)
 }

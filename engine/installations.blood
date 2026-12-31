@@ -29,7 +29,7 @@ priv fn objective_change(mut w: World, pos: Point) {
     }
     let complete = w.done == w.total
     if complete && w.mission == 2 { w.departure = 0.0 }
-    let connected = if w.mission == 3 { w.done+1 == w.total } else { complete }
+    let connected = if w.mission == 3 || w.mission == 10 { w.done+1 == w.total } else { complete }
     if connected && w.restored == 0.0 {
         w.restored = 0.001
         let sector = w.mission

@@ -26,7 +26,7 @@ export function portable(){
   const imports={},media={},notices={};
   for(const name of files){
     if(name.endsWith('.LICENSE'))notices[name]=text(name);
-    if(type(name)&&/^(?:engine\.wasm|assets\/(?:mara\.webp|wordmark\.svg|icons\/mark\.svg|(?:models|audio|scenes)\/.+)|view\/glsl\/.+)$/.test(name)){
+    if(type(name)&&/^(?:engine\.wasm|assets\/(?:laura\.webp|wordmark\.svg|icons\/mark\.svg|(?:models|audio|scenes)\/.+)|view\/glsl\/.+)$/.test(name)){
       media[name]=[type(name),read(name).toString('base64')];
     }
     if(!name.endsWith('.js')||name==='host/worker.js')continue;

@@ -2,7 +2,7 @@ import { K } from './layout.js';
 import { clamp } from '../view/math.js';
 
 const actionKeys={Space:K.ADS,KeyR:K.RELOAD,KeyC:K.CROUCH,KeyT:K.HEAT,
-  KeyQ:K.SWAP,KeyG:K.DECOY,KeyF:K.FIRE,Tab:K.SWAP};
+  KeyQ:K.SWAP,KeyG:K.DECOY,KeyX:K.JAM,KeyZ:K.PRONE,KeyF:K.FIRE,Tab:K.SWAP};
 const reserved=new Set([...Object.keys(actionKeys),'KeyW','KeyS','KeyA','KeyD','KeyM','KeyP',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ControlLeft','ControlRight','ShiftLeft',
   'ShiftRight','Escape','Digit1','Digit2','Equal','Minus','NumpadAdd','NumpadSubtract']);
@@ -177,7 +177,9 @@ export class Controls {
     if(cancel||p.cancel||p.travel>9||Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>9)return;
     const held=performance.now()-p.when;
     if(p.role==='move') {
-      if(held<340)this.edges|=this.player.scoped?K.ADS:K.CROUCH;
+      if(p.changed)return;
+      if(held>=480)this.edges|=K.PRONE;
+      else if(held<340)this.edges|=this.player.scoped?K.ADS:K.CROUCH;
     } else if(this.player.scoped) {
       this.edges|=held>=225?K.STEADY|K.FIRE:K.FIRE;
     } else if(held<500) this.edges|=K.ADS;
@@ -195,6 +197,9 @@ export class Controls {
     for(const p of this.pointers.values()){
       if(p.cancel)continue;
       if(p.role==='move'){
+        if(!p.changed&&p.travel<=9&&performance.now()-p.when>=480){
+          buttons|=K.PRONE;p.changed=true;
+        }
         const x=p.x-p.x0,y=p.y-p.y0;
         const d=Math.hypot(x,y);
         const scale=clamp((d-6)/radius)/Math.max(d,1);

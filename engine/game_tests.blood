@@ -325,7 +325,7 @@ test "the silhouettes belong to different missions and never block the play area
         let count = 0u32
         for i in 0..w.prop_count.to_u64() {
             let item = w.props[i]
-            if item.kind < SKERRY { continue }
+            if item.kind < SKERRY || item.kind > SPILLWAY { continue }
             assert item.solid == 0
             assert outside(m,item.pos)
             if identity[m.to_u64()] == item.kind { count += 1 }

@@ -1,3 +1,4 @@
+import { t as tr } from './language.js';
 // On the web and in the APK the same relative URLs work under any prefix.
 // The optional single-file edition supplies the media in this document.
 const pack=globalThis.document?.getElementById?.('ng-media');
@@ -10,7 +11,7 @@ const url=name=>new URL('../'+name,import.meta.url).href;
 // Only images are used directly in markup.
 export function resource(name){
   if(!packed)return url(name);
-  if(!Object.hasOwn(data,name))throw Error('Bild fehlt · '+name);
+  if(!Object.hasOwn(data,name))throw Error(tr("Missing image · ","Bild fehlt · ")+name);
   const [type,raw]=data[name];
   return 'data:'+type+';base64,'+raw;
 }
@@ -20,7 +21,7 @@ export function resource(name){
 export async function media(name){
   if(!packed)return fetch(url(name));
   if(!buffers.has(name)){
-    if(!Object.hasOwn(data,name))throw Error('Datei fehlt · '+name);
+    if(!Object.hasOwn(data,name))throw Error(tr("Missing file · ","Datei fehlt · ")+name);
     const [,raw]=data[name];
     const body=atob(raw),bytes=new Uint8Array(body.length);
     for(let i=0;i<bytes.length;i++)bytes[i]=body.charCodeAt(i);

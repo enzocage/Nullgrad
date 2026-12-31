@@ -8,7 +8,7 @@ const point=p=>({x:p.x,y:p.y,z:p.z});
 const lerp=(p,q,t)=>p.map((v,i)=>mix(v,q[i],t));
 const moved=(p,d,s)=>p.map((v,i)=>v+d[i]*s);
 const copyActor=a=>({pos:point(a.pos),angle:a.angle,stride:a.stride,draw:a.draw,kind:a.kind,hp:a.hp,
-  visible:a.visible,progress:a.progress,down:a.down,drop:a.drop,suspicion:a.suspicion,phase:a.phase});
+  visible:a.visible,last_seen:a.last_seen,progress:a.progress,down:a.down,drop:a.drop,suspicion:a.suspicion,phase:a.phase});
 
 // Only mobile actors move between launch and contact. Share static level
 // data with the paused renderer. Never retain a view into mutable WASM.

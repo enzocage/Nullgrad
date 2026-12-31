@@ -21,12 +21,12 @@ test('The Blood ABI and loadouts agree with the menu',()=>{
     const v=w.rounds[0].velocity;
     ok(Math.abs(Math.hypot(v.x,v.y,v.z)-guns[k].speed)<.012);
   }
-  equal(s.begin(6,89,99).mission,5);
+  equal(s.begin(99,89,99).mission,K.LAST_MISSION);
   equal(s.world.player.kit,2);
   equal(s.world.difficulty,2);
 });
 
-for(let m=0;m<chapters.length;m++){
+for(let m=0;m<=5;m++){
   test('Full route · '+chapters[m].name+' · all primary weapons',()=>{
     for(const [kit,difficulty] of [[0,0],[1,1],[2,2]]){
       const pilot=new Pilot(m,kit,difficulty);

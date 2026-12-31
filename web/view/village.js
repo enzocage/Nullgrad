@@ -1,3 +1,4 @@
+import { refuge } from './weather.js';
 import { camera, clamp, compose, mix, pose, rotateZ, TAU, translate } from './math.js';
 import { K } from '../host/layout.js';
 import { randomStream,actorPieces } from './stage.js';
@@ -27,7 +28,7 @@ export function lightCode(t){
 export class Homecoming {
   constructor(mesh,level,reduced){
     this.level=level;this.mesh=mesh;this.reduced=reduced;
-    this.w={mission:6,time:0,restored:0,player:{visor:0,scoped:0,zoom:1}};
+    this.w={mission:refuge,time:0,restored:0,player:{visor:0,scoped:0,zoom:1}};
     this.trees=[];this.flakes=[];
     const rnd=randomStream(443);
     for(let i=0;i<89;i++){
@@ -62,8 +63,8 @@ export class Homecoming {
     }
     if(t<8.24) {
       const f=clamp((t-5.29)/2.95);
-      return aim([mix(1.53,1.17,f),mix(1.739,1.643,f),mix(1.33,1.05,f)],
-        [1.124,1.403,-.54],.207*extra,aspect);
+      return aim([mix(1.47,1.08,f),mix(1.899,1.758,f),mix(.76,.433,f)],
+        [1.12,1.52,-.96],.271*Math.max(1,1.32/aspect),aspect);
     }
     const f=fade(7.08,14.67,t);
     return aim([mix(-.466,-1.448,f),1.69+.02*Math.sin(t*3),mix(6.54,3.98,f)],
@@ -79,7 +80,9 @@ export class Homecoming {
       m.lantern.add(compose(translate(x,2.81,.86),rotateZ(angle),pose(0,-.483,0,0,.695)));
     }
     m.sled.add(pose(-5.34,.24,7.559,2.1));
-    // The tight kitchen cut sees only the interior. Avoid routing the
+    m.dish.add(pose(-3.17,4.14,-2.131,-.4,.225));
+    m.intel.add(pose(-3.87,.39,.61,.31,.8));
+    // The tight terminal shot sees only the interior. Avoid routing the
     // forest's masked leaf surfaces through the opaque cottage walls.
     if(!shadow&&this.w.time>=5.29&&this.w.time<8.24&&!this.reduced)return;
     for(const tree of this.trees){
@@ -109,17 +112,12 @@ export class Homecoming {
       const t=(i/16+time*.114)%1;
       s.add(2.65+t*t*2.31,6.37+t*4,-3.65,.23+t*1.7,ice,(1-t)*.122,3);
     }
-    // Warm steam above both mugs.
-    for(const sign of [-1,1])for(let i=0;i<26;i++){
-      const t=(time*.46+i*.03846+sign*.57+1)%1;
-      const x=1.12+.379*sign+Math.sin(7*t+time*2)*t*.053;
-      s.add(x,1.43+.547*t,-.59+.081*sign,.072+t*.078,[1,.91,.74],.11*(1-t),3,.26);
-    }
     s.draw(cam);
     for(const side of [-1,1]){
       s.add(-1.63+side*1.815,1.29,5.356,1,amber,.56,1,.31);
       s.add(-2.455+side*.82,2.336,1.081,.79+this.flash*.37,amber,.57+this.flash*.34,1,.71);
     }
+    s.add(1.12,1.59,-.923,.68,jade,.096,1,.13);
     s.add(1.13,2.291,-1.026,1.18,amber,.68,1,.67);
     s.add(0,4.163,.308,.88,amber,.34,1);
     s.add(1.08,1.83,.07,2.14,amber,.113,1,.43);

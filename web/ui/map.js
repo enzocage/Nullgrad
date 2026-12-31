@@ -1,5 +1,6 @@
+import { t as tr } from '../host/language.js';
 import { K } from '../host/layout.js';
-import { isUse, targetName } from './content.js';
+import { isUse, isWalker, isNode, targetName } from './content.js';
 import { clamp } from '../view/math.js';
 
 const mid=350,scale=3.08;
@@ -7,10 +8,10 @@ export const routeColor='#c5adff';
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const atExit=w=>w.mission&&gap(w.path.pin,w.extract)<.1;
 export function pinLabel(w){
-  if(!w.path.count)return 'Wegpunkt';
-  if(atExit(w))return 'Abholung';
+  if(!w.path.count)return tr("Waypoint","Wegpunkt");
+  if(atExit(w))return tr("Extraction","Abholung");
   const a=w.actors[w.path.link-1];
-  return a?targetName(w.mission,a.kind):'Wegpunkt';
+  return a?targetName(w.mission,a.kind):tr("Waypoint","Wegpunkt");
 }
 
 // Use the same positions and coordinate transform for touches and symbols.
@@ -19,7 +20,7 @@ export function destinations(w){
   const list=[];
   for(let i=0;i<w.actor_count;i++){
     const a=w.actors[i];
-    if(a.hp>0&&(a.goal||isUse(a.kind)))list.push({pos:a.pos,link:i+1,rank:a.goal?0:1});
+    if(a.hp>0&&(a.goal||isUse(a.kind)||w.tactics?.nodes&&isNode(w.mission,a.kind)))list.push({pos:a.pos,link:i+1,rank:a.goal?0:1});
   }
   if(w.mission)list.push({pos:w.extract,link:0,rank:w.total===w.done?-1:2});
   return list.sort((a,b)=>a.rank-b.rank||gap(a.pos,w.player.pos)-gap(b.pos,w.player.pos));
@@ -74,6 +75,11 @@ function terrain(world,ground) {
   c.strokeStyle='#c1e3ff24';c.lineWidth=1.5;c.stroke();
   for(let i=0;i<world.prop_count;i++){
     const p=world.props[i],k=p.kind,xx=x(p.pos.x),yy=y(p.pos.z);
+    if(k===K.BRUSH||k===K.REEDS){
+      c.beginPath();c.arc(xx,yy,scale*1.52*p.scale.x,0,Math.PI*2);
+      c.fillStyle='#153a36';c.strokeStyle='#79dab0c7';c.lineWidth=2;c.fill();c.stroke();
+      continue;
+    }
     if(!p.solid||k===K.LIGHT)continue;
     if(k===K.FIR||k===K.STONE||k===K.STUMP){
       c.beginPath();c.arc(xx,yy,(k===K.FIR?3.5:5.8)*p.scale.x,0,2*Math.PI);
@@ -100,19 +106,99 @@ export function markerColor(k){
   return amber;
 }
 
-export function drawMap(canvas,w,ground) {
+// Sample the same sight test as patrols. The overlay is advisory: the
+// operator can move, crouch or lose a tag after leaving the map.
+let sightCache;
+export function exposure(game,w){
+  const indices=[];
+  for(let i=0;i<w.actor_count;i++){
+    const a=w.actors[i];
+    if(a.hp>0&&a.marked>0&&(isWalker(a.kind)||a.kind===K.DRONE))indices.push(i);
+  }
+  if(!indices.length||!game)return null;
+  if(sightCache?.w===w&&sightCache.time===w.time)return sightCache;
+  const n=80, step=192/n;
+  const grid=new Uint8Array(n*n);
+  for(const i of indices){
+    for(let j=0;j<n;j++){
+      const z=(j+.5)*step-96;
+      for(let k=0;k<n;k++){
+        if(game.watched(i,(k+.5)*step-96,z))grid[k+n*j]++;
+      }
+    }
+  }
+  const inView=(xx,zz)=>{
+    const a=Math.floor((xx+96)/step),b=Math.floor((zz+96)/step);
+    return a>=0&&b>=0&&a<n&&b<n&&grid[a+n*b]>0;
+  };
+  return sightCache={w,time:w.time,n,step,grid,indices,inView};
+}
+
+function drawSight(c,data){
+  if(!data)return;
+  const {n,step,grid}=data;
+  for(let j=0;j<n;j++){
+    const top=Math.round(y(j*step-96)),bottom=Math.round(y((j+1)*step-96));
+    for(let k=0;k<n;k++){
+      const count=grid[k+n*j];
+      if(!count)continue;
+      c.fillStyle=count>1?'#ff634691':'#ff774842';
+      const left=Math.round(x(k*step-96)),right=Math.round(x((k+1)*step-96));
+      c.fillRect(left,top,right-left,bottom-top);
+    }
+  }
+  for(const i of data.indices){
+    const a=data.w.actors[i];
+    if(a.kind===K.DRONE)continue;
+    c.save();c.translate(x(a.pos.x),y(a.pos.z));c.rotate(a.angle);
+    c.beginPath();c.moveTo(0,-29);c.lineTo(7,-14);c.lineTo(-7,-14);c.closePath();
+    c.strokeStyle=ink;c.lineWidth=4;c.stroke();c.fillStyle='#ff9671';c.fill();c.restore();
+  }
+}
+
+function ring(c,p,r,tone,dashed=false){
+  c.save();
+  c.strokeStyle=tone;c.lineWidth=4;
+  if(dashed)c.setLineDash([7,6]);
+  c.beginPath();c.arc(x(p.x),y(p.z),r,0,Math.PI*2);c.stroke();
+  c.restore();
+}
+
+function network(c,w){
+  const t=w.tactics;
+  if(!t?.linked)return;
+  if(w.field.audible>2)ring(c,w.player.pos,scale*w.field.audible,w.field.heard?'#ff8e69':'#ffffffae',true);
+  if(t.signature)ring(c,t.origin,scale*K.TRACE_RADIUS,gold,true);
+  if(t.sweep>0){
+    ring(c,t.search,36,'#ff8368',true);
+    ring(c,t.search,7,'#ff8368');
+  }
+  if(t.transmitter){
+    const p=w.actors[t.transmitter-1].pos;
+    c.save();
+    c.lineWidth=3;c.strokeStyle='#ff9774';c.setLineDash([5,7]);
+    c.beginPath();c.moveTo(x(t.incident.x),y(t.incident.z));c.lineTo(x(p.x),y(p.z));c.stroke();
+    c.restore();
+    ring(c,p,24,'#ff7755');
+    ring(c,p,33,'#ff7755',true);
+  }
+}
+
+export function drawMap(canvas,w,ground,game) {
   if(cached!==ground){base=terrain(w,ground);cached=ground;}
   canvas.width=canvas.height=700;
   const c=canvas.getContext('2d',{alpha:false});
   c.drawImage(base,0,0);
+  const fields=exposure(game,w);
+  drawSight(c,fields);network(c,w);
   const route=canvas.parentElement.querySelector('.route-key');
   const path=w.path;
   route.classList.toggle('placed',!!path.count);
-  const pos=path.count?pinLabel(w)+' · '+Math.round(path.distance)+'\u00a0m':'Wegpunkt';
-  route.setAttribute('aria-label',path.count?pos+' entfernen':'Route zum nächsten Ziel setzen');
+  const pos=path.count?pinLabel(w)+' · '+Math.round(path.distance)+'\u00a0m':tr("Waypoint","Wegpunkt");
+  route.setAttribute('aria-label',path.count?tr('Clear '+pos,pos+' entfernen'):tr("Plot a route to the next objective","Route zum nächsten Ziel setzen"));
   route.title=route.getAttribute('aria-label');
   route.querySelector('span').textContent=pos;
-  canvas.setAttribute('aria-label','Karte. '+(path.count?pos+'. ':'')+'Tippen setzt einen Wegpunkt. Pfeiltasten wechseln das Ziel.');
+  canvas.setAttribute('aria-label',tr("Map. ","Karte. ")+(path.count?pos+'. ':'')+tr("Tap to set a waypoint. Use arrow keys to select a target.","Tippen setzt einen Wegpunkt. Pfeiltasten wechseln das Ziel."));
   if(path.count){
     const pin=path.pin;
     c.save();
@@ -125,6 +211,21 @@ export function drawMap(canvas,w,ground) {
     c.strokeStyle=ink;c.stroke();
     c.strokeStyle=routeColor;c.lineWidth=4.8;c.setLineDash([9,11]);c.stroke();
     c.setLineDash([]);
+    if(fields){
+      let prev=w.player.pos;
+      c.strokeStyle='#ff8d59';c.lineWidth=5;c.beginPath();
+      for(let i=path.count-1;i>=0;i--){
+        const to=path.turns[i],steps=Math.ceil(gap(prev,to)/1.2);
+        for(let j=0;j<steps;j++){
+          const dx=(to.x-prev.x)/steps,dz=(to.z-prev.z)/steps;
+          const px=prev.x+j*dx,pz=prev.z+j*dz;
+          if(!fields.inView(px+.5*dx,pz+.5*dz))continue;
+          c.moveTo(x(px),y(pz));c.lineTo(x(px+dx),y(pz+dz));
+        }
+        prev=to;
+      }
+      c.stroke();
+    }
     for(let i=1;i<path.count;i++){
       const point=path.turns[i];
       c.fillStyle=routeColor;c.beginPath();c.arc(x(point.x),y(point.z),5.4,0,Math.PI*2);c.fill();
@@ -161,8 +262,10 @@ export function drawMap(canvas,w,ground) {
   for(let j=0;j<w.actor_count;j++){
     const a=w.actors[j];
     if(a.hp<=0)continue;
-    if(a.goal||isUse(a.kind))symbol(a.pos,a.kind);
-    else if(a.marked>0){
+    if(a.goal||isUse(a.kind)||w.tactics?.nodes&&isNode(w.mission,a.kind)){
+      symbol(a.pos,a.kind);
+      if(w.tactics?.nodes&&isNode(w.mission,a.kind))ring(c,a.pos,16,amber,true);
+    }else if(a.marked>0||w.tactics?.transmitter===j+1){
       c.beginPath();c.arc(x(a.pos.x),y(a.pos.z),6,0,Math.PI*2);
       c.fillStyle='#ff6854'; c.fill();c.strokeStyle=ink;c.stroke();
     }

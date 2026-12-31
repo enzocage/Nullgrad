@@ -91,7 +91,7 @@ priv fn mechanisms(mut w: World, dt: f32, buttons: u32) {
     if w.player.rounds == 0 && w.player.reserve > 0 && w.player.cooldown <= 0.0 { reload(mut w) }
 }
 
-priv fn focus(mut p: Player, dt: f32, buttons: u32) {
+priv fn focus(mut p: Player, dt: f32, buttons: u32, jam: f32) {
     p.exhausted = cool(p.exhausted,dt)
     p.steady = 0
     if p.scoped != 0 && (buttons & STEADY) != 0 && p.exhausted <= 0.0 {
@@ -102,7 +102,7 @@ priv fn focus(mut p: Player, dt: f32, buttons: u32) {
     if p.visor != 0 {
         p.battery = cool(p.battery,dt*0.055)
         if p.battery <= 0.0 { p.visor = 0 }
-    } else { p.battery = sat(p.battery+dt*0.034) }
+    } else if jam <= 0.0 { p.battery = sat(p.battery+dt*0.034) }
 }
 
 priv fn optics(mut w: World, dt: f32, buttons: u32, zoom: f32) {
@@ -112,8 +112,11 @@ priv fn optics(mut w: World, dt: f32, buttons: u32, zoom: f32) {
         let scope = w.player.scoped
         emit(mut w,TOGGLE,eye,scope,0.0)
     }
-    if (buttons & CROUCH) != 0 {
-        w.player.crouching = 1-w.player.crouching
+    if (buttons & PRONE) != 0 {
+        w.player.crouching = if w.player.crouching == 2 { 0u32 } else { 2u32 }
+        emit(mut w,GEAR,eye,4,0.0)
+    } else if (buttons & CROUCH) != 0 {
+        w.player.crouching = if w.player.crouching == 1 { 0u32 } else { 1u32 }
         emit(mut w,GEAR,eye,4,0.0)
     }
     if (buttons & HEAT) != 0 && (w.player.battery >= 0.12 || w.player.visor != 0) {
@@ -123,7 +126,8 @@ priv fn optics(mut w: World, dt: f32, buttons: u32, zoom: f32) {
     if w.player.scoped != 0 && w.player.weapon != 3 {
         w.player.zoom = std.f32.clamp(w.player.zoom+zoom,2.4,12.0)
     }
-    focus(mut w.player,dt,buttons)
+    let jam = w.tactics.jam
+    focus(mut w.player,dt,buttons,jam)
 }
 
 priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
@@ -132,7 +136,7 @@ priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
     let max_speed = if run { 6.85f32 } else if scoped { 1.76f32 } else { 4.2f32 }
     let stance = approach(w.player.stance,w.player.crouching.to_f32(),dt*4.5)
     w.player.stance = stance
-    let distance = max_speed*(1.0-0.50*stance)*dt/std.f32.max(1.0,std.f32.sqrt(f*f+r*r))
+    let distance = max_speed*(1.0-0.50*sat(stance)-0.29*sat(stance-1.0))*dt/std.f32.max(1.0,std.f32.sqrt(f*f+r*r))
     let c = std.f32.cos(w.player.yaw)
     let s = std.f32.sin(w.player.yaw)
     let a = w.player.pos
@@ -142,11 +146,13 @@ priv fn movement(mut w: World, dt: f32, f: f32, r: f32, buttons: u32) {
     let last = (w.player.walk/std.f32.PI).to_u32()
     w.player.walk = std.f32.rem_euclid(w.player.walk+step*(if run { 1.86f32 } else { 2.66f32 }),std.f32.TAU)
     w.player.speed = approach(w.player.speed,step/dt,dt*29.0)
-    w.player.pos = plus(dest,point(0.0,1.64-stance*0.66,0.0))
+    w.player.pos = plus(dest,point(0.0,eye_height(stance),0.0))
+    update_cover(mut w,dt)
     if (w.player.walk/std.f32.PI).to_u32() != last {
         let volume = w.player.speed
         emit(mut w,FOOT,dest,last,volume)
-        if run { attract(mut w,dest,20.0,false) }
+        if w.tactics.linked != 0 { foot_noise(mut w,dest,run) }
+        else if run { attract(mut w,dest,20.0,false) }
     }
 }
 
@@ -156,7 +162,7 @@ priv fn gaze(mut w: World, dx: f32, dy: f32, assist: f32) {
     w.player.pitch = std.f32.clamp(w.player.pitch + dy*damping,-1.47,1.45)
     let t = w.time
     let rest = if w.player.steady != 0 { 0.09f32 } else { 1.0f32 }
-    let amplitude = (0.00155+0.0016*w.player.speed)*(1.0-w.player.stance*0.53)*rest
+    let amplitude = (0.00155+0.0016*w.player.speed)*(1.0-0.53*sat(w.player.stance)-0.25*sat(w.player.stance-1.0))*rest
     let sway = std.f32.sin(t*1.41)*0.83+0.4*std.f32.cos(t*2.85)
     let bob = std.f32.sin(w.player.walk*2.0)*w.player.speed*0.00052
     w.player.look_yaw = w.player.yaw + sway*amplitude + w.player.kick*0.19
@@ -191,6 +197,7 @@ priv fn rangefinder(mut w: World, dt: f32) {
                 emit(mut w,MARKED,p,result.actor,0.0)
             }
             w.actors[i].marked = 28.0
+            verify_drone(mut w,i)
         }
     }
 }

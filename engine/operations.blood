@@ -1,0 +1,171 @@
+/// Two independent operations follow the original five deployments. The
+/// foundations and local approaches are hand-placed. All sites share the
+/// same dynamic alarms, acoustics, visibility and extraction rules.
+namespace nullgrad
+
+// Silent Current I. Two radio-linked guards carry a matching key. The
+// non-mandatory node is exposed on the flank, away from their watch.
+priv fn twins(mut w: World) {
+    spawn_actor(mut w,DIRECTOR,1,-3.6,-30.0,0.0,1.9)
+    spawn_actor(mut w,WARDEN,1,3.8,-30.0,0.0,1.65)
+    spawn_actor(mut w,RELAY,0,-34.0,-51.0,0.0,0.0)
+    spawn_actor(mut w,TERMINAL,1,0.0,-38.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,31.0,-45.0,0.0,0.0)
+    anchor(mut w,ANTENNA,0.0,-58.0)
+    anchor(mut w,DISH,-35.0,-59.0)
+    anchor(mut w,GENERATOR,7.0,-39.0)
+    prop(mut w,WAREHOUSE,28.0,-59.0,0.0,1)
+    anchor(mut w,FLAG,-4.0,-39.0)
+    for d in [-1.0f32,1.0f32] {
+        shelter(mut w,d*20.0,-32.0,1)
+        cargo(mut w,d*23.0,-11.0,1,false)
+        cargo(mut w,d*29.2,-11.0,0,true)
+        prop(mut w,WALL,d*10.0,-17.0,1.57,0)
+        anchor(mut w,LIGHT,d*8.0,-33.5)
+        anchor(mut w,BARRIER,d*4.5,-9.0)
+        patroller(mut w,d*15.0,-15.0,-6.0)
+        patroller(mut w,d*38.0,-30.0,5.0)
+    }
+    anchor(mut w,GATE,0.0,-9.0)
+    watch(mut w,39.0,-47.0,0)
+    capacitor(mut w,14.0,-22.0,0)
+    prop(mut w,TRUCK,-12.0,-49.0,1.44,2)
+}
+
+// Silent Current II. No destructive objective. Cross two listening bays
+// under the polar sky. A long way around both ends of the fence stays open.
+priv fn listening_station(mut w: World) {
+    spawn_actor(mut w,TERMINAL,1,-24.0,-22.0,0.0,0.0)
+    spawn_actor(mut w,TERMINAL,1,24.0,-22.0,0.0,0.0)
+    spawn_actor(mut w,JAMMER,0,0.0,-46.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,0.0,-65.0,0.0,0.0)
+    anchor(mut w,DOME,0.0,-55.0)
+    anchor(mut w,ANTENNA,-3.0,-74.0)
+    anchor(mut w,GATE,0.0,-14.0)
+    for d in [-1.0f32,1.0f32] {
+        anchor(mut w,DISH,d*24.0,-29.0)
+        anchor(mut w,LIGHT,d*21.0,-24.0)
+        shelter(mut w,d*43.0,-39.0,2)
+        anchor(mut w,WINDMILL,d*47.0,-68.0)
+        anchor(mut w,WINDMILL,d*22.0,-68.0)
+        anchor(mut w,WALL,d*11.7,-14.0)
+        anchor(mut w,WALL,d*5.55,-14.0)
+        prop(mut w,WALL,d*19.0,-21.0,1.57,2)
+        cargo(mut w,d*31.0,-12.5,2,false)
+        cargo(mut w,d*34.0,-26.0,1,true)
+        patroller(mut w,d*12.2,-27.5,-7.0)
+        patroller(mut w,d*31.0,-37.0,7.0)
+        patroller(mut w,d*28.0,-4.0,6.0)
+    }
+    watch(mut w,-4.0,-39.0,0)
+    patroller(mut w,2.0,-18.0,11.0)
+}
+
+// Silent Current III. Dual bank interlock. The exposed red cells are
+// separated by the length of the archive and share a 12 s reset clock.
+priv fn archive(mut w: World) {
+    capacitor(mut w,-36.0,-36.0,1)
+    capacitor(mut w,36.0,-36.0,1)
+    spawn_actor(mut w,TERMINAL,1,0.0,-30.0,0.0,0.0)
+    spawn_actor(mut w,JAMMER,0,0.0,-53.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,18.0,-55.0,0.0,0.0)
+    prop(mut w,WAREHOUSE,0.0,-67.0,0.0,0)
+    anchor(mut w,LIGHT,3.0,-31.0)
+    anchor(mut w,ANTENNA,-3.0,-41.0)
+    for d in [-1.0f32,1.0f32] {
+        anchor(mut w,SILO,d*40.0,-49.0)
+        anchor(mut w,SILO,d*31.0,-49.0)
+        anchor(mut w,GENERATOR,d*36.0,-40.0)
+        anchor(mut w,CRANE,d*46.0,-55.0)
+        cargo(mut w,d*14.0,-27.0,0,true)
+        cargo(mut w,d*14.0,-31.0,2,true)
+        cargo(mut w,d*42.0,-20.0,1,false)
+        anchor(mut w,PIPE,d*6.0,-36.0)
+        anchor(mut w,LIGHT,d*39.0,-33.0)
+        patroller(mut w,d*34.0,-31.0,5.75)
+        patroller(mut w,d*12.0,-12.0,6.0)
+        watch(mut w,d*19.5,-48.0,0)
+    }
+    spawn_actor(mut w,WARDEN,0,0.0,-22.0,0.0,6.0)
+    anchor(mut w,GATE,0.0,-14.0)
+}
+
+// Glass Horizon I. Long north-facing valley, raised optics on both flanks.
+priv fn glass(mut w: World) {
+    watch(mut w,-39.0,-28.0,1)
+    watch(mut w,38.0,-39.0,1)
+    spawn_actor(mut w,INTEL,0,-39.0,-54.0,0.0,0.0)
+    anchor(mut w,DOME,0.0,-60.0)
+    anchor(mut w,DOME,-15.5,-56.0)
+    anchor(mut w,DOME,15.5,-56.0)
+    anchor(mut w,ANTENNA,0.0,-39.0)
+    prop(mut w,TRUCK,16.0,-20.0,0.0,1)
+    for d in [-1.0f32,1.0f32] {
+        anchor(mut w,WINDMILL,d*51.0,-72.0)
+        anchor(mut w,WINDMILL,d*29.0,-72.0)
+        anchor(mut w,LIGHT,d*31.0,-48.0)
+        anchor(mut w,GATE,d*17.0,-42.0)
+        shelter(mut w,d*12.0,-32.0,0)
+        cargo(mut w,d*35.0,-11.0,1,false)
+        cargo(mut w,d*35.0,-15.0,0,true)
+        patroller(mut w,d*20.0,-24.0,-9.0)
+        patroller(mut w,d*33.0,-44.0,5.0)
+        capacitor(mut w,d*24.0,-20.0,0)
+    }
+    spawn_actor(mut w,WARDEN,0,0.0,-14.0,0.0,8.0)
+}
+
+// Glass Horizon II. Both drone identifiers must be acquired through the
+// scope. Their mirrored defences then open for the remainder of the run.
+priv fn orbit(mut w: World) {
+    spawn_actor(mut w,DRONE,1,-22.0,-34.0,13.2,12.0)
+    spawn_actor(mut w,DRONE,1,23.0,-44.0,14.0,13.0)
+    spawn_actor(mut w,TERMINAL,1,0.0,-24.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,37.0,-50.0,0.0,0.0)
+    anchor(mut w,DISH,0.0,-32.0)
+    anchor(mut w,FLAG,-3.0,-27.0)
+    anchor(mut w,LIGHT,3.0,-25.5)
+    prop(mut w,WAREHOUSE,0.0,-65.0,0.0,2)
+    for d in [-1.0f32,1.0f32] {
+        anchor(mut w,ANTENNA,d*44.0,-61.0)
+        anchor(mut w,DOME,d*33.0,-63.0)
+        prop(mut w,TRUCK,d*23.0,-32.0,1.57,1)
+        cargo(mut w,d*15.5,-14.0,1,true)
+        cargo(mut w,d*21.7,-14.0,2,false)
+        anchor(mut w,BARRIER,d*6.0,-11.0)
+        anchor(mut w,LIGHT,d*27.0,-30.0)
+        patroller(mut w,d*8.0,-17.0,3.5)
+        patroller(mut w,d*34.0,-26.0,-6.0)
+    }
+    watch(mut w,0.0,-49.0,0)
+}
+
+// Glass Horizon III. A guarded switchyard sits under overlapping towers.
+// Remote cores protect the command unit until both relays are disabled.
+priv fn horizon(mut w: World) {
+    spawn_actor(mut w,RELAY,1,-38.0,-47.0,0.0,0.0)
+    spawn_actor(mut w,RELAY,1,38.0,-47.0,0.0,0.0)
+    spawn_actor(mut w,DIRECTOR,1,0.0,-38.0,0.0,7.0)
+    spawn_actor(mut w,TERMINAL,1,0.0,-19.0,0.0,0.0)
+    spawn_actor(mut w,INTEL,0,0.0,-65.0,0.0,0.0)
+    anchor(mut w,ANTENNA,0.0,-52.0)
+    anchor(mut w,LIGHT,3.0,-19.0)
+    for d in [-1.0f32,1.0f32] {
+        watch(mut w,d*46.0,-34.0,0)
+        anchor(mut w,DISH,d*39.0,-55.0)
+        anchor(mut w,GENERATOR,d*40.0,-49.0)
+        anchor(mut w,CRANE,d*52.0,-60.0)
+        anchor(mut w,SILO,d*12.0,-53.0)
+        anchor(mut w,SILO,d*12.0,-63.0)
+        anchor(mut w,WINDMILL,d*35.0,-75.0)
+        prop(mut w,WAREHOUSE,d*21.0,-39.0,1.57,2)
+        cargo(mut w,d*27.0,-13.0,0,true)
+        cargo(mut w,d*33.2,-13.0,1,false)
+        prop(mut w,WALL,d*7.0,-10.0,0.0,1)
+        patroller(mut w,d*35.0,-36.0,-6.0)
+        spawn_actor(mut w,WARDEN,0,d*16.0,-19.0,0.0,4.0)
+        capacitor(mut w,d*15.0,-25.0,0)
+    }
+    anchor(mut w,GATE,0.0,-10.0)
+    spawn_actor(mut w,DRONE,0,-17.0,-37.0,13.0,12.0)
+}

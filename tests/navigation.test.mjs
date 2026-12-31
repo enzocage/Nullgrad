@@ -24,7 +24,7 @@ test('Each map symbol can be pinned, cleared and selected by keyboard',()=>{
       assert.ok(path.distance>=gap(w.player.pos,choice.pos)-1.5);
       assert.ok(gap(path.turns[0],entry.pos)<2.1);
       assert.equal(tap(w,choice.pos,440),null);
-      assert.notEqual(pinLabel(w),'Wegpunkt');
+      assert.notEqual(pinLabel(w),'Waypoint');
       assert.ok(!visited.has(choice.link));
       visited.add(choice.link);
     }

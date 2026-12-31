@@ -1,0 +1,195 @@
+/// CROWN coordinates the machines through destructible sector nodes. Search
+/// orders contain one recorded location. They never track a moving player.
+namespace nullgrad
+
+priv fn node(m: u32, kind: u32) -> bool {
+    if m == 1 || m == 5 || m == 6 || m == 11 { return kind == RELAY }
+    if m == 2 { return kind == DIRECTOR }
+    if m == 3 || m == 7 || m == 8 { return kind == JAMMER }
+    if m == 10 { return kind == DRONE }
+    (m == 4 || m == 9) && kind == SENTRY
+}
+
+@export("ng_link")
+pub fn link(mut w: World) { activate_link(mut w) }
+
+priv fn activate_link(mut w: World) {
+    if w.time > 0.0 || w.mission == 0 || w.tactics.linked != 0 { return }
+    w.tactics.linked = 1
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if a.hp > 0.0 && node(w.mission,a.kind) { w.tactics.nodes += 1 }
+    }
+}
+
+priv fn resolve_order(mut w: World, passed: bool) {
+    if w.tactics.linked == 0 || w.tactics.order != ORDER_PENDING { return }
+    let status = if passed { ORDER_MET } else { ORDER_FAILED }
+    w.tactics.order = status
+    w.tactics.window = 0.0
+    let pos = w.player.pos
+    emit(mut w,ORDER,pos,status,0.0)
+}
+
+priv fn cancel_uplink(mut w: World) {
+    if w.tactics.transmitter == 0 { return }
+    let origin = w.tactics.incident
+    w.tactics.transmitter = 0
+    w.tactics.countdown = 0.0
+    emit(mut w,INTERRUPT,origin,0,0.0)
+}
+
+priv fn reset_trace(mut w: World) {
+    w.tactics.expiry = 0.0
+    w.tactics.signature = 0
+}
+
+priv fn online(w: World) -> bool {
+    w.tactics.nodes > 0 && w.tactics.jam <= 0.0
+}
+
+priv fn sweep(mut w: World, location: Point, from_shots: u32) {
+    // A confirmed sighting takes precedence over a remote search request.
+    if w.alarm > 0.0 { return }
+    cancel_uplink(mut w)
+    reset_trace(mut w)
+    w.tactics.search = location
+    w.tactics.reports += 1
+    w.tactics.sweep = 11.0
+    for i in 0..w.actor_count.to_u64() {
+        let a = w.actors[i]
+        if !enemy(a.kind) || a.hp <= 0.0 { continue }
+        w.field.mind[i].detour = 0.0
+        w.actors[i].noise = location
+        w.actors[i].investigate = 11.0
+        w.actors[i].suspicion = std.f32.max(a.suspicion,0.48)
+    }
+    emit(mut w,SWEEP,location,from_shots,11.0)
+    if w.mission == 3 || w.mission == 6 || w.mission == 7 { resolve_order(mut w,false) }
+}
+
+/// The closest machine that actually saw the failure takes the radio channel.
+/// A second shutdown never resets an active countdown. Taking the transmitter
+/// out breaks that upload. A partner can still raise a direct alarm.
+priv fn report_loss(mut w: World, i: u64, origin: Point) {
+    if w.tactics.linked == 0 { return }
+    let a = w.actors[i]
+    if w.mission == 1 && a.goal != 0 { resolve_order(mut w,a.kind == RELAY) }
+    if w.mission == 2 && a.goal != 0 {
+        if w.done == 1 { w.tactics.window = 25.0 }
+        if w.done == w.total { resolve_order(mut w,true) }
+    }
+    if w.mission == 8 && a.kind == CELL && a.goal != 0 {
+        if w.done == 1 {
+            w.field.pair = 12.0
+            emit(mut w,VAULT,a.pos,0,12.0)
+        } else {
+            let passed = w.field.pair >= 6.0
+            w.field.pair = 0.0
+            resolve_order(mut w,passed)
+        }
+    }
+    if w.mission == 9 && a.kind == SENTRY && w.done == w.total {
+        let clean = w.shots == 2 && w.hits == 2
+        resolve_order(mut w,clean)
+    }
+    if w.mission == 4 && enemy(a.kind) && a.goal == 0 { resolve_order(mut w,false) }
+    if node(w.mission,a.kind) && w.tactics.nodes > 0 {
+        w.tactics.nodes -= 1
+        if w.tactics.nodes == 0 {
+            cancel_uplink(mut w)
+            reset_trace(mut w)
+            emit(mut w,ISOLATED,a.pos,0,0.0)
+            return
+        }
+    }
+    let interrupted = w.tactics.transmitter == i.to_u32()+1
+    if interrupted { cancel_uplink(mut w) }
+    if !online(w) || w.alarm > 0.0 || w.tactics.sweep > 0.0 { return }
+    let incident = plus(a.pos,point(0.0,target_height(a.kind),0.0))
+    let witness = 0u32
+    let closest = 42.0f32
+    for j in 0..w.actor_count.to_u64() {
+        let b = w.actors[j]
+        if b.hp <= 0.0 || !enemy(b.kind) { continue }
+        if enemy(a.kind) && nearby(w,incident,b) {
+            w.field.mind[i].reported = 1
+            emit(mut w,CLOSE_ALARM,incident,j.to_u32()+1,0.0)
+            // A nearby partner can follow an incoming pulse back to
+            // its launch point. The squad never gets a live player feed.
+            let bearing = if line(w,eye_of(b),origin) { origin } else { incident }
+            sweep(mut w,bearing,2)
+            return
+        }
+        let d = gap(b.pos,incident)
+        if d >= closest || !can_observe(w,b,incident) { continue }
+        witness = j.to_u32()+1
+        closest = d
+    }
+    if interrupted || witness == 0 || w.tactics.transmitter != 0 { return }
+    w.field.mind[i].reported = 1
+    begin_uplink(mut w,witness,incident)
+}
+
+priv fn begin_uplink(mut w: World, witness: u32, incident: Point) {
+    let seconds = if w.difficulty == 1 { 3.5f32 } else if w.difficulty == 2 { 7.0f32 } else { 5.0f32 }
+    w.tactics.transmitter = witness
+    w.tactics.countdown = seconds
+    w.tactics.incident = incident
+    emit(mut w,UPLINK,incident,witness,seconds)
+}
+
+/// CROWN combines repeated acoustic signatures in a small area. Moving on,
+/// letting the samples expire or jamming the link denies it a position fix.
+priv fn trace_shot(mut w: World, kind: u32) {
+    if !online(w) || w.alarm > 0.0 || w.tactics.sweep > 0.0 { return }
+    let pos = w.player.pos
+    if w.tactics.expiry <= 0.0 || gap(pos,w.tactics.origin) >= TRACE_RADIUS.to_f32() {
+        reset_trace(mut w)
+        w.tactics.origin = pos
+        w.tactics.expiry = TRACE_WINDOW.to_f32()
+    }
+    let weight = if kind == 0 { 3u32 } else if kind == 2 { 2u32 } else { 1u32 }
+    w.tactics.signature += weight
+    if w.tactics.signature >= TRACE_LIMIT {
+        sweep(mut w,pos,1)
+    } else {
+        let count = w.tactics.signature
+        emit(mut w,TRACE,pos,count,0.0)
+    }
+}
+
+priv fn network_clock(mut w: World, dt: f32, buttons: u32) {
+    if w.tactics.linked == 0 { return }
+    field_tick(mut w,dt)
+    if w.state != PLAY { return }
+    w.tactics.jam = cool(w.tactics.jam,dt)
+    w.tactics.sweep = cool(w.tactics.sweep,dt)
+    if w.tactics.window > 0.0 {
+        w.tactics.window = cool(w.tactics.window,dt)
+        if w.tactics.window == 0.0 { resolve_order(mut w,false) }
+    }
+    if w.tactics.expiry > 0.0 {
+        w.tactics.expiry = cool(w.tactics.expiry,dt)
+        if w.tactics.expiry == 0.0 { reset_trace(mut w) }
+    }
+    let pos = w.player.pos
+    if (buttons & JAM) != 0 && online(w) {
+        let cost = JAM_COST.to_f32()/100.0
+        if w.player.battery >= cost {
+            w.player.battery -= cost
+            w.tactics.jam = JAM_DURATION.to_f32()
+            reset_trace(mut w)
+            cancel_uplink(mut w)
+            emit(mut w,JAMMED,pos,0,JAM_DURATION.to_f32())
+        } else { emit(mut w,LOW_POWER,pos,0,cost) }
+    }
+    if w.tactics.transmitter != 0 {
+        w.tactics.countdown = cool(w.tactics.countdown,dt)
+        if w.tactics.countdown == 0.0 {
+            let at = w.tactics.incident
+            w.tactics.transmitter = 0
+            sweep(mut w,at,0)
+        }
+    }
+}

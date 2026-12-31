@@ -8,7 +8,7 @@ priv fn islet(mut w: World, x: f32, z: f32, rx: f32, y: f32, rz: f32) {
 
 priv fn far_shore(mut w: World) {
     let unit = point(1.0,1.0,1.0)
-    if w.mission == 1 {
+    if w.mission == 1 || w.mission == 6 {
         islet(mut w,-58.0,-142.0,23.5,8.52,27.0)
         place(mut w,LIGHTHOUSE,point(-58.0,8.05,-142.0),unit,0.27,0)
         place(mut w,BOATHOUSE,point(-48.0,6.61,-138.0),unit,-0.39,1)
@@ -21,24 +21,28 @@ priv fn far_shore(mut w: World) {
             let s = 0.9+0.18*std.f32.cos(f*4.05)
             place(mut w,BOATHOUSE,point(x,4.87,z),point(s,s,s),angle*0.52,i.to_u32()%3)
         }
-    } else if w.mission == 2 {
+    } else if w.mission == 2 || w.mission == 8 {
         // Leave the central channel clear for the uncrewed freighter.
         place(mut w,SPAN,point(1.0,-0.45,-203.0),unit,0.09,0)
         for s in [-1.0f32,1.0f32] {
             islet(mut w,s*168.0,-203.0-15.0*s,54.0,29.3,40.5)
             islet(mut w,s*143.0,-192.0-13.0*s,19.5,9.5,18.3)
         }
-    } else if w.mission == 3 {
+    } else if w.mission == 3 || w.mission == 7 {
         place(mut w,MORAINE,point(0.0,0.0,-144.0),point(1.37,0.87,1.14),-0.155,0)
         islet(mut w,-156.0,-152.0,53.0,29.3,40.5)
         islet(mut w,171.0,-166.0,45.0,26.8,46.3)
-    } else if w.mission == 4 {
+    } else if w.mission == 4 || w.mission == 9 {
         for s in [-1.0f32,1.0f32] {
             islet(mut w,89.0*s,-148.0,48.0,21.6,39.0)
             place(mut w,PYLON,point(89.0*s,21.6,-148.0),unit,0.0,0)
         }
         place(mut w,TRACKS,point(0.0,68.6,-148.0),point(0.89,1.0,1.0),0.0,0)
-    } else if w.mission == 5 {
+    } else if w.mission == 10 {
+        place(mut w,MORAINE,point(-72.0,-2.0,-154.0),point(1.47,1.21,1.14),0.23,0)
+        islet(mut w,85.0,-155.0,48.0,16.0,39.0)
+        place(mut w,LIGHTHOUSE,point(85.0,15.4,-155.0),unit,0.37,0)
+    } else if w.mission == 5 || w.mission == 11 {
         place(mut w,SPILLWAY,point(0.0,-0.45,-147.0),unit,0.0,0)
         for s in [-1.0f32,1.0f32] {
             islet(mut w,s*125.0,-156.0,66.0,42.4+s*4.1,54.0)

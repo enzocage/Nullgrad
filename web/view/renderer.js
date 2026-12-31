@@ -1,10 +1,13 @@
+import { t as tr } from '../host/language.js';
 import { camera, compose, lerpExp, mix, perspective, rotateX, rotateY, rotateZ, sunlight, translate, xyz } from './math.js';
 import { fetchAssets, makeGround } from './assets.js';
 import { Mesh, Program, ShadowMap, Sprites, fetchShaders, texture } from './gpu.js';
 import { K } from '../host/layout.js';
 import { Stage, weaponPieces, actorPieces } from './stage.js';
+import { uplink } from './uplink.js';
 import { Homecoming } from './village.js';
-import { weather } from './weather.js';
+import { weather, refuge } from './weather.js';
+const foliage=['fir','fir_far','juniper','juniper_far','reedbed','reedbed_far'];
 
 export function loadResources() {
   return Promise.all([fetchAssets(),fetchShaders()]);
@@ -17,7 +20,7 @@ export class Renderer {
     this.gl=canvas.getContext('webgl2',{
       alpha:true,antialias:level===2,preserveDrawingBuffer:false,powerPreference:'high-performance',
     });
-    if(!this.gl) throw Error('Dieses Gerät braucht WebGL 2 und aktive Hardwarebeschleunigung.');
+    if(!this.gl) throw Error(tr("This game requires WebGL 2 and hardware acceleration.","Dieses Gerät braucht WebGL 2 und aktive Hardwarebeschleunigung."));
     this.init(...resources);
   }
   init(assets,sources){
@@ -38,6 +41,7 @@ export class Renderer {
     this.foliage.use().int('fields',0);
     this.water.use().int('fields',0);
     this.program.use().int('shadows',1);
+    this.program.int('uplink',2);
     this.depth.use().int('fields',0);
     this.sky.use().int('fields',0);
     gl.enable(gl.DEPTH_TEST);
@@ -84,7 +88,8 @@ export class Renderer {
     this.lightMap.end();
   }
   village(){
-    this.atmo=weather(6);
+    this.atmo=weather(refuge);
+    this.uplink=uplink(this.gl,this.uplink);
     this.light=sunlight(this.atmo.sun,37);
     this.sprites.program.use().v('sun',this.atmo.sun);
     this.stage=new Homecoming(this.mesh,this.level,this.reduced);
@@ -149,7 +154,7 @@ export class Renderer {
     for(const name in this.mesh) {
       const m=this.mesh[name];
       if(!m?.used)continue;
-      if(program===this.program&&(name==='fir'||name==='fir_far'))continue;
+      if(program===this.program&&foliage.includes(name))continue;
       this.stats.triangles+=m.draw(program,cam);
       this.stats.calls+=m.batches;
     }
@@ -179,10 +184,11 @@ export class Renderer {
   backdrop(cam){
     const gl=this.gl;
     const trees=this.foliage;
-    if(this.mesh.fir.used||this.mesh.fir_far.used){
+    if(foliage.some(name=>this.mesh[name].used)){
       this.common(trees,cam);
       trees.mat('clip',cam.matrix);
-      for(const m of [this.mesh.fir,this.mesh.fir_far]){
+      for(const name of foliage){
+        const m=this.mesh[name];
         if(!m.used)continue;
         this.stats.triangles+=m.draw(trees,cam);
         this.stats.calls+=m.batches;
@@ -191,7 +197,7 @@ export class Renderer {
     // A real sea plane writes hardware depth. Only pixels left beyond
     // ridges, trees and sea run the atmospheric shader.
     gl.bindVertexArray(null);
-    if(this.w.mission!==6){
+    if(this.w.mission!==refuge){
       this.common(this.water,cam);
       this.water.mat('clip',cam.matrix);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -223,7 +229,7 @@ export class Renderer {
     this.common(main,cam);
     main.mat('clip',cam.matrix);
     main.mat('sunClip',this.light);
-    main.f('gridTime',w.mission===5?(this.reduced&&w.restored?9:w.restored):0);
+    main.f('gridTime',w.mission===5||w.mission===11?(this.reduced&&w.restored?9:w.restored):0);
     main.int('economy',this.level===0?1:0);
     main.f('pixelStep',1/this.lightMap.size);
     main.int('weaponView',0);

@@ -72,7 +72,7 @@ try {
     };
     await place();
     await page.locator('.route-key.placed').waitFor();
-    if(!modes.some(x=>['night','range'].includes(x)))assert.match(await key.textContent(),/Blackbox/);
+    if(!modes.some(x=>['night','range'].includes(x)))assert.match(await key.textContent(),/Black box/);
     await snap('route');
     if(modes.includes('restore')&&!modes.includes('range')){
       const snapshot=()=>page.evaluate(async()=>{

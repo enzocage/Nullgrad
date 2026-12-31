@@ -386,3 +386,83 @@ button[data-act=offline].stored{color:var(--mint)}
   .map-key .route-key{font-size:11px}
   .map-area canvas{width:min(67vw,36vh)}
 }
+/* Keep the field order visible even when the briefing scrolls. */
+.order-bar,.order-bar button,.order-text,.pause-order{display:flex;align-items:center;gap:.61em}
+.order-bar{flex-shrink:0;padding:.58em 0;gap:1em;border-bottom:1px solid var(--line);font-size:.96em}
+.order-bar button{flex-shrink:0;min-height:40px;padding:.56em .77em;background:#a5c1d016;color:var(--soft);font:500 .89em/1.26 var(--mono);text-transform:uppercase}
+.order-bar button[aria-pressed=true]{color:#87ebd1;background:#68efcc12}
+.order-bar button:hover,.order-bar button:focus-visible{background:#d6ecff26}
+.order-bar button b{font-weight:500;opacity:.87}
+.order-bar .i,.pause-order .i{flex-shrink:0;font-size:1.28em}
+.order-text,.pause-order{line-height:1.28;color:#e0e9ed}
+.order-text .i,.pause-order .i{color:var(--gold)}
+.order-text.achieved,.order-text.achieved .i,[data-status="2"],[data-status="2"] .i{color:var(--mint)}
+[data-status="1"],[data-status="1"] .i{color:#ffac80}
+.map-key .sight-key b{background:#ff754970;border-right:2px solid #ff9878;clip-path:polygon(0 50%,100% 0,100% 100%);height:1.1em;width:1em}
+.pauseside .pause-order{font-size:.94em}
+.pause-order+.actions{margin-top:.61em}
+@media(max-height:570px),(max-width:760px){
+  .order-bar{padding:.32em 0;font-size:12px;gap:.79em}
+  .order-bar button{min-height:34px;padding:.56em .51em;font-size:11px}
+  .order-text{gap:.43em}
+  .order-bar+.details{padding-top:.61em}
+  .paused .map-key{gap:min(2.16vh,12px)}
+  .pauseside:has(.pause-order){gap:1.84vh}
+  .pauseside .pause-order+.actions{margin-top:0}
+}
+@media(max-height:405px) and (orientation:landscape){
+  .dossier:has(.order-bar) .art{flex-basis:33%;min-height:22vh}
+  .order-bar{padding:.14em 0}
+  .order-bar button{min-height:32px}
+  .paused .map-key{gap:1.84vh}
+  .pause-order{line-height:1.14}
+}
+@media(orientation:portrait),(max-aspect-ratio:11/10){
+  .pause-order{grid-column:span 2}
+  .pauseside:has(.pause-order){gap:.78vh}
+  .paused .map-key{gap:.55em 1.32em}
+  .order-text .i{display:none}
+}
+@media(orientation:portrait) and (max-height:680px){
+  .paused:has(.pause-order) .map-area canvas{width:min(65vw,32vh)}
+  .paused .map-key{gap:.37em .94em}
+  .order-text{font-size:11px}
+}
+@media(max-width:365px){
+  .order-bar button{font-size:10px}
+  .order-bar button .i{display:none}
+}
+.tour{gap:clamp(12px,2.4vh,40px)}
+.campaign-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em;flex-shrink:0}
+.campaign-tabs button{min-height:clamp(44px,6.1vh,70px);font:700 clamp(17px,1.52vw,28px)/1 var(--display);letter-spacing:.025em;
+  text-transform:uppercase;gap:1em;padding:0 1.18em;color:#bed1dc;background:#91afd111;border-bottom:2px solid #aac5d42b;justify-content:flex-start}
+.campaign-tabs button:hover{background:#a2c2d522}
+.campaign-tabs [aria-pressed=true]{color:var(--white);border-color:var(--hot);background:linear-gradient(90deg,#ff723524,#ff73340e)}
+.campaign-tabs small,.campaign-tabs em{font:500 .68em/1 var(--mono);letter-spacing:0;color:var(--soft)}
+.campaign-tabs em{color:inherit}
+.campaign-tabs [aria-pressed=true] em{color:var(--hot)}
+.campaign-tabs small{margin-left:auto}
+.order-bar button:disabled{cursor:default}
+.order-bar button:disabled .i{font-size:1em}
+.map-key .brush-key b{width:.81em;height:.81em;border-radius:50%;border:1.6px solid #79dab0;background:#75deb331}
+@media(max-height:570px),(max-width:760px){
+  .tour{gap:1.6vh}
+  .campaign-tabs{gap:4px}
+  .campaign-tabs button{font-size:16px;min-height:37px;gap:.7em;padding:0 .72em}
+  .tour .record{display:none}
+}
+@media(max-width:620px){
+  .campaign-tabs button{justify-content:center;text-align:center;padding:.34em .26em;font-size:clamp(14px,3.8vw,16px)}
+  .campaign-tabs small,.campaign-tabs em{display:none}
+}
+@media(orientation:landscape) and (max-height:405px){
+  .tour{gap:1vh}
+  .tour .selection>.rail-title,.tour .entry-data small{display:none}
+  .campaign-tabs button{min-height:32px}
+}
+@media(orientation:portrait) and (max-height:700px){
+  .tour{gap:1.03vh}
+  .tour .split{gap:1.19vh}
+  .tour .entries .entry{min-height:39px}
+  .tour .dossier .art{min-height:18.5vh}
+}

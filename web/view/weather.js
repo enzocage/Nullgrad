@@ -8,8 +8,15 @@ const scenarios=[
   [[-0.51,0.61,0.68],0xf3f9ff,0x295a7e,0xdbeafa,0x9ab8cd,.0030,0],
   [[0.41,0.34,-0.7],0x7696bf,0x091328,0x47858e,0x345169,.0029,1],
   [[0.37,0.44,-0.88],0xffc486,0x394358,0xffd293,0x989d9e,.0042,.09],
+  [[-.43,.25,-.85],0xffb080,0x26374e,0xd78e69,0x6d88a4,.0032,.31],
+  [[-.35,.42,-.79],0x819bcf,0x0b1634,0x525da2,0x3a5872,.0038,.94],
+  [[.6,.41,-.5],0xffe6d5,0x325171,0xceedfa,0xb3c3cf,.0045,.04],
+  [[-.55,.37,-.82],0xffd06a,0x303f68,0xffa164,0x787794,.0025,.13],
+  [[.41,.63,-.72],0x79c6eb,0x09223b,0x517cac,0x426b91,.0023,.82],
+  [[.28,.21,-.91],0xffb48a,0x3b4056,0xff774d,0x897681,.00375,.25],
   [[.67,.43,-.44],0x8aabd7,0x081735,0x506fa0,0x345169,.0043,.98],
 ];
+export const refuge=scenarios.length-1;
 export function weather(mission) {
   const [sun,light,sky,horizon,air,fog,night]=scenarios[mission];
   return { sun:norm(sun), sunlight:rgb(light), sky:rgb(sky), horizon:rgb(horizon),

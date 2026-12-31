@@ -31,6 +31,8 @@ const outlines={
   battery:'<path d="M2 7h17v10H2zm20 3v4M5 10v4m4-4v4m4-4v4"/>',
   heat:'<path d="M7 3C0 10 12 14 5 21M13 3C6 10 18 14 11 21M19 3c-7 7 5 11-2 18"/>',
   radio:'<path d="M20 5a10 10 0 0 1 0 14M4 5a10 10 0 0 0 0 14M7.5 8a6 6 0 0 0 0 8m9-8a6 6 0 0 1 0 8"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/>',
+  jam:'<path d="M4 4l16 16M2.6 8a12 12 0 0 1 1.8-1.6m3.3-1.7A14 14 0 0 1 21.4 8M6 12a9 9 0 0 1 2.3-1.6m4.3-.9c2.2.1 4.1 1 5.4 2.5m-8.8 4a4 4 0 0 1 5.6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>',
+  order:'<path d="M4 3h16v11l-8 7-8-7zM8 9l4 4 4-4M8 6l4 4 4-4"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   wind:'<path d="M3 8h9a3 3 0 1 0-3-3M1 12h18a3 3 0 1 0-3-3M4 16h9a3 3 0 1 1-3 3"/>',
   rotate:'<path d="M4 8a8.5 8.5 0 0 1 15-1l1 2M20 4v5h-5m5 7a8.5 8.5 0 0 1-15 1l-1-2m0 5v-5h5"/>',

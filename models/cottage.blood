@@ -1,4 +1,4 @@
-/// The final radio transmission takes place at the village. The roof,
+/// The final radio transmission takes place at the mountain safe house. The roof,
 /// door and lanterns are independent parts so the scene needs no video.
 namespace bloodshot.arctic
 
@@ -14,9 +14,9 @@ priv fn pitched(mut b: Model, p: bloodshot.V3, color: u32, sx: f32, sy: f32, sz:
     cube(mut b,color,at(p).rotated_about(v(0.0,0.0,1.0),a),v(sx,sy,sz))
 }
 
-/// Warm kitchen. The field of view can move through the outer window
-/// frame, so the shelves, crockery and table are actual solid meshes.
-priv fn kitchen(mut b: Model) {
+/// The isolated workstation runs on a separate power supply. The display is
+/// an emissive surface, addressed in desk coordinates by the web renderer.
+priv fn safe_house(mut b: Model) {
     block(mut b,0x16664C3A,v(0.0,0.312,-3.0),v(9.1,0.21,6.0))
     block(mut b,0x16D57136,v(0.0,1.975,-5.95),v(9.2,3.2,0.13))
     block(mut b,0x16EDAC72,v(0.0,3.39,-3.0),v(9.1,0.159,6.0))
@@ -49,26 +49,63 @@ priv fn kitchen(mut b: Model) {
     tube(mut b,0x16472D21,cord,cord.add(v(0.0,-0.23,0.0)),0.08,0.31,24)
     tube(mut b,HONEY,cord.add(v(0.0,-0.235,0.0)),cord.add(v(0.0,-0.254,0.0)),0.319,0.315,24)
     globe(mut b,0x03FFDB93,at(cord.add(v(0.0,-0.256,0.0))),v(0.122,0.101,0.123),1)
-    // Counter and two cups, painted in the colours of the two radio channels.
-    block(mut b,0x16583328,v(1.12,1.148,-1.05),v(2.64,0.115,1.57))
+    // Dark oak workbench and an impact-resistant field computer.
+    block(mut b,0x16412D25,v(1.12,1.148,-1.05),v(2.64,0.115,1.57))
     for s in [-1.0f32,1.0f32] {
-        let x = 1.12+0.379*s
-        let paint = if s > 0.0 { 0x16385E6Du32 } else { 0x16B84721u32 }
         for d in [-1.0f32,1.0f32] {
             block(mut b,STOVE,v(1.12+1.073*s,0.741,-1.02+0.672*d),v(0.082,0.74,0.084))
         }
-        let base = v(x,1.208,-0.592+0.081*s)
-        let lip = base.add(v(0.0,0.214,0.0))
-        tube(mut b,paint,base,lip,0.091,0.117,22)
-        ring(mut b,PORCELAIN,at(lip),0.118,0.018,0.022,22)
-        tube(mut b,STOVE,lip,lip.add(v(0.0,0.004,0.0)),0.104,0.102,22)
-        ring(mut b,paint,at(base.add(v(0.115*s,0.121,0.0))).pitch(1.571),0.075,0.020,0.03,16)
-        let x0 = 1.12+s*1.014
-        block(mut b,0x16A35F37,v(x0,0.811,-0.72),v(0.55,0.10,0.53))
-        for j in 0..4 {
-            block(mut b,0x16884527,v(x0-0.218+0.142*j.to_f32(),1.08,-0.45),v(0.054,0.53,0.049))
+    }
+    let shell = 0x1627333Au32
+    let trim = 0x1647555Eu32
+    let key = 0x16131F26u32
+    soft(mut b,shell,at(v(1.12,1.245,-0.77)),v(1.011,0.069,0.613),0.018)
+    soft(mut b,trim,at(v(1.12,1.267,-0.775)),v(0.969,0.042,0.567),0.011)
+    for i in 0..5 {
+        for j in 0..14 {
+            let paint = if j == 13 && i == 2 { 0x16DC682Bu32 } else { key }
+            block(mut b,paint,v(0.698+0.0649*j.to_f32(),1.294,-0.961+0.061*i.to_f32()),v(0.059,0.024,0.056))
         }
-        block(mut b,0x16884527,v(x0,1.345,-0.45),v(0.61,0.057,0.081))
+    }
+    block(mut b,key,v(1.12,1.29,-0.569),v(0.279,0.008,0.111))
+    soft(mut b,shell,at(v(1.12,1.572,-1.044)),v(1.01,0.606,0.064),0.018)
+    block(mut b,key,v(1.12,1.574,-1.006),v(0.93,0.521,0.016))
+    block(mut b,0x1AFFFFFF,v(1.12,1.574,-0.995),v(0.9,0.49,0.012))
+    for s in [-1.0f32,1.0f32] {
+        let x = 1.12+0.491*s
+        rod(mut b,trim,v(x-0.158*s,1.294,-1.017),v(x,1.294,-1.017),0.032)
+        for t in [-1.0f32,1.0f32] {
+            let y = 1.572+0.253*t
+            soft(mut b,key,at(v(x,y,-1.038)),v(0.049,0.096,0.104),0.008)
+            rod(mut b,trim,v(x,y,-0.99),v(x,y,-0.98),0.009)
+        }
+    }
+    for i in 0..4 {
+        block(mut b,GREEN,v(0.691+0.029*i.to_f32(),1.244,-0.46),v(0.016,0.009,0.008))
+    }
+    // A field transceiver with two knobs, aerial, status display and speaker.
+    soft(mut b,key,at(v(0.401,1.408,-0.855)),v(0.201,0.404,0.171),0.02)
+    block(mut b,trim,v(0.401,1.408,-0.769),v(0.176,0.373,0.012))
+    block(mut b,key,v(0.401,1.523,-0.759),v(0.16,0.1,0.009))
+    block(mut b,GREEN,v(0.401,1.523,-0.751),v(0.133,0.062,0.011))
+    for i in 0..9 {
+        block(mut b,key,v(0.401,1.296+0.017*i.to_f32(),-0.759),v(0.138,0.01,0.011))
+    }
+    for i in 0..2 {
+        let x = 0.402+0.057*i.to_f32()
+        rod(mut b,trim,v(x,1.602,-0.852),v(x,1.656,-0.852),0.024)
+        rod(mut b,key,v(x,1.652,-0.852),v(x,1.661,-0.852),0.025)
+    }
+    rod(mut b,key,v(0.343,1.59,-0.877),v(0.343,2.053,-0.877),0.009)
+    rod(mut b,shell,v(0.343,1.59,-0.877),v(0.343,1.72,-0.877),0.022)
+    // Archive drives on the right, with protective straps and contacts.
+    for i in 0..3 {
+        let y = 1.255+i.to_f32()*0.094
+        soft(mut b,shell,at(v(1.92,y,-0.982)),v(0.407,0.093,0.392),0.012)
+        for s in [-1.0f32,1.0f32] {
+            block(mut b,key,v(1.92+0.14*s,y,-0.982),v(0.027,0.094,0.401))
+        }
+        block(mut b,BULB,v(1.853,y,-0.783),v(0.056,0.019,0.008))
     }
     // Coat and keys on a rail, seen when the entrance opens.
     block(mut b,0x16723E24,v(-2.41,1.997,-2.36),v(2.14,0.14,0.065))
@@ -85,7 +122,7 @@ priv fn cottage() -> Model {
     let b = Model {}
     block(mut b,BASE,v(0.0,0.019,-3.0),v(9.12,0.753,6.11))
     block(mut b,BOARD,v(0.0,2.04,-6.12),v(9.1,3.57,0.25))
-    // Shiplap wall with a door at x = -2.45 and a deep kitchen window.
+    // Shiplap wall with a door at x = -2.45 and a deep workshop window.
     for i in 0..19 {
         let y = 0.397+0.162*i.to_f32()
         let c = if i%3 == 0 { 0x15733932u32 } else { CEDAR }
@@ -147,7 +184,7 @@ priv fn cottage() -> Model {
         block(mut b,WOOD,v(x,1.573,1.293),v(0.116,2.784,0.115))
         beam(mut b,WOOD,v(x,2.222,1.28),v(x-s*0.572,2.864,1.28),0.094)
     }
-    kitchen(mut b)
+    safe_house(mut b)
     b
 }
 /// Hinged on the left. The warm corridor is revealed after the signal.

@@ -1,0 +1,80 @@
+namespace bloodshot.arctic
+
+/// Low, wind-pruned juniper. Separate root crowns form a broad mound. The
+/// last half metre is sparse enough to look through from inside the bush.
+priv fn juniper(far: bool) -> Model {
+    let b = Model {}
+    let n = bloodshot.Noise { seed: 871 }
+    let roots = if far { 7u32 } else { 14u32 }
+    for i in 0u32..roots {
+        let a = 2.4*i.to_f32()+0.48*n.hash1(i)
+        let dir = v(std.f32.sin(a),0.0,std.f32.cos(a))
+        let side = v(dir.z,0.0,-dir.x)
+        let r = n.hash1(55+i)*0.82
+        let p = dir.mul(r).add(v(0.0,-0.22,0.0))
+        let q = p.add(dir.mul(0.17+0.38*r)).add(v(0.0,1.44+0.39*n.hash1(99+i)-r*0.44,0.0))
+        if !far {
+            beam(mut b,BARK+0x604836,p,p.lerp(q,0.7),0.044)
+        }
+        let count = if far { 4u32 } else { 9u32 }
+        for j in 0u32..count {
+            let code = i*43+j+245
+            let tilt = a+j.to_f32()*2.38
+            let slice = j.to_f32()/count.to_f32()
+            let outward = v(std.f32.sin(tilt),0.0,std.f32.cos(tilt))
+            let start = p.lerp(q,0.09+0.69*slice)
+            let reach = (1.0-slice*0.56)*(0.55+0.48*n.hash1(code))
+            let end = start.add(outward.mul(reach)).add(v(0.0,0.36+n.hash1(code+133)*0.23,0.0))
+            let width = if far { 0.62f32 } else { 0.37f32 }
+            let fan = v(outward.z,0.12*n.hash1(code+177),-outward.x).mul(width*(1.14-slice*0.33))
+            let color = if j%2 == 0 { 0x2F4941u32 } else { 0x405744u32 }
+            frond(mut b,start,end,fan,color)
+            if !far || j%2 == 0 {
+                frond(mut b,start,end.add(side.mul(0.12)),v(0.0,width*0.95,0.0),color)
+            }
+        }
+        frond(mut b,p.lerp(q,0.49),q,side.mul(0.38),0x466253)
+    }
+    b
+}
+
+/// Frozen rushes, tapered leaves in loose fans with seed heads. Bend at
+/// the middle and alternate colour and elevation to break up the outline.
+priv fn reedbed(far: bool) -> Model {
+    let b = Model {}
+    let n = bloodshot.Noise { seed: 4119 }
+    let roots = if far { 29u32 } else { 65u32 }
+    for i in 0u32..roots {
+        let angle = 2.4*i.to_f32()
+        let radius = std.f32.sqrt(n.hash1(i*11))*1.41
+        let p = v(std.f32.sin(angle)*radius,-0.16,std.f32.cos(angle)*radius)
+        let h = 0.8+n.hash1(i*53)*0.65
+        let leaves = if far { 3u32 } else { 6u32 }
+        for j in 0u32..leaves {
+            let code = i*91+j*11+57
+            let turn = n.hash1(code)*std.f32.TAU
+            let dir = v(std.f32.sin(turn),0.0,std.f32.cos(turn))
+            let count = b.mesh.positions.len()
+            let stalk = h*(0.62+n.hash1(code+467)*0.4)
+            let bend = dir.mul(0.075+0.36*n.hash1(code+102))
+            let mid = p.add(v(0.0,0.58*stalk,0.0)).add(bend.mul(0.31))
+            let q = p.add(v(0.04,stalk,0.0)).add(bend)
+            let width = if far { 0.069f32 } else { 0.026f32 }
+            let side = v(dir.z,0.0,-dir.x).mul(width)
+            let normal = dir.add(v(0.0,0.42,0.0)).unit()
+            b.mesh.vertex(p.sub(side),normal,0.0,0.0)
+            b.mesh.vertex(p.add(side),normal,1.0,0.0)
+            b.mesh.vertex(mid.sub(side.mul(0.67)),normal,0.0,0.5)
+            b.mesh.vertex(mid.add(side.mul(0.67)),normal,1.0,0.5)
+            b.mesh.vertex(q,normal,0.5,1.0)
+            b.mesh.triangle(count,count+2,count+1)
+            b.mesh.triangle(count+1,count+2,count+3)
+            b.mesh.triangle(count+2,count+4,count+3)
+            tint(mut b,if j%2 == 0 { BARK+0xAC925D } else { BARK+0x82744E })
+            if !far && j == 0 && i%3 == 0 {
+                beam(mut b,BARK+0xDBCC9F,q,q.add(v(0.025,0.115,0.0)),0.028)
+            }
+        }
+    }
+    b
+}

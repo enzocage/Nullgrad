@@ -172,7 +172,7 @@ const touch=[
 ];
 const keyboard=[
   ['W A S D','Move. Hold Shift to sprint.'],
-  ['Mouse','Look around. Drag to look if the pointer is free.'],
+  ['Mouse','First left click activates mouse look without firing. Drag to aim if the pointer stays free.'],
   ['Right click · Space','Raise or lower the scope.'],
   ['Left click · F','Fire.'],
   ['Shift · Ctrl','Hold your breath while scoped.'],
@@ -198,7 +198,7 @@ const beruehrung=[
 ];
 const tastatur=[
   ['W A S D','Bewegen. Mit Umschalt sprinten.'],
-  ['Maus','Umsehen. Ohne Mausfang mit gedrückter Taste ziehen.'],
+  ['Maus','Der erste Linksklick aktiviert die Maus ohne Schuss. Ohne Mausfang zum Zielen ziehen.'],
   ['Rechtsklick · Leertaste','Visier aufsetzen oder absetzen.'],
   ['Linksklick · F','Schießen.'],
   ['Umschalt · Strg','Im Visier den Atem anhalten.'],

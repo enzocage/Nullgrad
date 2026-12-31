@@ -75,3 +75,29 @@ test('Holding the movement side drops prone before release and supports crawling
     assert.equal(read().buttons&K.PRONE,0);
   }
 });
+test('The first desktop click arms look silently on start and resume, even without pointer lock',()=>{
+  for(const supported of [true,false]){
+    const {c,pointer,read}=setup();
+    let locked=false,requests=0;
+    Object.defineProperty(c,'locked',{get(){return locked;}});
+    c.field.requestPointerLock=()=>{requests++;if(!supported)throw Error('lock denied');locked=true;};
+    const mouse=(x=302,button=0)=>({...pointer(x),pointerType:'mouse',button});
+    const click=(button=0)=>{c.down(mouse(302,button));c.up(mouse(302,button));return read().buttons;};
+    for(let n=0;n<2;n++){
+      c.start({scoped:n,zoom:4});
+      c.down(mouse());c.up(mouse(),true);
+      assert.equal(read().buttons,0);
+      assert.equal(c.mouseReady,false);
+      c.down(mouse());c.move(mouse(338));c.up(mouse(338));
+      const drag=read();assert.ok(drag.dx>0);assert.equal(drag.buttons,0);
+      assert.equal(click(2),K.ADS);
+      assert.equal(click(),0);
+      assert.equal(c.mouseReady,true);
+      assert.equal(c.seenShot,false);
+      assert.equal(click(),K.FIRE);
+      assert.equal(read().buttons,0);
+      locked=false;c.stop();
+    }
+    assert.equal(requests,supported?2:1);
+  }
+});

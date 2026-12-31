@@ -23,7 +23,7 @@ Zwischen den Anzeigen am Bildrand liegen zwei unsichtbare Berührungsflächen. J
 | Geräusch zur Ablenkung | Echo | G |
 | Karte und Pause | Auftragsname oben links | M, P oder Esc |
 
-Auf dem Desktop lässt sich der Blick bei gedrückter linker Maustaste ziehen. Ein kurzer Linksklick löst aus und aktiviert, wo unterstützt, den Mausfang. Esc gibt die Maus frei und pausiert. In der 3D-Ansicht für Geräte oder Roboter kannst du ziehen oder die Pfeiltasten nutzen.
+Auf dem Desktop lässt sich der Blick bei gedrückter linker Maustaste ziehen. Der erste kurze Linksklick nach Start oder Pause aktiviert die Maussteuerung ohne Schuss. Ab dem nächsten Klick kannst du schießen. Blockiert der Browser den Mausfang, ziehe weiterhin zum Zielen. Esc gibt die Maus frei und pausiert. In der 3D-Ansicht für Geräte oder Roboter kannst du ziehen oder die Pfeiltasten nutzen.
 
 ## Orientierung
 

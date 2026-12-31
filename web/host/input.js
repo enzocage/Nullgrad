@@ -50,6 +50,7 @@ export class Controls {
     this.pointers=new Map();
     this.pinch=null;
     this.mouse=null;
+    this.mouseReady=false;
     this.edges=0;
     this.dx=this.dy=this.zoom=0;
     this.seenMove=this.seenScope=this.seenShot=this.seenLook=false;
@@ -97,7 +98,7 @@ export class Controls {
     if(!this.touch){
       if(e.button===2){this.edges|=K.ADS;return;}
       if(e.button!==0)return;
-      if(this.locked){this.edges|=K.FIRE;return;}
+      if(this.locked&&this.mouseReady){this.edges|=K.FIRE;return;}
       this.mouse={x,y,total:0};
       this.field.setPointerCapture(e.pointerId);
       return;
@@ -163,8 +164,10 @@ export class Controls {
     if(e.pointerType==='mouse'){
       if(e.button===0&&this.mouse){
         if(!cancel&&this.mouse.total<=5) {
-          this.edges|=K.FIRE;
-          this.lock();
+          // Consume the activation click, even in an iframe that denies
+          // pointer lock. A later click still fires in drag-to-aim mode.
+          if(this.mouseReady)this.edges|=K.FIRE;
+          else {this.mouseReady=true;this.lock();}
         }
         this.mouse=null;
       }

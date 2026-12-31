@@ -468,6 +468,7 @@ export class Hud {
     if(!this.options.hints)return '';
     const p=w.player,I=this.input,t=w.time;
     const touch=I.touch,left=this.options.lefty?tr("Right","Rechts"):tr("Left","Links"),right=this.options.lefty?tr("Left","Links"):tr("Right","Rechts");
+    if(!touch&&!I.mouseReady&&!I.seenShot&&!this.hideHint&&w.alarm<=0)return tr("Click to aim  ·  First click is safe","Zielen aktivieren  ·  Erster Klick ohne Schuss");
     if(this.exit&&!lens&&!I.seenMove)return touch?tr('Drag '+left+'  ·  Move',left+' ziehen zum Gehen'):tr("W A S D  ·  Move","W A S D  ·  Gehen");
     if(t>14||this.hideHint||w.alarm>0||p.reload>0)return '';
     if(lens){
